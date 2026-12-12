@@ -3,9 +3,9 @@
   "tool_versions": [
     "uv 0.13.12 (093e301bd 2026-12-01 x86_64-unknown-linux-gnu)",
     "v26.13.1",
-    "Python 3.11.18"
+    "Python 3.14.10"
   ],
-  "content_hash": "0ebbffcd3c9555b506e29b54d05406b27eac3511c6aacfee70c1d0a03a67ad1b",
-  "timestamp": "2026-12-12T15:43:59Z",
+  "content_hash": "29084ae6d1486ce01f18c09fb316e12c8298dd74fe2daa02f90775767defb47b",
+  "timestamp": "2026-12-12T23:15:48Z",
   "command": "uv sync --locked && npm ci --ignore-scripts && make web-check"
 }
