@@ -17,12 +17,12 @@ from web_artifacts import inventory, write_receipt
 
 AGGREGATE = Path(tempfile.gettempdir()) / "tether-web-check-receipt.json"
 STAGES = (
+    "typecheck",
+    "build",
     "python-quality",
     "check:wire",
     "lint",
     "check:boundaries",
-    "typecheck",
-    "build",
     "test",
     "check:packages",
     "test:e2e",

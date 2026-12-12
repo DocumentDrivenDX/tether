@@ -25,6 +25,15 @@ def test_complete_pipeline_removes_old_receipt_and_records_only_after_all_stages
     async def npm(root, scripts, **kwargs):
         assert root == tmp_path
         assert kwargs["deadline_seconds"] == 1800
+        if scripts != ("build",):
+            assert scripts == (
+                "check:wire",
+                "lint",
+                "check:boundaries",
+                "test",
+                "check:packages",
+                "test:e2e",
+            )
         return await stage("build" if scripts == ("build",) else "ui")
 
     async def python(base, **kwargs):
