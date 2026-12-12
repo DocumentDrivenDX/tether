@@ -438,7 +438,9 @@ class Engine:
         log: TurnLog,
         *,
         accepted: Callable[[], None] | None = None,
+        automatic: bool = False,
     ) -> TurnResult:
+        """``automatic`` marks a resume no person asked for; it skips tools' target checks."""
         with self._operation(actor, log):
             gov = self._governance(copy_actor(actor), log, log.turn_id or str(uuid4()))
             return await resuming.execute(
@@ -450,6 +452,7 @@ class Engine:
                 self._create,
                 self._runs,
                 accepted,
+                automatic=automatic,
             )
 
     async def close_session(self, actor: Actor, log: TurnLog) -> None:

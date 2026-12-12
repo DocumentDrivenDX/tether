@@ -159,7 +159,8 @@ settings = replace(
 required, because a restart inside the lease window finds nothing at startup;
 choose it for how soon a dead turn should be picked up. The resume uses the same
 command, planner, policy checks and unknown-effect barrier as
-`client(actor).resume(session_id)`, and runs after `open()` returns.
+`client(actor).resume(session_id)`, and runs after `open()` returns. It differs in one
+way: it never calls a tool's `reconcile` check. Only an explicit resume does.
 
 Only turns that this application's own recovery closes are resumed. A session
 that was already interrupted stays interrupted, including one whose process died

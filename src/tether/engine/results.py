@@ -1,14 +1,47 @@
 """Immutable content addresses stay distinct from the single journal result key."""
 
+import asyncio
+
 from tether.types import Message
 from tether.types.canonical import digest
-from tether.types.execution import CallManifest, ExecutionDenied, NewEntry
+from tether.types.execution import (
+    CallManifest,
+    ExecutionDenied,
+    GuardInput,
+    NewEntry,
+    ResultGuard,
+    Tool,
+    ToolOutput,
+)
 
 from .governance import Governance
 
 
 def result_content_key(invocation_id: str, message: Message) -> str:
     return "result:" + invocation_id + ":" + digest(message.model_dump(mode="json"))
+
+
+async def cleared(
+    gov: Governance, guards: tuple[ResultGuard, ...], tool: Tool, output: ToolOutput
+) -> bool:
+    """Whether every result guard accepts this output. A failed or malformed guard does not."""
+    for guard in guards:
+        try:
+            async with asyncio.timeout(gov.limits.hook_timeout_seconds):
+                verdict = await guard.check(
+                    GuardInput(
+                        tool=tool.name,
+                        output=output.model_copy(deep=True),
+                        traits=tool.traits.copy(),
+                        facts=output.facts.copy(),
+                    ),
+                    gov.log.session.model_copy(deep=True),
+                )
+            if verdict.outcome != "ok":
+                return False
+        except Exception:
+            return False
+    return True
 
 
 async def prepare_result(

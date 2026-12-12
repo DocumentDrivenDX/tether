@@ -5,7 +5,7 @@ ddx:
   activity: test
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-11
+  updated: 2026-12-12
   authoring:
     home: repo
   links:
@@ -207,7 +207,7 @@ Required P0 release capabilities pass their applicable gates before support is c
 1. **Model transport and identity** (FR-1 to FR-5, FR-38/49): concurrent actors, fresh credential access, no credential persistence, a finite request/output budget, valid terminal frames, complete arguments only, no hidden replay after emitted text, and cancellable bounded retries. Malformed/truncated responses never dispatch a tool or become `final`.
 2. **Tool pipeline and policy** (FR-6 to FR-10, FR-26/27/42): each policy/hook/guard boundary and its failure; argument/schema/digest validation; approval expiry, supersession, concurrent answer, revocation and restart. Optional guards do not become a claimed sandbox.
 3. **Sessions and recovery** (FR-11 to FR-14, FR-16/34/40/41/42/44/46): atomic entries/summary/change commit, owner scoping, fencing and capability-qualified recovery. Kill a real process after intent, after observable fabricated effect, and before result commit. The surviving log says unknown and every new effectful call is blocked even under different ids/names/arguments until explicit resolution.
-4. **Resolution** (FR-44/46): pending-effect paging and counts rebuild from the log; present identity and `RESOLVE_EFFECT` authorization; one-winner idempotent resolution; conflicting answers rejected. Resolving never executes a tool, rewrites evidence or treats an ordinary exception as no effect.
+4. **Resolution** (FR-44/46): pending-effect paging and counts rebuild from the log; present identity and `RESOLVE_EFFECT` authorization; one-winner idempotent resolution; conflicting answers rejected. Resolving never executes a tool, rewrites evidence or treats an ordinary exception as no effect. A read-only tool check on explicit resume may supply that winning evidence; automatic resume never asks; a not-completed answer does not execute; failed, malformed, oversized, guard-refused, timed-out or mismatched evidence leaves the barrier.
 5. **Actual worker lifetime** (FR-6/13/20/47): hold a real synchronous tool on a controlled barrier, cancel the await, exhaust the configured worker pool and attempt replacement work. Permits/local session-busy markers remain until real exit. Queued cancellation never starts a function; stale completion never appends or clears an unknown. Shutdown respects its deadline and reports remaining workers.
 6. **Context and compaction** (FR-35/45): full/recent/summary strategies, complete source coverage, immutable original arguments, protected user/current/unsettled groups, markers counted in the budget, missing sources, incompatible summaries and disabled auxiliary model. Every summary is gated, credential-isolated, usage-accounted, tool-free and bounded; failed summary/commit preserves history and sends no uncommitted main request.
 7. **Context state exploration** (FR-35/45/49): cut every position in generated tool-group histories; each original is retained, summarized or explicitly omitted, never silently lost. Crash before summary commit, after summary commit, after context-use commit and before provider response. Changed redaction, profile, spec or scope invalidates summary reuse. A malicious summary response with a tool call is never dispatched.
@@ -246,7 +246,7 @@ Feature/story acceptance detail remains to be framed; these requirement classes 
 
 ## Secondary Paths (P1-P2)
 
-- **P1**: target-specific read-only reconcilers; Databricks profile and authoritative Gateway history provider plus supplemental legacy archive read-as-caller (FR-39/43/51); opt-in automatic recovery identity; committed performance budgets as selected in the PRD. The optional `otel` extra's loopback receiver proves correlation and content exclusion. Cloud, TLS, and remote-collector export remain unqualified. The no-op tracer remains the default and performs no export.
+- **P1**: qualified target-specific reconciler adapters (the core optional explicit-resume check records evidence only); Databricks profile and authoritative Gateway history provider plus supplemental legacy archive read-as-caller (FR-39/43/51); opt-in automatic recovery identity; committed performance budgets as selected in the PRD. The optional `otel` extra's loopback receiver proves correlation and content exclusion. Cloud, TLS, and remote-collector export remain unqualified. The no-op tracer remains the default and performs no export.
 - **P2**: fork/rewind, optional SQLite and additional model/server profiles. Each receives its own relevant conformance matrix before a support claim.
 
 P2 fork tests materialize source content under destination-owned/session-scoped refs, preserve provenance, refuse inaccessible sources and never replay copied approvals/effects as executable actions. Generic history availability behavior remains P0 even when a particular external provider ships at P1.

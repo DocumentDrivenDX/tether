@@ -11,6 +11,7 @@ from tether.models.testing import ScriptedModel
 from tether.stores.memory import MemoryFiles, MemorySessionStore
 from tether.types.commands import InvokeTool
 from tether.types.execution import Actor, AgentSpec, CommitUnknown
+from tether.types.reconciliation import Completed
 from tether.types.storage import SessionInit
 
 pytestmark = pytest.mark.anyio
@@ -73,13 +74,18 @@ async def test_before_intent_recovery_keeps_same_command_and_sends_no_model_requ
 
 
 @pytest.mark.parametrize("safe", [False, True])
-async def test_after_effect_recovery_keeps_invocation_and_never_replays_unsafe(safe):
+async def test_after_effect_recovery_keeps_invocation_and_never_replays_unsafe(safe, monkeypatch):
     files = MemoryFiles()
     store, history = await MemorySessionStore.open(files), await JsonlHistory.open(files)
     tool, model, actor = DemoTool(), ScriptedModel([]), Actor(id="owner")
     tool.replay = "safe" if safe else "unsafe"
     effects = set()
     dispatch = tool.run
+
+    async def reconcile(ctx, args, invocation_id):
+        return Completed(invocation_id=invocation_id, output="target shows the write")
+
+    monkeypatch.setattr(tool, "reconcile", reconcile, raising=False)
 
     async def idempotent(ctx, args):
         effects.add(ctx.invocation_id)
@@ -124,6 +130,9 @@ async def test_after_effect_recovery_keeps_invocation_and_never_replays_unsafe(s
             result = await engine.resume(actor, log)
             assert result.stop_reason == ("final" if safe else "recovery_blocked")
             assert len([e for e in log.entries if e.key and e.key.startswith("intent:")]) == 1
+            # The unsafe call is settled by its check; the notice stays out of the transcript.
+            assert len([e for e in log.entries if e.kind == "resolved"]) == (not safe)
+            assert not any(e.kind == "message" for e in log.entries)
         assert len(tool.calls) == (2 if safe else 1)
         assert len(effects) == 1
         assert not model.requests

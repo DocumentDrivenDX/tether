@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 from test_client_turns import WaitingModel, entered
-from test_gated_execution import MutablePolicy, final, proposal
+from test_gated_execution import DemoTool, MutablePolicy, final, proposal
 from test_resume_engine import build, interrupted
 from test_resume_engine import recovery as recovery
 
@@ -18,6 +18,7 @@ from tether.engine.governance import utc_now
 from tether.models.testing import ScriptedModel
 from tether.sessions.recovering import Recovering
 from tether.types.execution import Actor, Answer, ExecutionDenied, NotInterrupted
+from tether.types.reconciliation import NotCompleted
 from tether.types.storage import RecoveredTurn, TurnInProgress, Unsupported
 
 pytestmark = pytest.mark.anyio
@@ -361,7 +362,15 @@ async def test_auto_resume_without_a_usable_identity_stays_interrupted(
 async def test_auto_resume_keeps_the_unknown_effect_barrier(recovery, monkeypatch, client_limits):
     h = recovery
     model = ScriptedModel([proposal(), proposal(call_id="again"), final()])
-    run = build(h, model=model)
+    checked = []
+
+    async def reconcile(ctx, args, invocation_id):
+        checked.append(invocation_id)
+        return NotCompleted(invocation_id=invocation_id)
+
+    tool = DemoTool()
+    monkeypatch.setattr(tool, "reconcile", reconcile, raising=False)
+    run = build(h, tool=tool, model=model)
     sid = await interrupted(h, run, "result", monkeypatch, died=True)
     expire(h.store, sid)
     assert len(run.tool.calls) == 1
@@ -381,6 +390,8 @@ async def test_auto_resume_keeps_the_unknown_effect_barrier(recovery, monkeypatc
         assert "outcome_unknown" in reasons
         assert "effect_unresolved" in reasons
         assert len(run.tool.calls) == 1
+        # An automatic resume never asks the tool about its target.
+        assert not checked
     assert app.drained
 
 

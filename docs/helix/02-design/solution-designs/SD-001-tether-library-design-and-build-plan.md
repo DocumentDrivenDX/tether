@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-11
+  updated: 2026-12-12
   authoring:
     home: repo
   links:
@@ -292,7 +292,7 @@ Each slice leaves a buildable/tested subset. Support claims name the actual qual
 | 10. Release 0.1 | Installed artifact/docs, license/contribution metadata, public consumer-shaped journeys and declared support matrix | All P0 gates below pass on the selected release source; profile/version/subset evidence retained. First downstream adoption follows publication and does not gate 0.1. No unsupported native/optional integration is implied by the Agent choice |
 | 10a. Next consumer contracts and compatibility | FR-54 to FR-64: coherent CONTRACT-002/003/005 proposal, settlement/shared-transaction design, defaults/dependency/naming compatibility and owner decisions | Immediately after 0.1, before consumer adoption and other P1 enhancement work. Accept contract paragraphs before implementation; follow the build implementation plan. No adoption requirement is promoted into 0.1 P0 |
 | 11. Gateway profile (P1) | Databricks route/tier/current identity, exact tag/header/invocation mapping, caller-authorized GatewayHistory plus writable supplement | Q9 live fabricated evidence, bounded SQL/retention/access/readiness behavior; no denied caller fallback and no row-derived execution authority |
-| 12. Target reconcilers (P1) | Optional read-only tool-specific evidence adapters over existing manual resolve | Q4 target-specific proof; reconciliation never dispatches a tool or bypasses the effect barrier |
+| 12. Target reconcilers (P1) | Optional read-only tool-specific evidence adapters over existing manual resolve. The development source runs an optional tool check on explicit resume and settles only through resolve | Q4 qualification of every adapter remains open; reconciliation never dispatches a tool or bypasses the effect barrier |
 
 Slice 1 implementation and scoped qualification are recorded in [the execution record](../evidence/slice-1-execution-20261023.json).
 It covers the actual Agent bridge, ModelPort doubles/codecs and the native compatible text/tool

@@ -164,7 +164,7 @@ class Recovering:
                     _log.warning("auto_resume_declined session=%s reason=no_actor", sid)
                     return
                 try:
-                    await self.turns.resume(actor, sid, interrupted=turn.turn_id)
+                    await self.turns.resume(actor, sid, interrupted=turn.turn_id, automatic=True)
                     return
                 except ReadLimit as error:
                     if error.args != ("active_turn_limit",):

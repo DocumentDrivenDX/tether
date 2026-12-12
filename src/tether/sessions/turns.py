@@ -221,7 +221,12 @@ class OwnedTurns:
         return Handle(self, actor, session_id, job.start.turn_id, job.task)
 
     async def resume(
-        self, actor: Actor, session_id: str, *, interrupted: str | None = None
+        self,
+        actor: Actor,
+        session_id: str,
+        *,
+        interrupted: str | None = None,
+        automatic: bool = False,
     ) -> TurnHandle:
         """Resume the current interruption, or only the named one when a turn id is given."""
         self.access.check()
@@ -247,12 +252,17 @@ class OwnedTurns:
             session_id,
             TurnStart(turn_id=str(uuid4())),
             "resume",
-            lambda job: self._resume(actor, session_id, job, interrupted),
+            lambda job: self._resume(actor, session_id, job, interrupted, automatic),
         )
         return await self.accepted(actor, session_id, job)
 
     async def _resume(
-        self, actor: Actor, session_id: str, job: Job, interrupted: str | None
+        self,
+        actor: Actor,
+        session_id: str,
+        job: Job,
+        interrupted: str | None,
+        automatic: bool,
     ) -> TurnResult:
         try:
             async with self.access.store_for(actor).turn(
@@ -262,7 +272,7 @@ class OwnedTurns:
                 if interrupted is not None and interrupted_turn(log.entries) != interrupted:
                     raise NotInterrupted("interruption_superseded")
                 return await supervise(
-                    self.engine.resume(actor, log, accepted=job.accept),
+                    self.engine.resume(actor, log, accepted=job.accept, automatic=automatic),
                     log,
                     self.access.limits.heartbeat_interval_seconds,
                 )
