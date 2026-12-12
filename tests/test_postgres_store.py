@@ -1,22 +1,35 @@
 """Public SQL caller binding, bounded read ports and maintenance isolation."""
 
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 from postgres_support import database as database
 from postgres_support import postgres_server as postgres_server
+from psycopg import OperationalError, sql
 from test_client_resume import FreshCredential
 from test_postgres_leases import start
 from test_postgres_read_integrity import snapshot
+from test_resume_engine import build
 
-from tether.stores.postgres import DatabaseRoot
+from tether import Tether
+from tether.stores.postgres import DatabaseRoot, PostgresHistory
 from tether.stores.postgres.capture import Capture
+from tether.stores.postgres.leases import Leases
 from tether.stores.postgres.store import PostgresSessionStore
-from tether.types.execution import Actor, ExecutionDenied, NewEntry, WorkerOutstanding
+from tether.types.execution import (
+    Actor,
+    CommitUnknown,
+    ExecutionDenied,
+    NewEntry,
+    WorkerOutstanding,
+)
 from tether.types.storage import (
+    IntegrityError,
     SessionInit,
     SessionPatch,
     SessionQuery,
@@ -226,6 +239,110 @@ async def test_recovery_candidate_limit_refuses_without_partial_publication(data
         assert await snapshot(h) == before
     finally:
         assert await root.aclose()
+
+
+async def test_automatic_recovery_passes_a_busy_worker_and_a_backlog(
+    database, limits, client_limits, caplog
+):
+    h = database
+    sids = sorted([(await seed_abandoned(h, h.actor)).id for _ in range(3)])
+    root = await DatabaseRoot.open(
+        h.source,
+        actor=h.actor,
+        schema=h.schema,
+        limits=StorageLimits(page_limit=1, max_startup_batches=1),
+    )
+    worker = asyncio.get_running_loop().create_future()
+    root.workers.retain(sids[0], worker)
+    asked, later, every = [], asyncio.Event(), asyncio.Event()
+
+    async def identify(session_id):
+        asked.append(session_id)
+        if len(asked) == 2:
+            later.set()
+        if len(asked) == 3:
+            every.set()
+
+    provider = PostgresHistory(root)
+    harness = SimpleNamespace(provider=provider, limits=limits, engines=[])
+    try:
+        with caplog.at_level(logging.WARNING, logger="tether"):
+            async with Tether(
+                engine=build(harness).engine,
+                store=PostgresSessionStore(root, maintenance=Actor(id="maintenance")),
+                history=provider,
+                limits=client_limits,
+                resume="auto",
+                resume_actor=identify,
+                recover_interval=0.01,
+            ) as app:
+                async with asyncio.timeout(120):
+                    await later.wait()
+                assert asked == sids[1:]
+                worker.set_result(None)
+                async with asyncio.timeout(120):
+                    await every.wait()
+        assert app.drained
+        assert asked == [*sids[1:], sids[0]]
+        assert "recovery_failed" not in caplog.text
+    finally:
+        if not worker.done():
+            worker.set_result(None)
+        assert await root.aclose()
+
+
+async def test_batch_recovery_skips_a_corrupt_row_but_not_a_database_failure(
+    database, monkeypatch, caplog
+):
+    h = database
+    sids = sorted([(await seed_abandoned(h, h.actor)).id for _ in range(5)])
+    table = sql.SQL("{}.sessions").format(sql.Identifier(h.schema))
+    async with h.pool.connection() as connection:
+        # A bad row first, in the middle and on the last page.
+        await connection.execute(
+            sql.SQL("UPDATE {} SET status='broken' WHERE id=ANY(%s)").format(table),
+            ([sids[position].encode() for position in (0, 2, 4)],),
+        )
+    store = PostgresSessionStore(h.root, maintenance=Actor(id="maintenance"))
+    original = Leases.end_phase
+
+    async def disconnected(self, connection, frame, now):
+        if frame.projection.state.id == sids[3]:
+            raise OperationalError("fabricated_connection_loss")
+        return await original(self, connection, frame, now)
+
+    with monkeypatch.context() as scope:
+        scope.setattr(Leases, "end_phase", disconnected)
+        # The root reports any failed write transaction as an unknown commit.
+        with pytest.raises(CommitUnknown):
+            await store.recover_batch(now=datetime.now(UTC), after=None, limit=5)
+    with pytest.raises(IntegrityError):
+        await store.recover(now=datetime.now(UTC))
+
+    async with h.pool.connection() as connection:
+        # A key that does not decode fails before its row is read; it sorts last.
+        await connection.execute(
+            sql.SQL(
+                "INSERT INTO {0} (owner,id,summary,projection,created_at,updated_at,status,"
+                "title_fold,tags,entry_count,generation) SELECT owner,%s,summary,projection,"
+                "created_at,updated_at,'running',title_fold,tags,entry_count,generation "
+                "FROM {0} WHERE id=%s"
+            ).format(table),
+            (b"\xff", sids[1].encode()),
+        )
+    recovered, cursor, passes = [], None, 0
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="tether"):
+        while not passes or cursor is not None:
+            found, cursor = await store.recover_batch(now=datetime.now(UTC), after=cursor, limit=2)
+            recovered += [turn.session_id for turn in found]
+            passes += 1
+            assert passes <= 3
+    assert recovered == [sids[1], sids[3]]
+    assert caplog.messages == [
+        f"recovery_row_skipped session={sids[position]} error=IntegrityError"
+        for position in (0, 2, 4)
+    ] + ["recovery_row_skipped session=\\xff error=UnicodeDecodeError"]
 
 
 async def test_closed_root_refuses_factories_before_any_new_acquisition(database):

@@ -19,6 +19,7 @@ from .access import SessionAccess
 from .archived import ArchiveAccess
 from .commands import CommandTurns
 from .feed import Followers
+from .recovering import Recovering, ResumeActor, check_recovery
 from .turns import OwnedTurns
 
 
@@ -31,6 +32,8 @@ class SessionService:
         history: HistoryProvider,
         limits: ClientLimits | None = None,
         resume: Literal["off", "report", "auto"] = "report",
+        resume_actor: ResumeActor | None = None,
+        recover_interval: float | None = None,
         default_spec: str | None = None,
         archive: ArchiveSource | None = None,
         archive_sink: ArchiveSink | None = None,
@@ -38,6 +41,7 @@ class SessionService:
         _storage_drain: Callable[[], Awaitable[bool]] | None = None,
     ) -> None:
         limits = limits if limits is not None else ClientLimits()
+        check_recovery(resume, recover_interval)
         if resume != "off" and (
             store.capabilities.durability == "none" or not store.capabilities.fencing
         ):
@@ -53,8 +57,6 @@ class SessionService:
                 or not {"message", "summary", "model_exchange"} <= capabilities.coverage
             ):
                 raise Unsupported("unsupported_history_recovery")
-        if resume == "auto":
-            raise Unsupported("auto_resume_unqualified")
         self.engine, self.store, self.history, self.limits = engine, store, history, limits
         self.close_store = close_store
         self._storage_drain = _storage_drain
@@ -92,6 +94,14 @@ class SessionService:
         self.turns = OwnedTurns(self.access, engine, default_spec)
         self.commands = CommandTurns(self.turns)
         self.resume_mode = resume
+        self._recovering = Recovering(
+            store=store,
+            turns=self.turns,
+            clock=engine.clock,
+            interval=recover_interval if resume != "off" else None,
+            resume_actor=resume_actor if resume == "auto" else None,
+            actor_timeout=engine.limits.hook_timeout_seconds,
+        )
         self.recovered: tuple[RecoveredTurn, ...] = ()
         self.closed = False
         self.drained = False
@@ -105,7 +115,7 @@ class SessionService:
         self.access.bind()
         try:
             if self.resume_mode != "off":
-                self.recovered = await self.store.recover(now=self.engine.clock())
+                self.recovered = await self._recovering.open()
         except BaseException:
             await self.aclose()
             raise
@@ -119,6 +129,7 @@ class SessionService:
         await self.turns.wait_closed()
         await self.followers.close()
         await self.engine.wait_closed()
+        await self._recovering.wait()
         physical = await self.store.aclose() if self.close_store else True
         if not physical and self._storage_drain is not None:
             physical = await self._storage_drain()
@@ -153,6 +164,7 @@ class SessionService:
             return self.drained
         self.access.seal()
         self.turns.seal()
+        self._recovering.stop()
         self.closed = True
         self._restore_live_callbacks()
         deadline = asyncio.get_running_loop().time() + self.limits.shutdown_timeout_seconds
@@ -162,6 +174,7 @@ class SessionService:
                 await self.turns.wait_closed()
                 await self.followers.close()
                 await self.engine.wait_closed()
+                await self._recovering.wait()
                 physical = await self.store.aclose() if self.close_store else True
                 observed = await self.engine.aclose_observers(deadline=deadline)
                 self.drained = physical and observed

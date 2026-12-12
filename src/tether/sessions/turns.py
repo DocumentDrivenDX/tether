@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from tether.engine import Engine
 from tether.engine.reconstruction import requested_turn
+from tether.engine.recovery import interrupted_turn
 from tether.types import AttachmentRef
 from tether.types.canonical import canonical, input_digest
 from tether.types.client import ReadLimit, RequestConflict, TurnHandle
@@ -219,7 +220,10 @@ class OwnedTurns:
             return None
         return Handle(self, actor, session_id, job.start.turn_id, job.task)
 
-    async def resume(self, actor: Actor, session_id: str) -> TurnHandle:
+    async def resume(
+        self, actor: Actor, session_id: str, *, interrupted: str | None = None
+    ) -> TurnHandle:
+        """Resume the current interruption, or only the named one when a turn id is given."""
         self.access.check()
         actor = copy_actor(actor)
         capabilities = self.access.store_for(actor).capabilities
@@ -243,15 +247,20 @@ class OwnedTurns:
             session_id,
             TurnStart(turn_id=str(uuid4())),
             "resume",
-            lambda job: self._resume(actor, session_id, job),
+            lambda job: self._resume(actor, session_id, job, interrupted),
         )
         return await self.accepted(actor, session_id, job)
 
-    async def _resume(self, actor: Actor, session_id: str, job: Job) -> TurnResult:
+    async def _resume(
+        self, actor: Actor, session_id: str, job: Job, interrupted: str | None
+    ) -> TurnResult:
         try:
             async with self.access.store_for(actor).turn(
                 session_id, actor.id, turn_id=job.start.turn_id
             ) as log:
+                # Compared under the lease: nothing else can end a turn until it is released.
+                if interrupted is not None and interrupted_turn(log.entries) != interrupted:
+                    raise NotInterrupted("interruption_superseded")
                 return await supervise(
                     self.engine.resume(actor, log, accepted=job.accept),
                     log,

@@ -152,7 +152,7 @@ The immediately next slice after 0.1 publication is the consumer contract and co
 
 1. Measured performance budgets for the client API, protected by a separate opt-in controlled performance qualification after host admission (FR-21).
 2. The OpenTelemetry adapter (FR-24).
-3. Opt-in automatic resume for applications that supply an identity (FR-37).
+3. Opt-in automatic resume for applications that supply an identity (FR-37). Implemented in development for turns closed by the application's own recovery (CONTRACT-003 section 6); not yet part of a qualified release.
 4. The Databricks AI Gateway profile, with an authoritative model-exchange history provider and writable supplement (FR-39, FR-43, FR-51).
 5. Target-specific optional reconcilers for unknown tool outcomes; manual resolution and the barrier are P0 (FR-44, FR-46).
 

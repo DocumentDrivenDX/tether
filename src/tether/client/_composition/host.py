@@ -22,6 +22,7 @@ from tether.ports import (
     SessionStore,
     Tracer,
 )
+from tether.sessions.recovering import ResumeActor
 from tether.sessions.service import SessionService
 from tether.stores.jsonl import JsonlRoot, JsonlSessionStore
 from tether.stores.memory import MemoryFiles
@@ -67,6 +68,9 @@ class ClientSettings:
     default_spec: str | None = None
     archive: ArchiveSource | None = None
     archive_sink: ArchiveSinkType | None = None
+    # Appended last so that positional construction keeps its meaning.
+    resume_actor: ResumeActor | None = None
+    recover_interval: float | None = None
 
 
 @dataclass(frozen=True)
@@ -156,6 +160,8 @@ class ClientHost:
                 history=history,
                 limits=settings.client_limits,
                 resume=settings.resume,
+                resume_actor=settings.resume_actor,
+                recover_interval=settings.recover_interval,
                 default_spec=settings.default_spec,
                 archive=settings.archive,
                 archive_sink=settings.archive_sink,
