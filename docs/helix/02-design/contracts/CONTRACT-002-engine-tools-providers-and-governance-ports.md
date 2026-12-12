@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-10-29
+  updated: 2026-12-11
   authoring:
     home: repo
   links:
@@ -305,7 +305,7 @@ class Tracer(Protocol):
 | Content | Spans and audit entries MUST NOT carry message or tool content, argument values of a denied or invalid call, or a credential. Content capture is a separate, opt-in provider and is off by default. |
 | Usage | A model call's token usage is recorded on the span, the audit entry, and the session log (CONTRACT-003). |
 | Written by the engine | Only the engine writes audit entries and spans for engine decisions; an extension's own audit entries use its namespace. |
-| Defaults | `NullTracer` and `NoopAuditSink` perform no I/O and retain no records. Bounded `ListAuditSink` and explicitly configured recording trace doubles ship in the test kit. An OpenTelemetry adapter remains a separately qualified extra. |
+| Defaults | `NullTracer` and `NoopAuditSink` perform no I/O and retain no records. Bounded `ListAuditSink` and explicitly configured recording trace doubles ship in the test kit. The optional `otel` extra (`tether.adapters.otel`) exports allowlisted loopback OTLP/HTTP spans and excludes prompt, response, and tool content. Cloud, TLS, and remote-collector export stay separately qualified. |
 
 ### 7. The trust model
 
@@ -584,7 +584,7 @@ explicit field/type registries and configured names/prefixes, with owner and cur
 separate and no credentials or unrestricted actor attributes. Tool wait spans MUST NOT claim
 physical completion after cancellation; outstanding/exit observations retain captured identifiers.
 Per-attempt usage uses CONTRACT-005's shared typed reduction, including current purpose, retries,
-missing usage and optional subcounts. OTel exporter/receiver proof remains separately qualified P1.
+missing usage and optional subcounts. Loopback OTLP/HTTP proof for the optional `otel` extra is the selected receiver. Cloud, TLS, and remote-collector export remain separately qualified.
 
 
 Telemetry contract version1 uses the interfaces in section6. Tracer/span operations are pure,

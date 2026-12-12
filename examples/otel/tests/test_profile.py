@@ -122,9 +122,7 @@ async def wait_for_committed_turn(
 
 async def close_profile(profile: LocalOtlpProfile) -> ShutdownReport:
     await profile.aclose()
-    shutdown = profile._shutdown_task
-    if shutdown is not None:
-        await await_retained(shutdown)
+    await asyncio.to_thread(profile._export_thread.join, 5)
     report = await profile.aclose()
     assert report.drained
     return report
@@ -295,8 +293,7 @@ async def assert_queue_loss(cleanup: RetainedCleanup) -> None:
     assert outstanding.outstanding
     assert outstanding.stats.sampled == 21
     exporter.release.set()
-    assert profile._shutdown_task is not None
-    await await_retained(profile._shutdown_task)
+    await asyncio.to_thread(profile._export_thread.join, 5)
     await await_retained(worker_join)
     drained = await profile.aclose()
     assert drained.drained

@@ -29,6 +29,7 @@ MATRIX = {
             "tiktoken",
             "databricks-sdk",
             "opentelemetry-sdk",
+            "opentelemetry-exporter-otlp-proto-common",
             "opentelemetry-exporter-otlp-proto-http",
             "novirhiza-tether-web-api",
             "novirhiza-tether-web-ui",
@@ -53,7 +54,13 @@ MATRIX = {
     "carrier": (
         tuple(PROJECTS),
         (),
-        ("textual", "openai", "opentelemetry-sdk", "opentelemetry-exporter-otlp-proto-http"),
+        (
+            "textual",
+            "openai",
+            "opentelemetry-sdk",
+            "opentelemetry-exporter-otlp-proto-common",
+            "opentelemetry-exporter-otlp-proto-http",
+        ),
     ),
     "combined": (tuple(PROJECTS), ("tui", "remote", "postgres", "openai"), ()),
 }

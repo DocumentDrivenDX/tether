@@ -1,25 +1,38 @@
 # Local OTLP/HTTP embedder profile
 
-This optional example connects Tether's public `ClientPorts.tracer` seam to a
-non-global OpenTelemetry SDK provider and a small protobuf OTLP/HTTP exporter.
-It sends only an allowlisted set of low-cardinality operation attributes to an
-explicit loopback endpoint. It does not read ambient OTLP headers, proxy
-settings, resource detectors, or credentials. The example is separate from the
-core, API, Databricks carrier, and React packages.
+This example selects Tether's optional `otel` extra (`tether.adapters.otel`) and
+passes its tracer to `ClientPorts.tracer`. The extra sends only closed
+operation fields to an explicit literal loopback OTLP/HTTP address. It does not
+read ambient OTLP headers, proxy settings, or credentials. After a process
+fork, the SDK may run its process resource detectors; those attributes are
+removed before the record is sent. Prompt, response, and tool content never
+leave. The example is separate from the core, API, Databricks carrier, and
+React packages.
 
-The exporter uses the OpenTelemetry SDK and OTLP protobuf encoder with an
-explicit `httpx.Client(trust_env=False)`. It supports a loopback HTTP collector
-and deliberately does not configure TLS, authentication, a cloud collector, or
-a gateway. Select a different transport only after a separate security review.
+The published 0.3.2 package does not contain the `otel` extra. Run this example
+from this checkout until a release includes `tether.adapters.otel`.
 
-The profile uses a bounded batch queue, parent-based trace sampling, finite
-export and shutdown timeouts, and reports sampled, delivered, failed, pending,
-and dropped spans. While the worker is active, `pending` is the unaccounted
-remainder and can include spans rejected by the full queue; after shutdown
-completes it is zero and that remainder is reported as `dropped`. If shutdown
-returns `outstanding=True`, retain the profile and its exporter until the worker
-exits; a timeout is not proof of
-physical cleanup.
+`LocalOtlpProfile(..., exporter=...)` replaces the loopback client. The
+endpoint check does not cover that object. The caller owns its transport, the
+data it sends, and any credentials.
+
+The exporter uses the OpenTelemetry SDK and OTLP protobuf encoder. It posts
+one HTTP request on a socket connected to the validated loopback address. It
+supports a loopback HTTP collector and deliberately does not configure TLS,
+authentication, a cloud collector, or a gateway. Select a different transport
+only after a separate security review.
+
+The profile uses a bounded batch queue, parent-based trace sampling, one total
+deadline per export, and bounded flush and shutdown. It reports sampled,
+delivered, failed, pending, and dropped spans. `rejected` counts fields
+removed at the export boundary, separately from spans that were not delivered. While an export is still in flight,
+including when shutdown reaches its bound and the worker is still running,
+that remainder stays `pending` and the report is outstanding rather than
+drained. After the worker has finished, pending is zero and the unexported
+remainder is `dropped`. If shutdown returns `outstanding=True`, retain the
+profile and its exporter until the worker exits; a timeout is not proof of
+physical cleanup. The first close after the loop has ended can return "still
+draining" while the thread finishes.
 
 From the repository root, run the local receiver, real API/host correlation,
 privacy, sampling, exporter failure, and bounded shutdown tests with:

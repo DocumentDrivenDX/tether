@@ -5,7 +5,7 @@ ddx:
   activity: frame
   status: draft
   owner: Erik LaBianca
-  updated: 2026-11-08
+  updated: 2026-12-12
   authoring:
     home: repo
   links:
@@ -237,7 +237,7 @@ This index fixes release scope for every stable functional requirement. FR-44's 
 
 - **FR-22** — The loop emits spans for each turn, model call, and tool call, carrying trace context across awaits.
 - **FR-23** — The loop emits one audit entry per step and one per gate decision, carrying identifiers, sizes, and reasons.
-- **FR-24** — Tracing is a port with a no-op default and an OpenTelemetry (OTel) adapter as an optional extra.
+- **FR-24** — Tracing is a port with a no-op default and an OpenTelemetry (OTel) adapter as an optional extra. The selected `otel` extra is `tether.adapters.otel`: loopback OTLP/HTTP only, allowlisted attributes only, and prompt, response, and tool content never exported. Cloud, TLS, and remote-collector export are not this extra. A caller-supplied exporter is outside that guarantee and is the caller's responsibility.
 - **FR-25** — Token usage is recorded per model call and totaled per session in the summaries.
 
 ### Subsystem: Governance
