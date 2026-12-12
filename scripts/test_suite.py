@@ -130,14 +130,10 @@ def worker_count() -> int:
 
 
 def _priority(batch: list[str]) -> int:
-    # Start the long nested-suite and real deadline controls early. Never split
-    # a batch or change its internal order to balance the queue.
+    # Overlap the two 25-second deadline controls with other groups.
     slow = (
-        "tests/test_suite_runner.py::",
         "tests/test_selected_profile_identity_credentials_controls.py::",
         "tests/test_selected_profile_identity_restore_controls.py::",
-        "tests/test_embedded_lifetime.py::",
-        "tests/test_postgres_engine_effect_process.py::",
     )
     return 0 if any(node.startswith(slow) for node in batch) else 1
 
@@ -149,9 +145,6 @@ async def run_batches(
     evidence: ObservedEvidence,
     deadline: float | None,
 ) -> int:
-    if len(batches) == 1:
-        return await run_batch(python, data, batches[0], evidence, deadline)
-
     files = [data.with_name(f".coverage.{i}") for i in range(len(batches))]
     pending = iter(sorted(range(len(batches)), key=lambda i: _priority(batches[i])))
     partial = [ObservedEvidence(evidence.source_sha256) for _ in batches]

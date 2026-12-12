@@ -30,6 +30,10 @@ export PERF_MACHINE_PROFILE
 check lint:
 	uv run --locked python scripts/quality.py "$(CHECK_BASE)"
 
+.PHONY: test-inventory
+test-inventory:
+	uv run --locked python scripts/collect_tests.py --update
+
 pr-check:
 	uv run --locked python scripts/quality.py --pr "$(CHECK_BASE)"
 

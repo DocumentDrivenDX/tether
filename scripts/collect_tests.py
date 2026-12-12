@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -37,24 +37,41 @@ class Inventory:
         self.destination.write_text(json.dumps(nodes), encoding="utf-8")
 
 
-def main() -> int:
-    destination = Path(sys.argv[1])
+def check_inventory(nodes: list[str], path: Path, *, update: bool) -> int:
+    if not nodes or len(nodes) != len(set(nodes)) or any(len(n.splitlines()) != 1 for n in nodes):
+        raise ValueError("invalid_test_inventory")
+    current = "".join(f"{node}\n" for node in sorted(nodes))
+    if update:
+        path.write_text(current, encoding="utf-8")
+        return 0
+    if path.is_file() and path.read_text(encoding="utf-8") == current:
+        return 0
+    print(
+        "Test inventory changed. Run 'make test-inventory' and review the diff before committing."
+    )
+    return 1
+
+
+def collect(destination: Path, paths: list[str], *, update: bool = False) -> int:
     code = int(
         pytest.main(
-            ["--collect-only", "-q", "--no-cov", *sys.argv[2:]],
+            ["--collect-only", "-q", "--no-cov", *paths],
             plugins=[Inventory(destination)],
         )
     )
     # Only the full checkout has a pinned inventory. Focused collections and
     # the independent embedder's copy of this script have different test roots.
-    if not code and len(sys.argv) == 2 and Path.cwd() == Path(__file__).resolve().parents[1]:
+    if not code and not paths and Path.cwd() == Path(__file__).resolve().parents[1]:
         nodes = json.loads(destination.read_text(encoding="utf-8"))
-        digest = hashlib.sha256("".join(f"{node}\n" for node in sorted(nodes)).encode()).hexdigest()
-        expected = Path(__file__).with_name("test-inventory.sha256").read_text().strip()
-        if digest != expected:
-            print(f"Test inventory changed ({len(nodes)} cases, SHA-256 {digest}). Review IDs.")
-            return 1
+        return check_inventory(nodes, Path(__file__).with_name("test-inventory.txt"), update=update)
     return code
+
+
+def main() -> int:
+    if sys.argv[1:] in ([], ["--update"]):
+        with tempfile.TemporaryDirectory() as directory:
+            return collect(Path(directory) / "cases.json", [], update=len(sys.argv) == 2)
+    return collect(Path(sys.argv[1]), sys.argv[2:])
 
 
 if __name__ == "__main__":

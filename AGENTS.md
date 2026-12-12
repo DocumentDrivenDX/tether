@@ -84,9 +84,9 @@ filter cases or lower coverage to fit one whole-suite process deadline.
 Full checks run up to half the available CPUs (maximum 16 concurrent groups, minimum one).
 Each child owns its pytest temporary root and coverage file. The gate combines those files with
 collection coverage and joins results in original order. When deliberately adding or renaming
-cases, review the IDs from `uv run --locked python scripts/collect_tests.py /tmp/tether-cases.json`
-and update `scripts/test-inventory.sha256` with the reported digest of sorted newline-terminated
-IDs. Investigate missing cases before changing the pin. `make web-check` includes the full Python
+cases, run `make test-inventory` and review the diff of `scripts/test-inventory.txt` before
+committing. Investigate missing cases. Both PR and full checks compare the sorted IDs.
+`make web-check` includes the full Python
 recipe and builds the UI before testing. Use `scripts/verify-full.sh` for PR evidence.
 
 Slices 2–3 add the gated `tether.engine.Engine` facade, pinned tool registry, normalized

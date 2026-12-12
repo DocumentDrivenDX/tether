@@ -29,5 +29,5 @@ def test_light_exemption_requires_successful_nonempty_listing(pages, code, expec
         + dedent(workflow[start:end])
         + "exit 2\n"
     )
-    result = asyncio.run(run_command(["bash", "-ec", script, "gate", pages, str(code)]))
+    result = asyncio.run(run_command(["/bin/bash", "-ec", script, "gate", pages, str(code)]))
     assert result.returncode == expected

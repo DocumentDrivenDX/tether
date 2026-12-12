@@ -95,7 +95,7 @@ def test_invalid_inventory_never_becomes_an_empty_success(nodes):
         test_suite.groups(nodes)
 
 
-@pytest.mark.parametrize("failure", ["erase", "collect", "batch", "report"])
+@pytest.mark.parametrize("failure", ["erase", "collect", "batch", "combine", "report"])
 def test_each_stage_failure_prevents_a_successful_gate(monkeypatch, failure):
     stages = []
 
@@ -107,8 +107,8 @@ def test_each_stage_failure_prevents_a_successful_gate(monkeypatch, failure):
             await asyncio.to_thread(
                 Path(arguments[-1]).write_text, json.dumps(["tests/test_fake.py::test_case"])
             )
-        elif arguments[3] == "report":
-            stage = "report"
+        elif arguments[3] in {"combine", "report"}:
+            stage = arguments[3]
         else:
             stage = "batch"
         stages.append(stage)
@@ -127,7 +127,7 @@ def test_each_stage_failure_prevents_a_successful_gate(monkeypatch, failure):
 
     monkeypatch.setattr(test_suite, "command", fake)
     assert asyncio.run(test_suite.run_suite(sys.executable)) != 0
-    assert stages == ["erase", "collect", "batch", "report"][: stages.index(failure) + 1]
+    assert stages == ["erase", "collect", "batch", "combine", "report"][: stages.index(failure) + 1]
 
 
 def test_partial_junit_retains_only_prior_complete_group_results(tmp_path, monkeypatch):
@@ -361,7 +361,8 @@ def test_concurrent_real_suites_do_not_erase_shared_or_each_other_data(tmp_path,
         for argument in result.stdout.split()
         if argument.startswith("--data-file=")
     }
-    assert len(data_paths) == 2
+    assert len(data_paths) == 4
+    assert len({Path(path).parent for path in data_paths}) == 2
 
 
 def test_empty_required_package_suite_refuses_despite_other_collected_cases(monkeypatch):
@@ -378,3 +379,44 @@ def test_empty_required_package_suite_refuses_despite_other_collected_cases(monk
     monkeypatch.setattr(test_suite, "command", fake)
     assert asyncio.run(test_suite.run_suite(sys.executable, ("packages/web-api/tests",))) != 0
     assert stages == ["erase", "run"]
+
+
+@pytest.mark.parametrize("damage", ["missing", "unreadable"])
+def test_combine_refuses_damaged_group_even_with_valid_peer(tmp_path, damage):
+    from coverage import CoverageData
+
+    data = tmp_path / ".coverage"
+    good, broken = tmp_path / ".coverage.0", tmp_path / ".coverage.1"
+    shard = CoverageData(basename=str(good))
+    shard.add_arcs({"sample.py": [(1, 2)]})
+    shard.write()
+    if damage == "unreadable":
+        broken.write_bytes(b"invalid coverage data")
+    with pytest.raises(test_suite.SuiteEvidenceIncompleteError, match="coverage_combine_failed"):
+        asyncio.run(test_suite._combine(sys.executable, data, [good, broken], 1800))
+
+
+def test_full_collection_refuses_changed_inventory_until_reviewed(tmp_path):
+    import shutil
+
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    for name in ("collect_tests.py", "public_test_ids.py"):
+        shutil.copy2(ROOT / "scripts" / name, scripts)
+    sample = tmp_path / "test_sample.py"
+    sample.write_text("def test_z(): pass\ndef test_a(): pass\n")
+
+    def collect(*args):
+        command = [sys.executable, str(scripts / "collect_tests.py"), *args]
+        return asyncio.run(run_command(command, cwd=tmp_path))
+
+    assert collect("--update").returncode == 0
+    listed = scripts / "test-inventory.txt"
+    expected = "test_sample.py::test_a\ntest_sample.py::test_z\n"
+    assert listed.read_text() == expected
+    assert collect().returncode == 0
+    sample.write_text("def test_z(): pass\n")
+    changed = collect()
+    assert changed.returncode == 1
+    assert "make test-inventory" in changed.stdout
+    assert listed.read_text() == expected
