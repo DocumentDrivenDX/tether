@@ -84,6 +84,16 @@ class PostgresSessionStore(StoreReads):
             raise Unsupported("maintenance_authority_required")
         return await Recovery(self.root, copy_actor(self._maintenance)).recover(now=now)
 
+    async def recover_batch(
+        self, *, now: datetime, after: tuple[bytes, bytes] | None, limit: int
+    ) -> tuple[tuple[RecoveredTurn, ...], tuple[bytes, bytes] | None]:
+        """Maintenance recovery in small passes; `recover` stays all-or-nothing."""
+        self._check()
+        if self._actor is not None or self._maintenance is None:
+            raise Unsupported("maintenance_authority_required")
+        recovery = Recovery(self.root, copy_actor(self._maintenance))
+        return await recovery.recover_batch(now=now, after=after, limit=limit)
+
     async def recover_owner(self, *, now: datetime) -> tuple[RecoveredTurn, ...]:
         actor = self._caller()
         return await Recovery(self.root, actor, owner=actor.id).recover(now=now)

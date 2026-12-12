@@ -77,7 +77,7 @@ def triggered(stage, entries):
     return any(e.kind == "turn_ended" and e.facts.get("stop_reason") == "final" for e in entries)
 
 
-async def interrupted(h, run, stage, monkeypatch):
+async def interrupted(h, run, stage, monkeypatch, *, died=False):
     session = await h.store.create(
         h.actor.id, SessionInit(settings={"approval": "manual" if stage == "pending" else "auto"})
     )
@@ -93,13 +93,22 @@ async def interrupted(h, run, stage, monkeypatch):
             raise RuntimeError("fabricated_process_loss")
         return await original(sid, owner, generation, entries)
 
+    release = h.store.release
+    if died:
+
+        async def held(*args):
+            pass
+
+        # A dead process releases nothing: its lease stays until it expires.
+        monkeypatch.setattr(h.store, "release", held)
     monkeypatch.setattr(h.store, "append", crash)
     with pytest.raises(RuntimeError, match="fabricated_process_loss"):
         async with h.store.turn(session.id, h.actor.id, turn_id="original") as log:
             await run.engine.run_turn(h.actor, log, "Fabricated", spec=run.spec)
     monkeypatch.setattr(h.store, "append", original)
+    monkeypatch.setattr(h.store, "release", release)
     assert fired
-    assert (await h.store.get(session.id, h.actor.id)).summary.resumable
+    assert (await h.store.get(session.id, h.actor.id)).summary.resumable is not died
     return session.id
 
 

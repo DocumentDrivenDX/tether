@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from tether.client import ClientHost, ClientSettings, LocalJsonlSettings
@@ -101,3 +103,27 @@ async def test_host_close_does_not_close_borrowed_storage(tmp_path, client_limit
     session = await store.create(actor.id, SessionInit())
     assert await store.get(session.id, actor.id) is not None
     assert await store.aclose()
+
+
+def test_positional_client_settings_keep_their_meaning(client_limits, limits):
+    named = settings(
+        "unused", model=ScriptedModel([]), client_limits=client_limits, model_limits=limits
+    )
+    archive: Any = object()
+    positional = ClientSettings(
+        named.model,
+        named.storage,
+        named.policy,
+        named.client_limits,
+        named.model_limits,
+        named.context_config,
+        named.estimator,
+        named.specs,
+        named.tools,
+        named.identity_mode,
+        "report",
+        "demo",
+        archive,
+    )
+    assert (positional.default_spec, positional.archive) == ("demo", archive)
+    assert positional.recover_interval is None

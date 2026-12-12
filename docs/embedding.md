@@ -139,6 +139,40 @@ explicit PostgreSQL profile when the application needs shared durable storage;
 the `postgres` extra installs its adapter but does not configure a database or
 identity policy for you.
 
+## Automatic resume
+
+The default `resume="report"` marks a killed turn interrupted and leaves it for a
+person to resume. To resume it without one, supply the identity and a recovery
+interval:
+
+```python
+async def resume_actor(session_id: str) -> Actor | None:
+    return await current_actor_for(session_id)  # None leaves it interrupted
+
+settings = replace(
+    settings, resume="auto", resume_actor=resume_actor, recover_interval=seconds
+)
+```
+
+`current_actor_for` is your authentication layer: return the session owner's
+`Actor` with a live credential. Tether stores no identity. The interval is
+required, because a restart inside the lease window finds nothing at startup;
+choose it for how soon a dead turn should be picked up. The resume uses the same
+command, planner, policy checks and unknown-effect barrier as
+`client(actor).resume(session_id)`, and runs after `open()` returns.
+
+Only turns that this application's own recovery closes are resumed. A session
+that was already interrupted stays interrupted, including one whose process died
+after recovery closed its turn but before the automatic resume started. Resume
+those explicitly. A `None` answer is logged as `auto_resume_declined`, and a
+raised or refused resume as `auto_resume_refused`, with the session id and a
+fixed reason or the exception class; neither is retried. The reference CLI and
+terminal UI keep reporting interruptions.
+
+`resume_actor` must not block the event loop and must honor cancellation. An
+answer that arrives after the hook timeout or during close is discarded, and a
+call that ignores cancellation delays shutdown until it returns.
+
 ## Bind identity per request
 
 Resolve the authenticated application user on each request and pass an `Actor` to
