@@ -79,12 +79,15 @@ async def main() -> None:
     if result.returncode:
         raise RuntimeError("browser_build_failed")
     command = [npm, "run", "test:e2e"]
+    # This capture command publishes the journey screenshots into docs/media;
+    # ordinary test runs keep them in the gitignored browser test-output folder.
+    environment = shutil.which("env")
+    if environment is None:
+        raise RuntimeError("environment_launcher_required")
+    launch = [environment, "TETHER_PUBLISH_DOCS_MEDIA=1"]
     if arguments.installed_python is not None:
-        environment = shutil.which("env")
-        if environment is None:
-            raise RuntimeError("environment_launcher_required")
-        command = [environment, f"TETHER_BROWSER_PYTHON={interpreter}", *command]
-    result = await run_command(command, cwd=ROOT, capture=False)
+        launch.append(f"TETHER_BROWSER_PYTHON={interpreter}")
+    result = await run_command([*launch, *command], cwd=ROOT, capture=False)
     if result.returncode:
         raise RuntimeError("browser_capture_failed")
     if sources != await asyncio.to_thread(inventory, ROOT):
