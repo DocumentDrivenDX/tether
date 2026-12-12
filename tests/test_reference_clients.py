@@ -204,11 +204,35 @@ async def test_text_typed_while_new_session_opens_is_kept(tmp_path):
         assert app.focused is field
 
 
-async def test_new_session_keeps_original_pending_and_routes_input_to_new_session(tmp_path):
+def _observe_finished_turns(monkeypatch, shown):
+    from tether.client import SessionUpdated
+    from tether.tui import feed
+
+    delivered = set()
+    deliver = feed._deliver
+
+    async def observe_delivery(change, view):
+        await deliver(change, view)
+        if isinstance(change, SessionUpdated):
+            summary = change.summary
+            if summary.turn_count and summary.status != "running":
+                delivered.add(summary.id)
+                shown.set()
+
+    # History may be readable before the follower rebuilds the ListView and
+    # resets its index. Finish that refresh before switching either session.
+    monkeypatch.setattr(feed, "_deliver", observe_delivery)
+    return delivered
+
+
+async def test_new_session_keeps_original_pending_and_routes_input_to_new_session(
+    tmp_path, monkeypatch
+):
     from textual.widgets import ListView
 
     app = DemoApp(tmp_path, volatile=True)
     shown = observe_session_shows(app)
+    delivered = _observe_finished_turns(monkeypatch, shown)
     async with app.run_test() as pilot:
         client, original = app.client, app.session_id
         assert client is not None
@@ -220,7 +244,8 @@ async def test_new_session_keeps_original_pending_and_routes_input_to_new_sessio
 
         async def original_pending_visible():
             return (
-                await client.pending(original) is not None
+                original in delivered
+                and await client.pending(original) is not None
                 and not app.query_one("#approve", Button).disabled
             )
 
@@ -246,7 +271,8 @@ async def test_new_session_keeps_original_pending_and_routes_input_to_new_sessio
                 if slot.value.record is not None and slot.value.record.message is not None
             ]
             return (
-                "New fabricated request" in contents
+                created in delivered
+                and "New fabricated request" in contents
                 and "Original fabricated request" not in contents
             )
 
