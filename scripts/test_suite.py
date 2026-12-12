@@ -7,6 +7,7 @@ import asyncio
 import fnmatch
 import json
 import math
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -123,6 +124,82 @@ async def run_batch(
         return code
 
 
+def worker_count() -> int:
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
+    return max(1, min(16, (cores or 1) // 2))
+
+
+def _priority(batch: list[str]) -> int:
+    # Overlap the two 25-second deadline controls with other groups.
+    slow = (
+        "tests/test_selected_profile_identity_credentials_controls.py::",
+        "tests/test_selected_profile_identity_restore_controls.py::",
+    )
+    return 0 if any(node.startswith(slow) for node in batch) else 1
+
+
+async def run_batches(
+    python: str,
+    data: Path,
+    batches: list[list[str]],
+    evidence: ObservedEvidence,
+    deadline: float | None,
+) -> int:
+    files = [data.with_name(f".coverage.{i}") for i in range(len(batches))]
+    pending = iter(sorted(range(len(batches)), key=lambda i: _priority(batches[i])))
+    partial = [ObservedEvidence(evidence.source_sha256) for _ in batches]
+    failures: list[int] = []
+    errors: list[CommandIncompleteError | SuiteEvidenceIncompleteError] = []
+
+    async def worker() -> None:
+        # No await between checking the stop condition and claiming a group.
+        while not failures and not errors:
+            i = next(pending, None)
+            if i is None:
+                return
+            try:
+                code = await run_batch(python, files[i], batches[i], partial[i], deadline)
+            except (CommandIncompleteError, SuiteEvidenceIncompleteError) as error:
+                errors.append(error)
+                return
+            if code or partial[i].groups[0]["status"] != "passed":
+                failures.append(code or 1)
+
+    workers = min(worker_count(), len(batches))
+    print(f"Running up to {workers} bounded groups concurrently", flush=True)
+    try:
+        async with asyncio.TaskGroup() as pool:
+            for _ in range(workers):
+                pool.create_task(worker())
+    finally:
+        # Join owned processes before touching coverage or publishing receipts.
+        _merge_results(evidence, partial)
+    if errors:
+        raise errors[0]
+    if failures:
+        return failures[0]
+    return await _combine(python, data, files, deadline)
+
+
+def _merge_results(evidence: ObservedEvidence, partial: list[ObservedEvidence]) -> None:
+    for part in partial:
+        for group in part.groups:
+            group["index"] = len(evidence.groups)
+            evidence.groups.append(group)
+        evidence.results.extend(part.results)
+
+
+async def _combine(python: str, data: Path, files: list[Path], deadline: float | None) -> int:
+    # Explicit inputs make a missing shard fatal. Coverage leaves unreadable
+    # shards behind even when other files combine successfully.
+    code = await command(
+        [*covered(python, "combine", data), "--append", *map(str, files)], deadline
+    )
+    if code or any(path.exists() for path in files):
+        raise SuiteEvidenceIncompleteError("coverage_combine_failed", "combine")
+    return 0
+
+
 async def collect_and_run(
     python: str,
     directory: Path,
@@ -169,10 +246,9 @@ async def collect_and_run(
             evidence.failure_reason, evidence.failure_phase = "required_suite_empty", "inventory"
             raise SuiteEvidenceIncompleteError("required_suite_empty", "inventory")
     print(f"Collected {sum(map(len, batches))} cases in {len(batches)} bounded groups", flush=True)
-    for batch in batches:
-        code = await run_batch(python, data, batch, evidence, deadline_seconds)
-        if code:
-            return code
+    code = await run_batches(python, data, batches, evidence, deadline_seconds)
+    if code:
+        return code
     code = await command(covered(python, "report", data), deadline_seconds)
     evidence.coverage_returncode = code
     return code

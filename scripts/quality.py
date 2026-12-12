@@ -38,6 +38,8 @@ async def check(
         [python, "scripts/check_layers.py"],
         [python, "scripts/check_dependencies.py"],
     ]
+    if pr:
+        commands.append([python, "scripts/collect_tests.py"])
     for command in commands:
         print("+ " + " ".join(command), flush=True)
         result = await run_command(

@@ -366,7 +366,12 @@ async def complete_gate(
     )
     if code:
         return code
-    code = await run_npm(root, NPM_SCRIPTS["ui-check"], deadline_seconds=deadline_seconds)
+    # The prerequisite build already ran typecheck and produced the assets
+    # exercised by Python. Keep those exact assets for browser and wheel tests.
+    remaining = tuple(
+        name for name in NPM_SCRIPTS["ui-check"] if name not in {"build", "typecheck"}
+    )
+    code = await run_npm(root, remaining, deadline_seconds=deadline_seconds)
     if code:
         return code
     code = await run_native_owner_tests(root, deadline_seconds=deadline_seconds)

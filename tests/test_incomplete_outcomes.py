@@ -103,7 +103,7 @@ async def test_cancel_during_incomplete_text_disclosure_records_cancelled(limits
     h.history.read = blocked
     task = asyncio.create_task(h.run())
     try:
-        async with asyncio.timeout(2):
+        async with asyncio.timeout(30):
             await entered.wait()
         task.cancel()
         with pytest.raises(asyncio.CancelledError):

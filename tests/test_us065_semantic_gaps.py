@@ -266,6 +266,7 @@ def _semantic_result(result):
     )
 
 
+@pytest.mark.usefixtures("durable_demo_limits")
 async def test_local_and_remote_tui_return_the_same_typed_final_result(tmp_path):
     """@covers US-065-AC7: one deterministic fixture, embedded and HTTP-backed clients."""
     async with open_demo(tmp_path) as (host, actor, tool):

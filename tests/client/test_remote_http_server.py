@@ -476,6 +476,12 @@ async def test_stream_response_headers_have_a_finite_request_deadline(
 
     try:
         async with serve_api(app) as base_url:
+            # Session creation syncs the journal. Only stalled response headers
+            # are subject to the short retry deadline under test.
+            async with await RemoteClient.open(
+                RemoteClientSettings(base_url, MutableToken())
+            ) as setup:
+                session = await setup.create(ref="stalled-stream-headers")
             remote = await RemoteClient.open(
                 RemoteClientSettings(
                     base_url,
@@ -487,7 +493,6 @@ async def test_stream_response_headers_have_a_finite_request_deadline(
             pending: asyncio.Task[Change] | None = None
             feed: AsyncGenerator[Change, None] | None = None
             try:
-                session = await remote.create(ref="stalled-stream-headers")
                 feed = cast(
                     AsyncGenerator[Change, None],
                     remote.follow(session_id=session.id, since=session.last_seq),

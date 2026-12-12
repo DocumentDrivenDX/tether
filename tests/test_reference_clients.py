@@ -32,6 +32,7 @@ def pilot_screen_watchdog(monkeypatch):
     let_pilot_screen_wait_use_outer_owner(monkeypatch)
 
 
+@pytest.mark.usefixtures("durable_demo_limits")
 async def test_demo_uses_durable_client_and_requires_exact_approval(tmp_path):
     async with open_demo(tmp_path) as (app, actor, tool):
         client = app.client(actor)
@@ -63,6 +64,7 @@ async def test_cli_lists_accepted_demo_session(tmp_path, capsys):
     assert "Fabricated" in output
 
 
+@pytest.mark.usefixtures("durable_demo_limits")
 async def test_terminal_ui_shows_approval_then_final(tmp_path):
     """@covers US-065-AC7: embedded counterpart of the HTTP-injected terminal journey."""
     app = DemoApp(tmp_path)
@@ -264,3 +266,34 @@ async def test_new_session_keeps_original_pending_and_routes_input_to_new_sessio
         await pilot._wait_for_screen()
         assert app.session_id == original
         assert not app.query_one("#approve", Button).disabled
+
+
+async def test_refresh_between_highlight_and_enter_keeps_session_choice(tmp_path):
+    from textual.widgets import ListView
+
+    app = DemoApp(tmp_path, volatile=True)
+    async with app.run_test() as pilot:
+        original = app.session_id
+        await pilot.press("ctrl+n")
+        await pilot._wait_for_screen()
+        second = app.session_id
+        assert original
+        assert second
+        assert original != second
+        listing = app.query_one("#sessions", ListView)
+        listing.index = next(i for i, item in enumerate(app.sessions) if item.id == original)
+        listing.focus()
+        await app._refresh_sessions()
+        assert app.session_id == second
+        await pilot.press("enter")
+        await pilot._wait_for_screen()
+        assert app.session_id == original
+
+        # Selection messages can also be handled after the cursor has moved.
+        item = listing.highlighted_child
+        assert item is not None
+        assert listing.index is not None
+        selection = ListView.Selected(listing, item, listing.index)
+        listing.index = next(i for i, session in enumerate(app.sessions) if session.id == second)
+        await app.on_list_view_selected(selection)
+        assert app.session_id == original

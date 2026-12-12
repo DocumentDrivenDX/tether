@@ -76,6 +76,7 @@ class Authenticator:
 
 
 @pytest.mark.anyio
+@pytest.mark.usefixtures("durable_demo_limits")
 async def test_remote_terminal_reads_and_approves_through_http_without_owning_client(
     tmp_path, monkeypatch
 ):

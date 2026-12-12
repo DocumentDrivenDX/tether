@@ -496,7 +496,7 @@ async def test_client_hung_sink_does_not_hold_mutation_or_root(tmp_path, limits,
         assert changed.title == "Changed"
         # The runner may time out the hung sink and clear itself before this task
         # resumes, so wait for the sink's own entry signal instead of the runner.
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(30):
             await entered.wait()
         assert not await app.aclose()
         reopened = await JsonlRoot.open(tmp_path)

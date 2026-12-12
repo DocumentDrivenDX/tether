@@ -9,7 +9,8 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 SUITE='tether-full'
-FULL_CMD='uv sync --locked && npm ci --ignore-scripts && npm run build && make check && make web-check'
+# web-check builds the UI before running the entire quality.check recipe.
+FULL_CMD='uv sync --locked && npm ci --ignore-scripts && make web-check'
 
 command -v jq >/dev/null || { echo "jq is required" >&2; exit 2; }
 sha() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; }
