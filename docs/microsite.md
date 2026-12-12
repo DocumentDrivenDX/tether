@@ -50,7 +50,11 @@ environment containing the matching built core, API and UI wheels. The capture
 command writes `media/web-journey-receipt.json` only after every journey passes;
 the receipt distinguishes source from installed-wheel execution and records
 source and image digests. `web-approval.png`, `web-conversation.png` and
-`web-mobile.png` are screenshots, not interactive or simulated sessions.
+`web-mobile.png` are screenshots, not interactive or simulated sessions. The
+suite saves these screenshots into the gitignored browser test-output folder by
+default; they are written into `docs/media/` only when `TETHER_PUBLISH_DOCS_MEDIA=1`
+is set, which the capture command sets automatically when it reproduces the
+journeys.
 Desktop and mobile assertions include no horizontal overflow, zero reported axe
 violations, text-only rendering of untrusted markup, and another owner's session
 returning the same refusal as an unknown session. Automated accessibility checks

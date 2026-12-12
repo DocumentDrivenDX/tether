@@ -1,7 +1,16 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("@covers US-067-AC6 real prefixed UI, approved turn, committed history and keyboard accessibility", async ({ page, request }) => {
+// Journey screenshots land in the gitignored browser test-output folder by
+// default; published docs/media images are rewritten only when explicitly
+// requested (the capture command sets TETHER_PUBLISH_DOCS_MEDIA=1).
+const publishDocsMedia = process.env.TETHER_PUBLISH_DOCS_MEDIA === "1";
+
+function journeyScreenshot(testInfo: TestInfo, name: string): string {
+  return publishDocsMedia ? `docs/media/${name}` : testInfo.outputPath(name);
+}
+
+test("@covers US-067-AC6 real prefixed UI, approved turn, committed history and keyboard accessibility", async ({ page, request }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const foreignRequests: string[] = [];
@@ -14,7 +23,7 @@ test("@covers US-067-AC6 real prefixed UI, approved turn, committed history and 
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("heading", { name: "Permission requested: record_demo" })).toBeVisible();
   await expect(page.getByText("waiting · Connected", { exact: true })).toBeVisible();
-  await page.screenshot({ path: "docs/media/web-approval.png", fullPage: true });
+  await page.screenshot({ path: journeyScreenshot(testInfo, "web-approval.png"), fullPage: true });
   await page.getByRole("button", { name: "Approve", exact: true }).focus();
   await page.keyboard.press("Enter");
   const session = page.url().split("/sessions/")[1];
@@ -38,9 +47,9 @@ test("@covers US-067-AC6 real prefixed UI, approved turn, committed history and 
   await expect(page.getByText("<script>window.fixtureInjected=true</script> Review this fabricated label.", { exact: true })).toBeVisible();
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
-  await page.screenshot({ path: "docs/media/web-conversation.png", fullPage: true });
+  await page.screenshot({ path: journeyScreenshot(testInfo, "web-conversation.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: "docs/media/web-mobile.png", fullPage: true });
+  await page.screenshot({ path: journeyScreenshot(testInfo, "web-mobile.png"), fullPage: true });
   const overflowingNodes = await page.evaluate(() => [...document.querySelectorAll("body *")]
     .map((node) => {
       const box = node.getBoundingClientRect();
