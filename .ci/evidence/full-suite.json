@@ -1,0 +1,11 @@
+{
+  "suite": "tether-full",
+  "tool_versions": [
+    "uv 0.13.12 (093e301bd 2026-12-01 x86_64-unknown-linux-gnu)",
+    "v26.13.1",
+    "Python 3.14.10"
+  ],
+  "content_hash": "0d0d47951a16d3bfdb04e916c03d4fd9ec0db65b6720d3d23d49392bad6678b9",
+  "timestamp": "2026-12-12T13:45:00Z",
+  "command": "uv sync --locked && npm ci --ignore-scripts && npm run build && make check && make web-check"
+}
