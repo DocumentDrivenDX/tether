@@ -134,6 +134,11 @@ async def test_startup_timeout_expires_only_after_metadata_phase_entry(
         task = asyncio.create_task(EmbeddedPostgres.start(config))
         await wait_event_or_task(entered, task)
         timer = arm_captured_timeout(pending_io_control, config.startup_seconds)
+        # The fixture checks the exact requested budget. Expire that same
+        # timer now that prepare is verifiably blocked and still owns the lock.
+        assert not task.done()
+        assert not timer.expired()
+        timer.reschedule(loop.time())
         with pytest.raises(StoreError, match="database_unavailable"):
             await task
         assert timer.expired()

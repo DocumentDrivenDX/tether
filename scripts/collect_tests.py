@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -37,12 +38,23 @@ class Inventory:
 
 
 def main() -> int:
-    return int(
+    destination = Path(sys.argv[1])
+    code = int(
         pytest.main(
             ["--collect-only", "-q", "--no-cov", *sys.argv[2:]],
-            plugins=[Inventory(Path(sys.argv[1]))],
+            plugins=[Inventory(destination)],
         )
     )
+    # Only the full checkout has a pinned inventory. Focused collections and
+    # the independent embedder's copy of this script have different test roots.
+    if not code and len(sys.argv) == 2 and Path.cwd() == Path(__file__).resolve().parents[1]:
+        nodes = json.loads(destination.read_text(encoding="utf-8"))
+        digest = hashlib.sha256("".join(f"{node}\n" for node in sorted(nodes)).encode()).hexdigest()
+        expected = Path(__file__).with_name("test-inventory.sha256").read_text().strip()
+        if digest != expected:
+            print(f"Test inventory changed ({len(nodes)} cases, SHA-256 {digest}). Review IDs.")
+            return 1
+    return code
 
 
 if __name__ == "__main__":

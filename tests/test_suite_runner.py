@@ -138,6 +138,9 @@ def test_partial_junit_retains_only_prior_complete_group_results(tmp_path, monke
     monkeypatch.setattr(test_evidence, "inventory", lambda root: source)
     receipt_path = tmp_path / "python-evidence.json"
     batch_count = 0
+    monkeypatch.setattr(test_suite, "worker_count", lambda: 2)
+    second_started = asyncio.Event()
+    shards = set()
 
     async def fake(arguments, deadline_seconds=test_suite.DEFAULT_CHILD_WATCHDOG_SECONDS):
         nonlocal batch_count
@@ -152,10 +155,13 @@ def test_partial_junit_retains_only_prior_complete_group_results(tmp_path, monke
             if value.startswith("--junitxml=")
         )
         batch = [value for value in arguments if value in nodes]
+        shards.add(arguments[4])
         batch_count += 1
         if batch_count == 2:
+            second_started.set()
             await asyncio.to_thread(Path(report).write_text, "<testsuites><broken>")
             return 0
+        await second_started.wait()
         cases = "".join(
             f'<testcase classname="tests.test_fake" name="{node.split("::")[-1]}"/>'
             for node in batch
@@ -168,6 +174,7 @@ def test_partial_junit_retains_only_prior_complete_group_results(tmp_path, monke
 
     monkeypatch.setattr(test_suite, "command", fake)
     assert asyncio.run(test_suite.run_suite(sys.executable, evidence_path=receipt_path)) == 1
+    assert len(shards) == 2
     receipt = json.loads(receipt_path.read_text())
     assert receipt["status"] == "incomplete"
     assert receipt["inventory_complete"] is True
@@ -289,7 +296,11 @@ def test_real_inventory_and_aggregate_branch_coverage_gate(tmp_path, both_branch
         "def choose(flag):\n    if flag:\n        return 1\n    return 2\n"
     )
     (tmp_path / "tests").mkdir()
-    case = "from sample import choose\ndef test_yes(tmp_path):\n    assert choose(True) == 1\n"
+    case = (
+        "import pytest\nfrom sample import choose\n"
+        "@pytest.mark.parametrize('index', range(32))\n"
+        "def test_yes(tmp_path, index):\n    assert choose(True) == 1\n"
+    )
     if both_branches:
         case += "def test_no():\n    assert choose(False) == 2\n"
     (tmp_path / "tests/test_sample.py").write_text(case)
@@ -301,6 +312,15 @@ def test_real_inventory_and_aggregate_branch_coverage_gate(tmp_path, both_branch
     assert "bounded groups" in result.stdout
     if both_branches:
         assert "100%" in result.stdout
+        assert "coverage combine" in result.stdout
+        with (tmp_path / "tests/test_sample.py").open("a") as file:
+            file.write("def test_deliberate_failure():\n    assert False\n")
+        failed = asyncio.run(
+            run_command([sys.executable, str(ROOT / "scripts/test_suite.py")], cwd=tmp_path)
+        )
+        assert failed.returncode == 1
+        assert "FAILED tests/test_sample.py::test_deliberate_failure" in failed.stdout
+        assert "coverage report" not in failed.stdout
     else:
         assert "fail-under=85" in result.stdout
 

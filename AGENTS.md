@@ -80,6 +80,15 @@ is incomplete evidence and a nonzero result. Branch coverage accumulates across 
 and the unchanged 85% global floor is enforced once at the end. The inventory remains exhaustive:
 empty/duplicate inventories, skipped required cases, and any failed stage refuse success. Do not
 filter cases or lower coverage to fit one whole-suite process deadline.
+
+Full checks run up to half the available CPUs (maximum 16 concurrent groups, minimum one).
+Each child owns its pytest temporary root and coverage file. The gate combines those files with
+collection coverage and joins results in original order. When deliberately adding or renaming
+cases, review the IDs from `uv run --locked python scripts/collect_tests.py /tmp/tether-cases.json`
+and update `scripts/test-inventory.sha256` with the reported digest of sorted newline-terminated
+IDs. Investigate missing cases before changing the pin. `make web-check` includes the full Python
+recipe and builds the UI before testing. Use `scripts/verify-full.sh` for PR evidence.
+
 Slices 2–3 add the gated `tether.engine.Engine` facade, pinned tool registry, normalized
 argument/approval bindings, source verification, intent/result commits and fixed serial Agent
 tools, followed by local JSONL journal/history, atomic projections, ownership/fencing and
