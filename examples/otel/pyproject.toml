@@ -5,18 +5,17 @@ build-backend = "hatchling.build"
 [project]
 name = "tether-local-otel-embed-example"
 version = "0.3.2"
-description = "Independent Tether embedder with a bounded local OTLP/HTTP diagnostics profile"
+description = "Checkout-only embedder for the loopback OpenTelemetry extra until a core release includes the adapter"
 readme = "README.md"
 license = "Apache-2.0 OR MIT"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 requires-python = ">=3.11"
 dependencies = [
-  "novirhiza-tether==0.3.2",
-  "httpx==0.28.1",
-  "opentelemetry-api==1.45.1",
-  "opentelemetry-sdk==1.45.1",
-  "opentelemetry-exporter-otlp-proto-http==1.45.1",
+  "novirhiza-tether[otel]==0.3.2",
 ]
+
+[tool.uv.sources]
+novirhiza-tether = { path = "../..", editable = true }
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10", "anyio>=4.15,<5"]

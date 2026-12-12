@@ -5,7 +5,7 @@ ddx:
   activity: test
   status: draft
   owner: Erik LaBianca
-  updated: 2026-10-29
+  updated: 2026-12-11
   authoring:
     home: repo
   links:
@@ -246,7 +246,7 @@ Feature/story acceptance detail remains to be framed; these requirement classes 
 
 ## Secondary Paths (P1-P2)
 
-- **P1**: target-specific read-only reconcilers; Databricks profile and authoritative Gateway history provider plus supplemental legacy archive read-as-caller (FR-39/43/51); opt-in automatic recovery identity; real OpenTelemetry exporter and committed performance budgets as selected in the PRD. The no-op tracer proves no exporter integration.
+- **P1**: target-specific read-only reconcilers; Databricks profile and authoritative Gateway history provider plus supplemental legacy archive read-as-caller (FR-39/43/51); opt-in automatic recovery identity; committed performance budgets as selected in the PRD. The optional `otel` extra's loopback receiver proves correlation and content exclusion. Cloud, TLS, and remote-collector export remain unqualified. The no-op tracer remains the default and performs no export.
 - **P2**: fork/rewind, optional SQLite and additional model/server profiles. Each receives its own relevant conformance matrix before a support claim.
 
 P2 fork tests materialize source content under destination-owned/session-scoped refs, preserve provenance, refuse inaccessible sources and never replay copied approvals/effects as executable actions. Generic history availability behavior remains P0 even when a particular external provider ships at P1.

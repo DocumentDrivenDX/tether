@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-10-28
+  updated: 2026-12-11
   authoring:
     home: repo
   links:
@@ -90,7 +90,7 @@ ddx:
 | FR-17 to FR-20, FR-48 | Owner-scoped Client, atomic snapshots, pending/effect commands and bounded follow/reconnect | Q6 | P0 |
 | FR-21 | Measured Client budgets and regression baselines | Q6 | P1 |
 | FR-22, FR-23, FR-25 | Content-free tracer/audit and complete/incomplete per-attempt usage | Q7 | P0 |
-| FR-24 | Optional real OTel exporter | Q7 receiver proof | P1 |
+| FR-24 | Optional loopback OTel exporter (`otel` extra) | Q7 loopback receiver proof; remote collectors unqualified | P1 |
 | FR-26, FR-27 | Policy, retrieval, scope, provider and result-guard mediation with no-op dummies | Q1/Q3/Q7 | P0 |
 | FR-28 | Public-port doubles/conformance, fabricated cassettes, deterministic replay and Agent regression harness | Q0/Q1/Q8 | P0 |
 | FR-29, FR-30, FR-33 | CLI/TUI over Client; offline scripted Model and durable JSONL reference profile | Q0/Q4/Q6 | P0 |

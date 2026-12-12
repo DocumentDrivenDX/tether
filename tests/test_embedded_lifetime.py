@@ -118,6 +118,9 @@ async def test_cancelled_startup_retains_actual_metadata_worker_and_directory_lo
 async def test_startup_timeout_expires_only_after_metadata_phase_entry(
     config, monkeypatch, pending_io_control
 ):
+    # A dedicated short budget keeps this timing case fast; the capture
+    # assertion still binds the configured value to the real PendingIO wait.
+    config = config.model_copy(update={"startup_seconds": 0.5})
     entered, release = asyncio.Event(), Event()
     loop = asyncio.get_running_loop()
     original = module.prepare

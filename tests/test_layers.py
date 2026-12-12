@@ -155,6 +155,29 @@ def test_runtime_cannot_own_native_provider_model(tmp_path: Path, provider: str)
     assert check_tree(root)
 
 
+def test_otel_sdk_import_requires_the_declared_extra(tmp_path: Path) -> None:
+    files = {
+        "tether/engine.py": "import opentelemetry.sdk",
+        "tether/adapters/otel/profile.py": "import opentelemetry.sdk",
+    }
+    root = project(tmp_path, files)
+    errors = [str(item) for item in check_tree(root)]
+    assert any("tether.engine" in item and "opentelemetry.sdk" in item for item in errors)
+    assert any("tether.adapters.otel" in item and "opentelemetry.sdk" in item for item in errors)
+    (root / "pyproject.toml").write_text(
+        '[project]\nname="fabricated"\n'
+        "[project.optional-dependencies]\n"
+        'otel=["opentelemetry-sdk==1.45.1"]\n'
+    )
+    errors = [str(item) for item in check_tree(root)]
+    assert any("tether.engine" in item and "opentelemetry.sdk" in item for item in errors)
+    assert not any("tether.adapters.otel" in item for item in errors)
+    assert not allowed("tether.engine", "opentelemetry.sdk.trace", frozenset({"otel"}))
+    assert not allowed("tether.adapters.otel", "opentelemetry.exporter", frozenset())
+    assert allowed("tether.adapters.otel", "opentelemetry.exporter.otlp", frozenset({"otel"}))
+    assert not allowed("tether.adapters.otel", "httpx", frozenset({"otel"}))
+
+
 def test_package_root_cannot_reexport_internal_sdk_owner(tmp_path: Path) -> None:
     root = project(
         tmp_path,

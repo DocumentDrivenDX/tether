@@ -197,6 +197,14 @@ def sdk_allowed(layer: str, target: str) -> bool:
     return not private and not (layer == "tether.runtime.pydantic_ai" and native)
 
 
+def gated_import(layer: str, target: str, extras: frozenset[str]) -> bool | None:
+    if within(target, "sqlite3"):
+        return layer == "tether.stores.sqlite"
+    if within(target, "opentelemetry"):
+        return layer == "tether.adapters.otel" and "otel" in extras
+    return None
+
+
 def allowed(module: str, target: str, extras: frozenset[str]) -> bool:
     layer = owner(module)
     if layer is None:
@@ -206,8 +214,9 @@ def allowed(module: str, target: str, extras: frozenset[str]) -> bool:
     provider = next((p for p in PROVIDER_EXTRAS if within(target, p)), None)
     if provider:
         return layer == "tether.adapters.pydantic_ai" and PROVIDER_EXTRAS[provider] in extras
-    if within(target, "sqlite3"):
-        return layer == "tether.stores.sqlite"
+    gate = gated_import(layer, target, extras)
+    if gate is not None:
+        return gate
     if target.split(".")[0] in sys.stdlib_module_names:
         return True
     return (layer != "tether" and within(target, layer)) or any(
