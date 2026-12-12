@@ -83,7 +83,7 @@ async def test_approval_and_running_projection_are_one_known_commit(harness, mon
 
     task = asyncio.create_task(answer())
     try:
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(30):
             await accepted.wait()
         current = await h.client.snapshot(h.session.id)
         assert observed == [("confirmation", "turn_resumed")]

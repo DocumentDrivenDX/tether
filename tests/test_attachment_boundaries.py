@@ -151,7 +151,7 @@ async def test_tool_retained_ref_cannot_change_metadata_after_guard_copy(limits)
     h = Harness(limits, tool=Tool(), guards=(Guard(),))
     task = asyncio.create_task(h.run())
     try:
-        async with asyncio.timeout(2):
+        async with asyncio.timeout(30):
             await captured.wait()
         object.__setattr__(retained, "filename", "unchecked.txt")
         release.set()

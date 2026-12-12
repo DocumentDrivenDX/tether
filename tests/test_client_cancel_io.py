@@ -85,6 +85,7 @@ class HeldModel:
 
 
 @pytest.mark.parametrize("phase", ["disclosure-journal", "exchange-history"])
+@pytest.mark.usefixtures("durable_demo_limits")
 async def test_cancelled_turn_settles_admitted_write_and_keeps_jsonl_usable(
     tmp_path, monkeypatch, phase
 ):

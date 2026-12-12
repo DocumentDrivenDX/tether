@@ -62,6 +62,7 @@ class SessionApp(App[None]):
         self._initial_session_id = session_id
         self.session_id: str | None = None
         self.sessions: tuple[SessionSummary, ...] = ()
+        self._sessions_lock = asyncio.Lock()
         self._follower: asyncio.Task[None] | None = None
         self._follower_stopping: asyncio.Event | None = None
         self._reply_turn: str | None = None
@@ -132,6 +133,10 @@ class SessionApp(App[None]):
         )
         self.session_id = session.id
         await self._refresh_sessions()
+        listing = self.query_one("#sessions", ListView)
+        listing.index = next(
+            (i for i, item in enumerate(self.sessions) if item.id == session.id), None
+        )
         await self._show_session()
         field.focus()
 
@@ -153,6 +158,10 @@ class SessionApp(App[None]):
         await self._stop_follower()
 
     async def _refresh_sessions(self) -> None:
+        async with self._sessions_lock:
+            await self._update_session_list()
+
+    async def _update_session_list(self) -> None:
         if self.client is None or not self.is_running:
             return
         page = await self.client.list()
@@ -162,16 +171,28 @@ class SessionApp(App[None]):
         listing = next((node for node in self.query(ListView) if node.id == "sessions"), None)
         if listing is None:
             return
-        await listing.clear()
+        # Keep mounted rows selectable while the follower refreshes the list.
+        rows = {row.name: row for row in listing.children}
         for item in page.items:
-            if not self.is_running:
-                return
-            await listing.append(ListItem(Label(f"{item.title or item.id} · {item.status}")))
-        if not self.is_running:
-            return
-        listing.index = next(
-            (index for index, item in enumerate(self.sessions) if item.id == self.session_id), None
+            text = f"{item.title or item.id} · {item.status}"
+            if item.id in rows:
+                rows[item.id].query_one(Label).update(text)
+            else:
+                row = ListItem(Label(text), name=item.id)
+                await listing.append(row)
+                if not self.is_running:
+                    return
+                rows[item.id] = row
+        highlighted = listing.highlighted_child
+        indices = {item.id: i for i, item in enumerate(page.items)}
+        target = (
+            highlighted.name if highlighted and highlighted.name in indices else self.session_id
         )
+        for key, index in indices.items():
+            listing.move_child(rows.pop(key), before=index)
+        listing.index = indices.get(target) if target is not None else None
+        if rows:
+            await listing.remove_children(rows.values())
 
     async def _show_session(self) -> None:
         client, selected = self.client, self.session_id
@@ -390,9 +411,9 @@ class SessionApp(App[None]):
             await self._finish(await self.client.resume(self.session_id))
 
     async def on_list_view_selected(self, event: ListView.Selected) -> None:
-        index = event.list_view.index
-        if index is not None and index < len(self.sessions):
-            self.session_id = self.sessions[index].id
+        selected = event.item.name
+        if selected is not None and any(item.id == selected for item in self.sessions):
+            self.session_id = selected
             await self._show_session()
 
 

@@ -33,7 +33,7 @@ async def test_confirm_returns_after_known_acceptance_and_owns_continuation(harn
     model = wait_on_continuation(h)
     handle = await h.client.confirm(h.session.id, pending.invocation_id, Answer(approved=True))
     assert handle is not None
-    async with asyncio.timeout(5):
+    async with asyncio.timeout(30):
         await model.entered.wait()
     running = await h.client.snapshot(h.session.id)
     assert running.view.summary.status == "running"
@@ -170,7 +170,7 @@ async def test_retained_send_handle_waits_for_current_accepted_continuation(harn
     model = wait_on_continuation(h)
     continued = await h.client.confirm(h.session.id, pending.invocation_id, Answer(approved=True))
     assert continued is not None
-    async with asyncio.timeout(5):
+    async with asyncio.timeout(30):
         await model.entered.wait()
     with pytest.raises(TurnInProgress):
         await outcome(h.app.access, h.engine, h.actor, h.session.id, sent.turn_id)

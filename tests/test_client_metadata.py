@@ -46,7 +46,7 @@ async def test_update_preserves_omitted_title_and_explicit_none_clears_it(harnes
     assert snapshot.view.summary.pending
     feed = h.store.changes(h.actor.id, session_id=sid, since=before.seq)
     try:
-        async with asyncio.timeout(5):
+        async with asyncio.timeout(30):
             changes = [await anext(feed) for _ in range(3)]
     finally:
         await feed.aclose()

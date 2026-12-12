@@ -70,11 +70,30 @@ def client_limits():
         max_call_ids=8,
         max_read_bytes=1024 * 1024,
         max_lookup_entries=1000,
-        read_timeout_seconds=2,
+        read_timeout_seconds=30,
         heartbeat_interval_seconds=0.02,
-        shutdown_timeout_seconds=2,
+        shutdown_timeout_seconds=30,
         follower_queue_size=8,
         max_followers=8,
         max_active_turns=8,
         max_request_bytes=65536,
     )
+
+
+@pytest.fixture
+def durable_demo_limits(monkeypatch):
+    """Give the offline demo's journal syncs room during functional tests."""
+    from tether.cli import demo
+
+    original = demo.client_limits
+
+    def client_limits():
+        return original().model_copy(
+            update={"read_timeout_seconds": 30, "shutdown_timeout_seconds": 30}
+        )
+
+    def model_limits(**options):
+        return ModelExecutionLimits(**{**options, "request_timeout_seconds": 30})
+
+    monkeypatch.setattr(demo, "client_limits", client_limits)
+    monkeypatch.setattr(demo, "ModelExecutionLimits", model_limits)

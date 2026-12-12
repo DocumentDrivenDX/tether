@@ -467,16 +467,16 @@ async def test_stopped_server_releases_lock_even_when_runtime_cleanup_fails(
         pass
 
 
-async def test_replaced_database_directory_is_not_adopted(config, tmp_path):
+async def test_replaced_database_directory_is_not_adopted(config):
     async with owned_server(config):
         pass
-    config.data_dir.rename(tmp_path / "original")
+    original = config.data_dir.rename(config.data_dir.with_name("original"))
     config.data_dir.mkdir()
     (config.data_dir / "PG_VERSION").write_bytes(b"18\n")
     with pytest.raises(IntegrityError, match="embedded_unmanaged_directory"):
         await EmbeddedPostgres.start(config)
     await no_live(config)
-    assert (tmp_path / "original" / ".tether-owner").is_file()
+    assert (original / ".tether-owner").is_file()
     assert not (config.data_dir / ".tether-owner").exists()
 
 
