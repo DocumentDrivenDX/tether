@@ -5,7 +5,7 @@
     "v26.13.1",
     "Python 3.14.10"
   ],
-  "content_hash": "29084ae6d1486ce01f18c09fb316e12c8298dd74fe2daa02f90775767defb47b",
-  "timestamp": "2026-12-12T23:15:48Z",
+  "content_hash": "45c150f00d95a2186efed56431360ac1eb3a982d1da9178334030bd4a1b0c398",
+  "timestamp": "2026-12-13T01:04:56Z",
   "command": "uv sync --locked && npm ci --ignore-scripts && make web-check"
 }
