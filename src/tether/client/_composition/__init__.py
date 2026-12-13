@@ -16,4 +16,7 @@ from .host import (
 from .host import (
     ProvidedStorage as ProvidedStorage,
 )
+from .host import (
+    SqliteSettings as SqliteSettings,
+)
 from .host import VolatileSettings as VolatileSettings

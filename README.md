@@ -82,7 +82,11 @@ sessions retain manual tool approval and appear in the session list; select an
 earlier session to return to its history and pending approvals. The same local demo profile has CLI
 commands for `list`, `show`, `send`, `follow`, `confirm`, `resume` and fabricated cassette
 `replay`; run `uv run tether --help` for arguments. Use `--root PATH` to select another
-local store. These clients are a reference path. One fresh macOS/Python 3.11 clone with an isolated dependency cache reached
+local store. `--sqlite` keeps sessions in `sessions.sqlite` under that directory and leaves
+history in JSONL beside it. Several processes on one computer can share that file. A network
+file system is not supported. `synchronous=FULL` is the default, so a commit that returned
+survives a process restart; `NORMAL` trades that for speed and can lose the last commits if
+the operating system crashes. These clients are a reference path. One fresh macOS/Python 3.11 clone with an isolated dependency cache reached
 the offline UI in 5.51 seconds, including installation; download time varies with
 network and package registry conditions.
 For a deliberately volatile in-memory UI demo, use `uv run tether --volatile`;
@@ -530,7 +534,7 @@ Reusable port checks are available from `tether.testing.conformance`. Await
 `live_store_suite(factory)` with an async context-manager factory yielding
 `LiveStoreFixture(unbound_store, actor, foreign_actor)`. Use an isolated fabricated namespace;
 a durable factory reopens that same namespace on its next entry. The factory owns explicit
-migrations, connections and cleanup. The same suite runs against memory, JSONL and PostgreSQL.
+migrations, connections and cleanup. The same suite runs against memory, JSONL, SQLite and PostgreSQL.
 
 `archive_suite(factory)` passes a fabricated immutable snapshot to an async factory yielding
 `ArchiveFixture(source, actor, foreign_actor, sink=None)`. Supply current actors and credentials;

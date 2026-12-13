@@ -198,6 +198,7 @@ def test_main_without_action_starts_tui_with_parsed_options(
     assert seen == {
         "root": tmp_path,
         "volatile": True,
+        "sqlite": False,
         "model_config": None,
         "local_options": None,
     }

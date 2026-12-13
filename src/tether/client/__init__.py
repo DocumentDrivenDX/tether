@@ -165,6 +165,7 @@ from ._composition import (
     ClientSettings,
     LocalJsonlSettings,
     ProvidedStorage,
+    SqliteSettings,
     VolatileSettings,
 )
 from .protocol import ClientProtocol, ClientProvider, CredentialProvider
@@ -299,6 +300,7 @@ __all__ = [
     "SourceRange",
     "Span",
     "SpecRef",
+    "SqliteSettings",
     "StoreCapabilities",
     "StoreError",
     "StreamItem",

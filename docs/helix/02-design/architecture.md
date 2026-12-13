@@ -110,7 +110,7 @@ Core runs in the embedding Python process. Optional API, static UI hosting and D
 | Databricks profile (optional) | Compatible integration and databricks-sdk in its extra | Explicit route/identity/tag configuration and caller-authorized GatewayHistory plus supplement | Qualified Gateway/API/table profile |
 | Local JSONL execution/history | Standard library with async offload | Separate accepted journal batches and immutable content; local reference default | CONTRACT-003/005 |
 | Postgres / embedded Postgres | Selected psycopg / pgserver extras | Multiprocess live journal, leases, notifications and optional embedded server | Postgres |
-| SQLite (optional) | Standard-library sqlite3 with offload | Consumer-selected additional store | Local file |
+| SQLite (optional) | Standard-library sqlite3 with offload | Consumer-selected live store for several processes sharing one file on this computer. A network file system is not supported | Local file |
 | Telemetry integration (optional) | OTel SDK extra | Metadata-only tracer/audit and explicit exporter | OTLP as configured |
 | Reference CLI / TUI | Standard library / Textual; composition settings | Offline durable JSONL demo and Client commands | Client API |
 
@@ -149,7 +149,7 @@ graph TD
 | tether.adapters.databricks | Gateway configuration and authorized external-history reader; owns databricks.sdk imports | Gateway profile/history integration | types, ports, history, selected model/profile adapters, its extra | Engine/session internals, default-install platform dependency |
 | tether.stores.jsonl | Single-writer execution journal, atomic batches, index rebuild and local fencing | JsonlSessionStore | types, ports, stores.projections, standard library, AnyIO | Agent/provider SDKs, environment |
 | tether.stores.postgres / embedded | Live-store transaction/lease/feed and optional server lifecycle; own psycopg/pgserver imports | PostgresSessionStore and explicit embedded configuration | types, ports, selected extras | Agent/provider SDKs, engine internals |
-| tether.stores.sqlite | Optional live-store implementation | SqliteStore | types, ports, sqlite3 and offload | Agent/provider SDKs, engine internals |
+| tether.stores.sqlite | Optional live-store implementation | SqliteStore | types, ports, stores.projections, stores.queries, sqlite3 and offload | Agent/provider SDKs, engine internals |
 | tether.adapters.otel | Tracer/audit adapter; owns OTel imports | OtelTracer/OtelAuditSink | types, ports, selected extra | Content capture by default, engine implementation |
 | tether.scope / tether.guards | Optional scope kinds, bound-context and heuristic guards | Declared guards/kinds | types, ports | Agent internals or a dispatch bypass |
 | tether.testing | Public-port doubles/suites/cassettes and qualified runtime test helpers | Contract test kit | Core modules including context helpers and the named runtime integration; test dependencies | Required native provider extras/network credentials |

@@ -23,6 +23,11 @@ def parser() -> argparse.ArgumentParser:
     command.add_argument(
         "--volatile", action="store_true", help="Use a temporary in-memory UI demo"
     )
+    command.add_argument(
+        "--sqlite",
+        action="store_true",
+        help="Store sessions in sessions.sqlite under --root. Not for a network file system.",
+    )
     command.add_argument("--endpoint", help="Explicit remote Tether HTTPS origin")
     command.add_argument("--remote-profile", help="Explicit Databricks CLI OAuth profile")
     command.add_argument(
@@ -128,7 +133,11 @@ async def execute(args: argparse.Namespace) -> None:
         else None
     )
     async with open_demo(
-        args.root, continuation=args.action == "confirm", profile=profile, replay_cassette=cassette
+        args.root,
+        continuation=args.action == "confirm",
+        sqlite=args.sqlite,
+        profile=profile,
+        replay_cassette=cassette,
     ) as (
         app,
         actor,
@@ -164,6 +173,8 @@ async def dispatch(client: ClientProtocol, args: argparse.Namespace) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
+        if args.sqlite and args.volatile:
+            raise ValueError("sqlite_and_volatile")
         if (
             args.endpoint is not None
             or args.remote_profile is not None
@@ -184,6 +195,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             run(
                 args.root,
                 volatile=args.volatile,
+                sqlite=args.sqlite,
                 model_config=args.model_config,
                 local_options=options(args),
             )

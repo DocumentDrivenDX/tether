@@ -259,7 +259,7 @@ graph TD
 | Models and ports | `pydantic` v2 frozen models, `typing.Protocol` | Validation and JSON Schema for tools; structural typing for ports that tests implement | Dataclasses (no validation); abstract base classes |
 | Concurrency | `asyncio` with `anyio` for offload and cancellation scopes | ADR-001 | Threads per turn; a sync and an async twin |
 | Runner/model integration | Pydantic AI Agent and model reuse behind Tether contracts | ADR-002/003/012; SPIKE-003/004 public boundary evidence | Owned loop/default HTTPX client not selected; qualify release profiles and closures |
-| Stores | Local JSONL execution journal plus JsonlHistory by default; in-memory for explicit volatile use; optional Postgres for multiple processes, SQLite optional | Separate execution/content authorities and qualified durability profiles (ADR-018/019/020, CONTRACT-003/005) | SQLite as the only durable store; a server database with no embedded option |
+| Stores | Local JSONL execution journal plus JsonlHistory by default; in-memory for explicit volatile use; optional Postgres for multiple processes; optional SQLite for several processes sharing one file on this computer, not a network file system | Separate execution/content authorities and qualified durability profiles (ADR-009/018/019/020, CONTRACT-003/005) | SQLite as the only durable store; a server database with no embedded option |
 | Packaging | One distribution with extras, `uv`, `hatchling` with `uv-dynamic-versioning` | The `python-uv` concern; one install for users | Several distributions (premature) |
 | Boundary gate | `scripts/check_layers.py` and a clean-environment run | A repository script and an undeclared-import test | A third-party import checker |
 
