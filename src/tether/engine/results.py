@@ -45,14 +45,18 @@ async def cleared(
         )
         session = gov.log.session.model_copy(deep=True)
         try:
-            async with asyncio.timeout(gov.limits.hook_timeout_seconds) as deadline:
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + gov.limits.hook_timeout_seconds
+            async with asyncio.timeout_at(deadline) as timer:
                 pending = (
                     guard.check(item, session)
                     if workers is None
                     else workers.call(gov.log.session.id, guard.check, item, session)
                 )
                 reply = cast(object, await pending)
-            if deadline.expired() or not isinstance(reply, GuardVerdict):
+            # The clock catches a guard that blocked past the deadline before the timer could run.
+            late = timer.expired() or loop.time() >= deadline
+            if late or not isinstance(reply, GuardVerdict):
                 return False
             if GuardVerdict.model_validate(reply.model_dump(mode="json")).outcome != "ok":
                 return False

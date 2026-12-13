@@ -233,10 +233,13 @@ async def test_takeover_after_an_incomplete_close_waits_for_real_evidence(
     model = ScriptedModel([proposal(call_id="second"), final(), proposal(call_id="third"), final()])
     run = build(h, model=model)
 
+    checks: list[tuple[str, str | None]] = []
+
     async def reconcile(ctx, args, invocation_id):
         seen = await ctx.read(
             "fabricated-target", lambda: target.read_text() if target.exists() else None
         )
+        checks.append((invocation_id, seen))
         if seen != invocation_id:
             return Unknown()  # Not found yet: the old call can still write.
         return Completed(invocation_id=invocation_id, output="target shows the write")
@@ -273,9 +276,15 @@ async def test_takeover_after_an_incomplete_close_waits_for_real_evidence(
             assert (await (await client.resume(sid)).result()).stop_reason == "final"
             assert not run.tool.calls
             assert (await client.get(sid)).summary.unresolved_effect_count == 1
+            entries = (await client.entries(sid, start=0, limit=client_limits.max_page_size)).items
+            intent = next(e for e in entries if e.key and e.key.startswith("intent:"))
+            original = str(intent.facts["invocation_id"])
+            # This process asked about the first one's call while its target was still empty.
+            assert checks == [(original, None)]
             assert await first.command("finish") == {"event": "finished", "drained": True}
             await lose_turn(h, run, sid, "third", monkeypatch)
             assert (await (await client.resume(sid)).result()).stop_reason == "final"
+            assert checks[1:] == [(original, original)]
             assert len(run.tool.calls) == 1
             assert (await client.get(sid)).summary.unresolved_effect_count == 0
         assert app.drained

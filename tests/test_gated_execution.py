@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import cast
 
 import pytest
@@ -281,6 +283,36 @@ async def test_provider_and_guard_fail_closed(limits, failure):
     assert len(h.tool.calls) == int(failure.startswith("guard"))
     assert h.model.requests[-1].messages[-1].is_error
     assert "private content" not in str(h.log.entries)
+
+
+class UntimelyGuard(DemoGuard):
+    """Accepts, but not with a valid verdict inside the hook deadline."""
+
+    def __init__(self, reply, monkeypatch):
+        super().__init__()
+        self.reply, self.monkeypatch = reply, monkeypatch
+
+    async def check(self, value, session):
+        if self.reply == "not_a_verdict":
+            return cast(GuardVerdict, SimpleNamespace(outcome="ok"))
+        if self.reply == "absorbed_cancellation":
+            with suppress(asyncio.CancelledError):
+                await asyncio.Event().wait()
+        else:
+            # Answer past the deadline without yielding, so no timer callback can run.
+            loop = asyncio.get_running_loop()
+            clock = loop.time
+            self.monkeypatch.setattr(loop, "time", lambda: clock() + 3600)
+        return GuardVerdict(outcome="ok")
+
+
+@pytest.mark.parametrize("reply", ["not_a_verdict", "absorbed_cancellation", "blocked_past"])
+async def test_an_untimely_or_invalid_verdict_withholds_the_result(limits, monkeypatch, reply):
+    h = Harness(limits, guards=(UntimelyGuard(reply, monkeypatch),))
+    h.engine.limits = h.engine.limits.model_copy(update={"hook_timeout_seconds": 1.0})
+    assert (await h.run()).stop_reason == "final"
+    result = h.model.requests[-1].messages[-1]
+    assert (result.content, result.is_error) == ("result_withheld", True)
 
 
 async def test_changed_result_is_reguarded(limits):
