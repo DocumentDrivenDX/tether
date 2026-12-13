@@ -136,7 +136,7 @@ Each requirement traces to the vision's value propositions. Exact signatures, en
 
 1. The asynchronous loop and the model port, with the default OpenAI-compatible adapter and scripted, recording, and replay test doubles (FR-1 to FR-5, FR-38).
 2. The tool-call interface with typed arguments, approval bound to one invocation, typed results, the replay marker, and intent recorded before an effectful or replay-unsafe tool runs (FR-6 to FR-10, FR-42).
-3. Sessions as append-only logs committed step by step, one turn per session, idempotent create and send, an in-memory live store and archive, and a local single-writer JSONL execution journal and a multiprocess Postgres live store with an optional embedded server (FR-11 to FR-13, FR-16, FR-40, FR-41).
+3. Sessions as append-only logs committed step by step, one turn per session, idempotent create and send, an in-memory live store and archive, a local single-writer JSONL execution journal, an optional local SQLite live store, and a multiprocess Postgres live store with an optional embedded server (FR-11 to FR-13, FR-16, FR-40, FR-41).
 4. Detection of an interrupted turn and its explicit resume (FR-14, FR-34).
 5. The client API: list, read, follow, and commands (FR-17 to FR-20).
 6. Spans and an audit record without content, and token usage (FR-22, FR-23, FR-25).
@@ -209,7 +209,7 @@ This index fixes release scope for every stable functional requirement. FR-44's 
 - **FR-12** — A session can be created, closed, titled, tagged, and given settings, and each of these is recorded in the log.
 - **FR-13** — A session runs one turn at a time. Different sessions run concurrently.
 - **FR-15** — A new session can be forked from any entry of an existing one.
-- **FR-16** — Sessions are stored through two ports: a live store, authoritative for in-flight and recent sessions, and an optional archive for finished ones. Each declares its capabilities (durability, lease scope, fencing, notifications; authoritative or derived, writable, lossless). In-memory test stores, a local single-writer JSONL live journal/history pair, and an optional Postgres live store ship; Postgres supports multiple processes and may start an optional embedded PostgreSQL 18.
+- **FR-16** — Sessions are stored through two ports: a live store, authoritative for in-flight and recent sessions, and an optional archive for finished ones. Each declares its capabilities (durability, lease scope, fencing, notifications; authoritative or derived, writable, lossless). In-memory test stores, a local single-writer JSONL live journal/history pair, an optional SQLite live store, and an optional Postgres live store ship. SQLite lets several processes on one computer share one file and is not supported on a network file system. Postgres supports multiple processes and may start an optional embedded PostgreSQL 18.
 - **FR-40** — An archive can be derived from a platform's own log, such as a gateway's inference tables: read-only, partial, read as the calling actor, bounded, and reporting pending, denied, or unavailable rather than an empty result. Archiving never sits in a turn's path.
 - **FR-41** — Creating a session with an application reference is idempotent per owner, a session can be found by that reference, and a send carrying a request id is idempotent; the execution journal owns order/control, the selected history provider owns referenced content, and the application holds the session reference.
 

@@ -134,7 +134,12 @@ only resources it creates from its selected settings. `ProvidedStorage` and port
 passed to `ClientHost.from_ports()` are borrowed; close those in their owning
 application. A borrowed host requires `resume="off"`. `VolatileSettings()` also
 requires `resume="off"` and loses state when the process exits. Use
-`LocalJsonlSettings(root=Path(...))` for the explicit local JSONL profile. Use an
+`LocalJsonlSettings(root=Path(...))` for the explicit local JSONL profile. Use
+`SqliteSettings(root=Path(...))` when several processes on one computer should share
+sessions in `root/sessions.sqlite`. History stays in JSONL in that directory. A network
+file system is not supported. The default `synchronous=FULL` reports `durability=os`;
+`NORMAL` reports `durability=process` and can lose the last commits if the operating
+system crashes. Use an
 explicit PostgreSQL profile when the application needs shared durable storage;
 the `postgres` extra installs its adapter but does not configure a database or
 identity policy for you.

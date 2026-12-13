@@ -112,6 +112,25 @@ async def test_a_killed_sqlite_writer_keeps_only_commits_that_returned(tmp_path:
         assert await store.aclose()
 
 
+async def test_another_process_sees_a_sqlite_commit_by_polling(tmp_path: Path):
+    path = tmp_path / "sessions.sqlite"
+    session_id = await _session(path)
+    async with RetainedCleanup() as cleanup:
+        child = await _spawn(path, session_id, "follow", cleanup)
+        ready = await child.event()
+        assert ready["event"] == "following"
+        store = await SqliteStore.open(path)
+        try:
+            async with store.turn(session_id, OWNER, turn_id="visible") as handle:
+                await handle.append([NewEntry(kind="message", key="visible", turn_id="visible")])
+        finally:
+            assert await store.aclose()
+        seen = await child.event()
+        assert seen["event"] == "change"
+        assert seen["key"] == "visible"
+        assert await child.wait() == 0
+
+
 async def test_a_newer_sqlite_schema_is_refused_by_another_process(tmp_path: Path):
     path = tmp_path / "sessions.sqlite"
     await _session(path)

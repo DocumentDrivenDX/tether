@@ -49,9 +49,7 @@ class TurnHandle:
         return EntrySnapshot(self._entries)
 
     async def append(self, entries: Sequence[NewEntry]) -> tuple[Entry, ...]:
-        outcome = await self._store.append(
-            self._session_id, self._owner, self._token, entries
-        )
+        outcome = await self._store.append(self._session_id, self._owner, self._token, entries)
         self._state = outcome.state
         self._entries = outcome.entries
         return outcome.accepted

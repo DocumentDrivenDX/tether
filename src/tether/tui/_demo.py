@@ -23,12 +23,14 @@ class DemoApp(SessionApp):
         client: ClientProtocol | None = None,
         session_id: str | None = None,
         volatile: bool = False,
+        sqlite: bool = False,
         model_config: Path | None = None,
         local_options: LocalModelOptions | None = None,
     ) -> None:
         super().__init__(client, session_id=session_id)
         self.root = root
         self.volatile = volatile
+        self.sqlite = sqlite
         self.model_config = model_config
         self.local_options = local_options
         self.actor: Actor | None = None
@@ -65,7 +67,9 @@ class DemoApp(SessionApp):
             if self.local_options is not None:
                 self.sub_title = profile.model_name
             self.query_one("#message", Input).placeholder = "Send a message"
-        self._demo_context = open_demo(self.root, volatile=self.volatile, profile=profile)
+        self._demo_context = open_demo(
+            self.root, volatile=self.volatile, sqlite=self.sqlite, profile=profile
+        )
         app, actor, _ = await self._demo_context.__aenter__()
         client = app.client(actor)
         self.client, self.actor = client, actor
@@ -100,7 +104,14 @@ def run(
     root: Path,
     *,
     volatile: bool = False,
+    sqlite: bool = False,
     model_config: Path | None = None,
     local_options: LocalModelOptions | None = None,
 ) -> None:
-    DemoApp(root, volatile=volatile, model_config=model_config, local_options=local_options).run()
+    DemoApp(
+        root,
+        volatile=volatile,
+        sqlite=sqlite,
+        model_config=model_config,
+        local_options=local_options,
+    ).run()

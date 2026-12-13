@@ -26,6 +26,7 @@ from tether.client import (
     ModelPort,
     ModelResponse,
     Replay,
+    SqliteSettings,
     TextDelta,
     TokenEstimator,
     Tool,
@@ -127,6 +128,7 @@ async def open_demo(
     *,
     continuation: bool = False,
     volatile: bool = False,
+    sqlite: bool = False,
     profile: ReferenceModelProfile | None = None,
     replay_cassette: str | None = None,
 ) -> AsyncGenerator[tuple[ClientHost, Actor, DemoTool]]:
@@ -160,11 +162,19 @@ async def open_demo(
             model = adapter
         if replay_cassette is not None:
             model = replay_model(replay_cassette)
+        if volatile and sqlite:
+            raise ValueError("sqlite_and_volatile")
+        if volatile:
+            storage = VolatileSettings()
+        elif sqlite:
+            storage = SqliteSettings(path)
+        else:
+            storage = LocalJsonlSettings(path)
         settings = ClientSettings(
             context_config=context_config,
             estimator=estimator,
             model=model,
-            storage=VolatileSettings() if volatile else LocalJsonlSettings(path),
+            storage=storage,
             policy=demo_policy(),
             client_limits=client_limits(),
             model_limits=model_limits,

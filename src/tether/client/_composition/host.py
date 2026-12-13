@@ -42,6 +42,13 @@ class LocalJsonlSettings:
 
 
 @dataclass(frozen=True)
+class SqliteSettings:
+    """Sessions in root/sessions.sqlite. A network file system is not supported."""
+
+    root: Path
+
+
+@dataclass(frozen=True)
 class VolatileSettings:
     """Explicit process-lifetime storage for fabricated demos; never restart-durable."""
 
@@ -55,7 +62,7 @@ class ProvidedStorage:
 @dataclass(frozen=True)
 class ClientSettings:
     model: ModelPort
-    storage: LocalJsonlSettings | VolatileSettings | ProvidedStorage
+    storage: LocalJsonlSettings | SqliteSettings | VolatileSettings | ProvidedStorage
     policy: Policy
     client_limits: ClientLimits
     model_limits: ModelExecutionLimits
@@ -83,6 +90,54 @@ class ClientPorts:
     context: ContextStrategy | None = None
     execution_limits: ExecutionLimits | None = None
     clock: Clock | None = None
+
+
+async def _open_sqlite(
+    settings: SqliteSettings,
+) -> tuple[JsonlRoot, SessionStore, HistoryProvider]:
+    from tether.stores.sqlite import SqliteStore
+
+    root = await JsonlRoot.open(settings.root)
+    store: SqliteStore | None = None
+    try:
+        store = await SqliteStore.open(settings.root / "sessions.sqlite")
+        store.pair_close(root.aclose)
+        return root, store, await JsonlHistory.open(root)
+    except BaseException:
+        if store is None:
+            await root.aclose()
+        else:
+            await store.aclose()
+        raise
+
+
+async def _selected_storage(
+    settings: ClientSettings,
+) -> tuple[JsonlRoot | None, SessionStore, HistoryProvider, bool]:
+    storage = settings.storage
+    if isinstance(storage, SqliteSettings):
+        root, store, history = await _open_sqlite(storage)
+        return root, store, history, True
+    if isinstance(storage, (LocalJsonlSettings, VolatileSettings)):
+        return await _open_local(storage, settings.resume)
+    if settings.resume != "off":
+        raise Unsupported("borrowed_storage_requires_resume_off")
+    return None, storage.store, storage.history, False
+
+
+async def _open_local(
+    storage: LocalJsonlSettings | VolatileSettings, resume: str
+) -> tuple[JsonlRoot | None, SessionStore, HistoryProvider, bool]:
+    if isinstance(storage, LocalJsonlSettings):
+        root: JsonlRoot | None = await JsonlRoot.open(storage.root)
+        files = root
+    else:
+        if resume != "off":
+            raise Unsupported("volatile_storage_requires_resume_off")
+        root = None
+        files = MemoryFiles()
+    store = await JsonlSessionStore.open(files)
+    return root, store, await JsonlHistory.open(files), True
 
 
 class ClientHost:
@@ -115,24 +170,10 @@ class ClientHost:
         store: SessionStore | None = None
         history: HistoryProvider | None = None
         engine: Engine | None = None
-        owns_storage = isinstance(settings.storage, (LocalJsonlSettings, VolatileSettings))
+        owns_storage = False
         service: SessionService | None = None
         try:
-            if isinstance(settings.storage, (LocalJsonlSettings, VolatileSettings)):
-                if isinstance(settings.storage, LocalJsonlSettings):
-                    root = await JsonlRoot.open(settings.storage.root)
-                    files = root
-                else:
-                    if settings.resume != "off":
-                        raise Unsupported("volatile_storage_requires_resume_off")
-                    files = MemoryFiles()
-                store = await JsonlSessionStore.open(files)
-                history = await JsonlHistory.open(files)
-            else:
-                if settings.resume != "off":
-                    raise Unsupported("borrowed_storage_requires_resume_off")
-                store, history = settings.storage.store, settings.storage.history
-
+            root, store, history, owns_storage = await _selected_storage(settings)
             adapter = MessageHistoryAdapter(history)
             engine = Engine(
                 model=settings.model,

@@ -43,6 +43,7 @@ class SqliteReads:
         self.capabilities = capabilities
         self._workers = workers
         self._notice = asyncio.Event()
+        self._waiting = asyncio.Event()
         self._closed = False
         self._drained = False
 
@@ -173,6 +174,7 @@ class SqliteReads:
         return position
 
     async def _wait(self, notice: asyncio.Event) -> None:
+        self._waiting.set()
         try:
             async with asyncio.timeout(self._limits.change_poll_seconds):
                 await notice.wait()

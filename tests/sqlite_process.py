@@ -90,6 +90,18 @@ async def write_until_killed(path: Path, session_id: str) -> None:
         await store.aclose()
 
 
+async def follow(path: Path, session_id: str) -> None:
+    store = await SqliteStore.open(path)
+    try:
+        position = await store.watermark(OWNER)
+        emit({"event": "following", "since": position})
+        async for change in store.changes(OWNER, session_id=session_id, since=position):
+            emit({"event": "change", "seq": change.seq, "key": change.entries[0].key})
+            return
+    finally:
+        await store.aclose()
+
+
 async def run(path: Path, session_id: str, role: str) -> None:
     if role == "open":
         await open_file(path)
@@ -97,6 +109,8 @@ async def run(path: Path, session_id: str, role: str) -> None:
         await compete(path, session_id)
     elif role == "writer":
         await write_until_killed(path, session_id)
+    elif role == "follow":
+        await follow(path, session_id)
     else:
         raise RuntimeError("sqlite_child_role")
 

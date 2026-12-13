@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
-from collections.abc import AsyncGenerator, Callable, Sequence
+from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -60,6 +60,11 @@ class SqliteStore(SqliteReads):
     ) -> None:
         super().__init__(threads, limits, clock, capabilities, WorkerLifetime())
         self._before_commit = None
+        self._paired_close: Callable[[], Awaitable[bool]] | None = None
+
+    def pair_close(self, closer: Callable[[], Awaitable[bool]]) -> None:
+        """Close a paired history root with this store."""
+        self._paired_close = closer
 
     @classmethod
     async def open(
@@ -113,7 +118,13 @@ class SqliteStore(SqliteReads):
         self._closed = True
         self.workers.closed = True
         self._wake()
-        self._drained = await self._threads.aclose()
+        try:
+            self._drained = await self._threads.aclose()
+        finally:
+            paired = self._paired_close
+            if paired is not None:
+                extra = await paired()
+                self._drained = self._drained and extra
         return self._drained
 
     async def create(self, owner: str, init: SessionInit) -> SessionSummary:
