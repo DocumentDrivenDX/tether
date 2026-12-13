@@ -407,7 +407,9 @@ happen late. Another process may still be running the original call, so "not fou
 
 Tether bounds its owned jobs by `ClientLimits.max_active_turns`. Lease loss stops the Agent;
 shutdown cancels owned turns and retains storage until actual workers and in-flight heartbeats
-exit. An incomplete bounded close keeps ownership through deferred cleanup.
+exit. An incomplete bounded close keeps ownership through deferred cleanup. Keeping other writers
+out holds within one process only: on a shared PostgreSQL store another process can take the session
+over, and its new effectful calls stay blocked while an earlier effect is unresolved.
 
 ## What it is for
 
