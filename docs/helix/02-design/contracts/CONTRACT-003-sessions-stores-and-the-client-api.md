@@ -443,15 +443,15 @@ All deliveries recheck current policy after source I/O; cached content is never 
 client operations and submissions immediately. If actual Engine work survives its shutdown
 deadline, close returns incomplete and retains the store/root ownership in deferred cleanup
 until that work exits. A canceled close also arranges cleanup; it never cancels the underlying
-worker future or hands the namespace to another writer early. Externally owned provider pools
-require their selected adapter's explicit ownership configuration.
+worker future, and an incomplete close keeps other writers in the same process out until that
+future exits. On a shared PostgreSQL store another process can take the session over while the
+work still runs; its new effectful calls stay blocked while an earlier effect is unresolved.
+Externally owned provider pools require their selected adapter's explicit ownership
+configuration.
 
-Keeping others out and refusing outstanding workers hold only inside one process. Where several
-processes share a store, such as PostgreSQL, a close or cancellation can release the session
-lease while a tool that ignored it still runs, and another process can then open the session.
-Its effectful calls stay blocked by the unresolved effect until a resolution, so `not_completed`
-(by `resolve` or a tool's check) MUST be recorded only when the target shows that the action did
-not happen and can no longer happen late. "Not found yet" is inconclusive.
+Because the original call may still be running, `not_completed` (by `resolve` or a tool's check)
+MUST be recorded only when the target shows that the action did not happen and can no longer
+happen late. "Not found yet" is inconclusive.
 
 **Event-loop ownership.** `Tether.__aenter__` binds composition, owned tasks and async
 resources to the current running event loop. All client I/O and shutdown MUST run on that

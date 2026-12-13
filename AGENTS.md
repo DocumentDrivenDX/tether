@@ -102,8 +102,10 @@ authority. The partial `Tether.client(actor)` facade provides bounded owner/poli
 metadata, history, attempt detail and verified pending reads. Raw exchange payloads require
 current READ_CALL_PAYLOAD at aggregate disclosure as well as individual hydration. Recovery
 currently accepts immediate writable history with all record kinds and durability at least
-that of the journal; external/eventual profiles require separate qualification. Async context
-close retains storage ownership until actual worker exit. Persisted follow uses bounded independent replay workers and per-variant current authorization;
+that of the journal; external/eventual profiles require separate qualification. An incomplete async
+context close retains storage ownership and keeps other writers in the same process out until
+actual worker exit. On a shared PostgreSQL store another process can take the session over, and
+its new effectful calls stay blocked while an earlier effect is unresolved. Persisted follow uses bounded independent replay workers and per-variant current authorization;
 retention gaps reset beyond a captured owner watermark. Client send/cancel now use bounded
 owned tasks, shielded completion waits, canonical request retries with a lease-protected recheck,
 current-source result materialization and supervised lease heartbeats. Finish in-flight heartbeats
@@ -130,8 +132,9 @@ Pending approvals move to the accepted phase without approval; changed bindings 
 Invocation intents/results retain original proposal attribution; recovery attempts use the new phase.
 TurnLog, SessionStore and JournalFiles share a concrete WorkerLifetime per storage namespace.
 All sync offloads, including pending inspection/reconstruction, retain executor futures until actual
-exit; lease acquisition refuses outstanding workers across Engine replacement. Shutdown seals new
-submissions and keeps root ownership until physical completion. Independent local roots do not couple.
+exit; lease acquisition in the same process refuses outstanding workers across Engine replacement.
+Shutdown seals new submissions and keeps root ownership until physical completion; another process
+on a shared PostgreSQL store does not see these workers. Independent local roots do not couple.
 SessionStore contract4 requires explicit for_actor scopes for every caller operation, including
 retained outcomes, followers, archive transfers and turn acquisition. Owner predicates remain actor.id;
 model principal is never the storage owner. Bind a fresh isolated actor copy per callback while retaining
