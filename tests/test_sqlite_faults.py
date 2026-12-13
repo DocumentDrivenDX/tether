@@ -7,6 +7,7 @@ import sqlite3
 import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import TypedDict, cast
 
 import pytest
 
@@ -37,8 +38,14 @@ def anyio_backend():
     return "asyncio"
 
 
+class _LimitOverrides(TypedDict, total=False):
+    io_seconds: float
+    shutdown_seconds: float
+    lease_seconds: float
+
+
 def _limits(**values: float) -> StorageLimits:
-    return StorageLimits(change_poll_seconds=0.25, **values)
+    return StorageLimits(change_poll_seconds=0.25, **cast(_LimitOverrides, values))
 
 
 async def test_sqlite_busy_is_a_clear_error_and_the_store_still_writes(tmp_path: Path):
@@ -101,7 +108,11 @@ async def test_a_timed_out_sqlite_write_is_an_unclear_effect(tmp_path: Path):
     summary = await store.create(OWNER, SessionInit(title="fabricated"))
     try:
         async with store.turn(summary.id, OWNER, turn_id="late") as handle:
-            store._before_commit = lambda: gate.wait(2)
+
+            def _wait_for_gate() -> None:
+                gate.wait(2)
+
+            store._before_commit = _wait_for_gate
             with pytest.raises(CommitUnknown) as caught:
                 await handle.append([NewEntry(kind="message", key="late", turn_id="late")])
         assert str(caught.value) == "sqlite_commit_unknown"

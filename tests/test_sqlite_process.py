@@ -84,9 +84,9 @@ async def test_two_processes_compete_for_one_sqlite_lease(tmp_path: Path):
 async def test_a_killed_sqlite_writer_keeps_only_commits_that_returned(tmp_path: Path):
     path = tmp_path / "sessions.sqlite"
     session_id = await _session(path)
+    committed: list[str] = []
     async with RetainedCleanup() as cleanup:
         child = await _spawn(path, session_id, "writer", cleanup)
-        committed = []
         for _ in range(3):
             event = await child.event()
             assert event["event"] == "committed"
