@@ -14,14 +14,41 @@ from test_resume_engine import build
 from tether import Tether
 from tether.models.testing import ScriptedModel
 from tether.stores.postgres import DatabaseRoot, PostgresHistory
+from tether.stores.postgres.capture import Capture
+from tether.stores.postgres.leases import Token
 from tether.stores.postgres.store import PostgresSessionStore
 from tether.types import ModelExecutionLimits
 from tether.types.client import ClientLimits
 from tether.types.execution import Actor
 
+RELEASE_LIMIT_SECONDS = 30
+
 
 def emit(value):
     print(json.dumps(value), flush=True)
+
+
+def watch_release():
+    """Set the event once the real lease release has committed."""
+    released, release = asyncio.Event(), Capture.release
+
+    async def observed(self: Capture, token: Token):
+        await release(self, token)
+        released.set()
+
+    Capture.release = observed
+    return released
+
+
+async def wait_for_release(released):
+    """An incomplete close returns before the cancelled turn has given up its lease."""
+    try:
+        async with asyncio.timeout(RELEASE_LIMIT_SECONDS):
+            await released.wait()
+    except TimeoutError:
+        raise RuntimeError(
+            f"session lease not released {RELEASE_LIMIT_SECONDS} s after close"
+        ) from None
 
 
 class Stubborn(DemoTool):
@@ -64,12 +91,15 @@ async def run(config):
             history=harness.provider,
             limits=limits.model_copy(update={"shutdown_timeout_seconds": 0.05}),
         )
+        released = watch_release()
         await app.__aenter__()
         client = app.client(actor)
         session = await client.create(spec=first.spec.id, settings={"approval": "auto"})
         await client.send(session.id, "Fabricated input")
         await tool.entered.wait()
-        emit({"event": "closed", "session": session.id, "drained": await app.aclose()})
+        drained = await app.aclose()
+        await wait_for_release(released)  # The tool is still running; only the lease is gone.
+        emit({"event": "closed", "session": session.id, "drained": drained})
         await asyncio.to_thread(sys.stdin.readline)
         tool.release.set()
         emit({"event": "finished", "drained": await app.wait_closed()})
