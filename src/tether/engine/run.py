@@ -84,6 +84,18 @@ class Run:
         self._incomplete: tuple[str | None, str, int, int] | None = None
         self.deferred_ids: frozenset[str] = frozenset()
         self.recovery_tools: tuple[ToolSpec, ...] = ()
+        self.frontier: Callable[[], Awaitable[None]] | None = None
+        self.unseen: range = range(0)
+
+    async def reach_frontier(self) -> None:
+        """Run a resume's one step before the model. What it appends never enters SDK history."""
+        if self.frontier is None:
+            return
+        step, self.frontier = self.frontier, None
+        before = sum(e.kind == "message" for e in self.gov.log.entries)
+        await step()
+        self.unseen = range(before, sum(e.kind == "message" for e in self.gov.log.entries))
+        self.preparation = None
 
     async def messages(self) -> tuple[Message, ...]:
         return await self.gov.messages()
@@ -92,6 +104,7 @@ class Run:
         self._incomplete = None
         if self.executor.workers.closed:
             raise ExecutionDenied("engine_closed")
+        await self.reach_frontier()
         if self.steps >= self.executor.spec.max_steps:
             raise ExecutionDenied("step_limit")
         await self.gov.authorize("call_model", "model:" + request.model)
@@ -107,8 +120,9 @@ class Run:
         step = self.preparation
         async with step.guarded():
             originals = await step.capture()
+            seen = tuple(m for i, m in enumerate(originals) if i not in self.unseen)
             if (
-                request.messages != projected(originals)
+                request.messages != projected(seen)
                 or request.system != self.executor.spec.instructions
             ):
                 raise ExecutionDenied("derived_history_changed")
@@ -243,6 +257,7 @@ class Run:
             raise
         finally:
             scope.sealed = True
+            self.frontier = None
 
     async def _finish_phase(
         self, continuing: bool = False, *, recovered_final: bool = False
@@ -277,6 +292,8 @@ class Run:
                         usage=lambda call: self.gov.accounting.call_usage(call),
                     ),
                 )
+            if recovered_final:
+                await self.reach_frontier()
             waiting, incomplete = (
                 (False, None) if recovered_final else await self.outcome(continuing)
             )

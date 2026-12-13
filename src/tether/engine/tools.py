@@ -18,7 +18,6 @@ from tether.types.execution import (
     CallManifest,
     Entry,
     ExecutionDenied,
-    GuardInput,
     PendingConfirmation,
     Provider,
     Refusal,
@@ -38,7 +37,7 @@ from .observers.metadata import Scope
 from .providers import provider_hook
 from .registry import PinnedTool as PinnedTool
 from .registry import Registry as Registry
-from .results import prepare_result
+from .results import cleared, prepare_result
 from .settlement import finish as settle_result
 from .workers import Workers
 
@@ -372,24 +371,10 @@ class ToolExecutor:
             return message.model_copy(
                 update={"content": "result_too_large", "is_error": True, "attachments": ()}
             )
-        for guard in self.guards:
-            try:
-                async with asyncio.timeout(self.gov.limits.hook_timeout_seconds):
-                    verdict = await guard.check(
-                        GuardInput(
-                            tool=tool.name,
-                            output=output.model_copy(deep=True),
-                            traits=tool.traits.copy(),
-                            facts=output.facts.copy(),
-                        ),
-                        self.gov.log.session.model_copy(deep=True),
-                    )
-                if verdict.outcome != "ok":
-                    raise ExecutionDenied("result_withheld")
-            except Exception:
-                return message.model_copy(
-                    update={"content": "result_withheld", "is_error": True, "attachments": ()}
-                )
+        if not await cleared(self.gov, self.guards, tool, output):
+            return message.model_copy(
+                update={"content": "result_withheld", "is_error": True, "attachments": ()}
+            )
         return message
 
     async def _after(

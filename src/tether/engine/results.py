@@ -1,14 +1,68 @@
 """Immutable content addresses stay distinct from the single journal result key."""
 
+import asyncio
+from typing import cast
+
 from tether.types import Message
 from tether.types.canonical import digest
-from tether.types.execution import CallManifest, ExecutionDenied, NewEntry
+from tether.types.execution import (
+    CallManifest,
+    ExecutionDenied,
+    GuardInput,
+    GuardVerdict,
+    NewEntry,
+    ResultGuard,
+    Tool,
+    ToolOutput,
+)
 
 from .governance import Governance
+from .workers import Workers
 
 
 def result_content_key(invocation_id: str, message: Message) -> str:
     return "result:" + invocation_id + ":" + digest(message.model_dump(mode="json"))
+
+
+async def cleared(
+    gov: Governance,
+    guards: tuple[ResultGuard, ...],
+    tool: Tool,
+    output: ToolOutput,
+    *,
+    workers: Workers | None = None,
+) -> bool:
+    """Whether every guard accepts this output with a valid verdict inside its deadline.
+
+    With ``workers``, the wait ends at the deadline even for a guard that ignores cancellation.
+    """
+    for guard in guards:
+        item = GuardInput(
+            tool=tool.name,
+            output=output.model_copy(deep=True),
+            traits=tool.traits.copy(),
+            facts=output.facts.copy(),
+        )
+        session = gov.log.session.model_copy(deep=True)
+        try:
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + gov.limits.hook_timeout_seconds
+            async with asyncio.timeout_at(deadline) as timer:
+                pending = (
+                    guard.check(item, session)
+                    if workers is None
+                    else workers.call(gov.log.session.id, guard.check, item, session)
+                )
+                reply = cast(object, await pending)
+            # The clock catches a guard that blocked past the deadline before the timer could run.
+            late = timer.expired() or loop.time() >= deadline
+            if late or not isinstance(reply, GuardVerdict):
+                return False
+            if GuardVerdict.model_validate(reply.model_dump(mode="json")).outcome != "ok":
+                return False
+        except Exception:
+            return False
+    return True
 
 
 async def prepare_result(

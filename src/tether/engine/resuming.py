@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Callable, Mapping
+from functools import partial
 
 from tether.types import Message
 from tether.types.canonical import digest
@@ -23,6 +24,7 @@ from tether.types.tooling import definition, tool_spec
 
 from .governance import Governance
 from .inspection import normalize_pending
+from .reconcile import check_targets
 from .reconstruction import pending_bindings, restore_pending
 from .recovery import plan_resume, resume_chain
 from .results import prepare_result
@@ -260,6 +262,8 @@ async def execute(
     create: Callable[[Governance, AgentSpec], Run],
     runs: dict[str, Run],
     accepted: Callable[[], None] | None,
+    *,
+    automatic: bool,
 ) -> TurnResult:
     from .commands import resume_invocation
     from .reconstruction import pinned_spec
@@ -269,9 +273,11 @@ async def execute(
         (entry for entry in reversed(gov.log.entries) if entry.kind == "turn_started"), None
     )
     spec = pinned_spec(gov.log.entries, specs)
+    # Only an explicit resume asks tools about their targets; an automatic one never does.
+    check = None if automatic else partial(check_targets, gov, registry, workers, guards)
     gov.spec_id, gov.spec_version = spec.id, spec.version
     if latest is not None and latest.facts.get("origin") == "client":
-        return await resume_invocation(gov, registry, workers, guards, spec, accepted)
+        return await resume_invocation(gov, registry, workers, guards, spec, accepted, check)
     if latest is not None and latest.facts.get("origin") in {
         "auxiliary",
         "spec_transition",
@@ -286,4 +292,5 @@ async def execute(
     run = create(gov, spec)
     await restore(run, plan)
     runs[gov.log.session.id] = run
+    run.frontier = check
     return await run.finish(continuing=bool(run.deferred_ids), recovered_final=not plan.steps)

@@ -37,7 +37,7 @@ async def recovery(request, tmp_path, limits):
         assert await root.aclose()
 
 
-def build(h, *, safe=False, steps=20, tool=None, model=None, spec=None):
+def build(h, *, safe=False, steps=20, tool=None, model=None, spec=None, guards=()):
     tool = tool or DemoTool()
     tool.replay = "safe" if safe else "unsafe"
     spec = spec or AgentSpec(
@@ -58,6 +58,7 @@ def build(h, *, safe=False, steps=20, tool=None, model=None, spec=None):
         model_limits=h.limits,
         tools=(tool,),
         specs=(spec,),
+        guards=guards,
     )
     h.engines.append(engine)
     return SimpleNamespace(engine=engine, tool=tool, spec=spec, model=model)

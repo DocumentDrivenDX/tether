@@ -5,7 +5,7 @@ ddx:
   activity: deploy
   status: draft
   owner: Erik LaBianca
-  updated: 2026-10-29
+  updated: 2026-12-12
   authoring:
     home: repo
   links:
@@ -311,7 +311,9 @@ source stays denied; a transport reconnect cannot widen disclosure authority.
 4. Resume only after Tether accepts the resolution and reports the session resumable.
 
 A platform kill is not evidence that the external action failed. Do not blindly
-replay an unsafe action.
+replay an unsafe action. If the tool defines reconcile, an explicit resume asks it and
+may record that evidence through the same resolution operation. A not-completed
+answer still does not replay the action.
 
 ## Rollback and Recovery
 

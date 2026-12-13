@@ -391,9 +391,25 @@ as unknown, preserving original evidence. Malformed partial groups refuse instea
 the barrier. A live worker still prevents resolution. Resolution reasons are bounded operator
 metadata, and credentials must never be included.
 
+A tool may define `async def reconcile(ctx, args, invocation_id)`, a read-only look at its
+target that returns `Completed`, `NotCompleted` or `Unknown` from `tether.types.reconciliation`.
+An explicit resume asks it about up to four of the newest effects that are still unknown, before
+the next model step. `Completed` settles through the same one-winner resolution and adds its
+guarded output as an assistant message starting `resolution notice: `. `NotCompleted` settles
+without running the tool again. Anything else leaves the barrier: `Unknown`, an error or timeout,
+an answer for another invocation, evidence that is malformed or larger than the result limit, or
+output a result guard does not accept. Automatic resume never asks. Read the target through
+`ctx.read`, which stops working when the wait for the check ends; honor cancellation.
+
+Return `NotCompleted` only when the target shows that the action did not happen and can no longer
+happen late. Another process may still be running the original call, so "not found yet" is
+`Unknown`. The same applies to recording `not_completed` with `resolve`.
+
 Tether bounds its owned jobs by `ClientLimits.max_active_turns`. Lease loss stops the Agent;
 shutdown cancels owned turns and retains storage until actual workers and in-flight heartbeats
-exit. An incomplete bounded close keeps ownership through deferred cleanup.
+exit. An incomplete bounded close keeps ownership through deferred cleanup. Keeping other writers
+out holds within one process only: on a shared PostgreSQL store another process can take the session
+over, and its new effectful calls stay blocked while an earlier effect is unresolved.
 
 ## What it is for
 

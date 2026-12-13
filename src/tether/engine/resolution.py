@@ -1,6 +1,7 @@
 """Manual decisions settle evidence; they never execute or manufacture success."""
 
 from collections.abc import Sequence
+from typing import Literal
 
 from tether.types import JsonValue, Message
 from tether.types.canonical import digest
@@ -68,8 +69,14 @@ def bound_source(gov: Governance, invocation_id: str, intent: Entry) -> Entry:
     return source
 
 
+def source_kind(source: Entry) -> Literal["message", "tool_result"]:
+    """A direct command's results stay out of the model transcript."""
+    return "tool_result" if source.kind == "tool_command" else "message"
+
+
 async def existing_ref(
     gov: Governance,
+    kind: str,
     intent: Entry,
     invocation_id: str,
     message: Entry | None,
@@ -92,7 +99,7 @@ async def existing_ref(
         message.facts.get("tool_call_id"),
         message.facts.get("is_error"),
         message.turn_id,
-    ) != ("message", "tool", intent.facts.get("call_id"), True, intent.turn_id):
+    ) != (kind, "tool", intent.facts.get("call_id"), True, intent.turn_id):
         raise ExecutionDenied("resolution_history_integrity")
     if result is not None and (
         result.kind,
@@ -114,11 +121,11 @@ async def existing_ref(
 
 
 async def unknown_result(gov: Governance, invocation_id: str, intent: Entry) -> list[NewEntry]:
-    bound_source(gov, invocation_id, intent)
+    kind = source_kind(bound_source(gov, invocation_id, intent))
     keyed = {e.key: e for e in gov.log.entries}
     message_key, result_key = "message:result:" + invocation_id, "result:" + invocation_id
     ref = await existing_ref(
-        gov, intent, invocation_id, keyed.get(message_key), keyed.get(result_key)
+        gov, kind, intent, invocation_id, keyed.get(message_key), keyed.get(result_key)
     )
     if message_key in keyed and result_key in keyed:
         return []
@@ -139,7 +146,7 @@ async def unknown_result(gov: Governance, invocation_id: str, intent: Entry) -> 
     if message_key not in keyed:
         entries.append(
             NewEntry(
-                kind="message",
+                kind=kind,
                 key=message_key,
                 turn_id=intent.turn_id,
                 history_ref=ref,
@@ -166,7 +173,32 @@ async def unknown_result(gov: Governance, invocation_id: str, intent: Entry) -> 
     return entries
 
 
-async def resolve(gov: Governance, value: Resolution) -> None:
+async def notice_entry(gov: Governance, intent: Entry, inv: str, notice: str) -> NewEntry:
+    message = Message(role="assistant", content=notice)
+    # A notice whose decision never landed must not collide with a later, different one.
+    ref = await gov.history.put(
+        actor=gov.actor,
+        session_id=gov.log.session.id,
+        key="resolution-notice:" + inv + ":" + digest(message.model_dump(mode="json")),
+        message=message,
+    )
+    return NewEntry(
+        kind=source_kind(bound_source(gov, inv, intent)),
+        key="message:resolution:" + inv,
+        turn_id=intent.turn_id,
+        history_ref=ref,
+        facts={"role": "assistant", "is_error": False},
+    )
+
+
+async def resolve(
+    gov: Governance,
+    value: Resolution,
+    *,
+    evidence: Literal["operator", "reconciler"] = "operator",
+    notice: str | None = None,
+) -> None:
+    """The one path that settles an unknown effect. Only the engine passes evidence or a notice."""
     if value.invocation_id in unresolved_settlements(gov.log.entries):
         raise ExecutionDenied("settlement_reconciliation_required")
     decisions = await authorize(gov, value.invocation_id)
@@ -176,12 +208,15 @@ async def resolve(gov: Governance, value: Resolution) -> None:
     if intent is None:
         raise NotUnresolved("not_unresolved")
     closures = await unknown_result(gov, value.invocation_id, intent)
+    if notice is not None:
+        closures.append(await notice_entry(gov, intent, value.invocation_id, notice))
     decisions = await authorize(gov, value.invocation_id)
     facts: dict[str, JsonValue] = {
         "invocation_id": value.invocation_id,
         "outcome": value.outcome,
         "by": gov.actor.id,
         "reason": value.reason,
+        "evidence": evidence,
     }
     await gov.commit(
         [

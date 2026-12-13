@@ -1,7 +1,7 @@
 """Caller-origin operations use the existing tool gates and journal authority."""
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AbstractContextManager
 from types import MappingProxyType
 
@@ -186,6 +186,7 @@ async def resume_invocation(
     guards: tuple[ResultGuard, ...],
     spec: AgentSpec,
     accepted: Callable[[], None] | None,
+    check: Callable[[], Awaitable[None]] | None,
 ) -> TurnResult:
     from .effects import unresolved_settlements
     from .recovery import interrupted_turn, resume_chain
@@ -222,6 +223,8 @@ async def resume_invocation(
         accepted()
     intent = next((entry for entry in gov.log.entries if entry.key == "intent:" + invocation), None)
     if intent is not None and manifest.replay != "safe":
+        if check is not None:
+            await check()
         await gov.fact("turn_ended", stop_reason="recovery_blocked", reason="unsafe_replay")
         return TurnResult(
             turn_id=gov.turn_id, stop_reason="recovery_blocked", reason="unsafe_replay"
@@ -236,6 +239,8 @@ async def resume_invocation(
     except asyncio.CancelledError:
         await asyncio.shield(gov.fact("turn_ended", stop_reason="cancelled"))
         raise
+    if check is not None:
+        await check()
     await gov.fact("turn_ended", stop_reason="final")
     return TurnResult(
         turn_id=gov.turn_id, stop_reason="final", messages=(message,) if message else ()

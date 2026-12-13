@@ -261,8 +261,11 @@ class OwnedTurns:
                 # Compared under the lease: nothing else can end a turn until it is released.
                 if interrupted is not None and interrupted_turn(log.entries) != interrupted:
                     raise NotInterrupted("interruption_superseded")
+                # Only automatic recovery names the interruption it expects.
                 return await supervise(
-                    self.engine.resume(actor, log, accepted=job.accept),
+                    self.engine.resume(
+                        actor, log, accepted=job.accept, automatic=interrupted is not None
+                    ),
                     log,
                     self.access.limits.heartbeat_interval_seconds,
                 )
