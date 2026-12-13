@@ -93,6 +93,11 @@ def restore_session(
     if staged.state != session.state:
         raise IntegrityError("archive_state_integrity")
     _reject_batch(session.entries, limits)
+    owner_row = connection.execute(
+        "SELECT owner FROM sessions WHERE id=?", (session.state.id,)
+    ).fetchone()
+    if owner_row is not None and owner_row[0] != session.state.owner:
+        raise EntryConflict("archive_restore_conflict")
     try:
         existing = load_index(connection, session.state.id, session.state.owner)
     except UnknownSession:

@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Protocol
+import asyncio
+from collections.abc import Awaitable, Callable, Sequence
+from typing import Protocol, TypeVar
 
 from tether.types._entry_snapshot import EntrySnapshot
-from tether.types.execution import Entry, NewEntry, SessionState
+from tether.types.execution import CommitUnknown, Entry, NewEntry, SessionState
 from tether.types.lifetime import WorkerLifetime
+from tether.types.storage import IntegrityError, LeaseLost
 
 from .leases import Grant
 from .mutate import AppendOutcome
+
+T = TypeVar("T")
 
 
 class _Host(Protocol):
@@ -35,6 +39,10 @@ class TurnHandle:
         self.turn_id = turn_id
         self._state = grant.state
         self._entries = grant.entries
+        self._lock = asyncio.Lock()
+        self._closed = False
+        self._lost = False
+        self._poisoned = False
 
     @property
     def workers(self) -> WorkerLifetime:
@@ -48,11 +56,42 @@ class TurnHandle:
     def entries(self) -> EntrySnapshot:
         return EntrySnapshot(self._entries)
 
+    def seal(self) -> None:
+        self._closed = True
+
+    def _ready(self) -> None:
+        if self._closed or self._lost:
+            raise LeaseLost("lease_lost")
+        if self._poisoned:
+            raise CommitUnknown("turn_requires_reopen")
+
+    async def _guard(self, operation: Callable[[], Awaitable[T]]) -> T:
+        self._ready()
+        try:
+            value = await operation()
+        except (asyncio.CancelledError, CommitUnknown, IntegrityError):
+            self._poisoned = True
+            raise
+        except LeaseLost:
+            self._lost = True
+            raise
+        self._ready()
+        return value
+
+    async def append_outcome(self, entries: Sequence[NewEntry]) -> AppendOutcome:
+        self._ready()
+        async with self._lock:
+            outcome = await self._guard(
+                lambda: self._store.append(self._session_id, self._owner, self._token, entries)
+            )
+            self._state = outcome.state
+            self._entries = outcome.entries
+            return outcome
+
     async def append(self, entries: Sequence[NewEntry]) -> tuple[Entry, ...]:
-        outcome = await self._store.append(self._session_id, self._owner, self._token, entries)
-        self._state = outcome.state
-        self._entries = outcome.entries
-        return outcome.accepted
+        return (await self.append_outcome(entries)).accepted
 
     async def heartbeat(self) -> None:
-        await self._store.heartbeat(self._session_id, self._token)
+        self._ready()
+        async with self._lock:
+            await self._guard(lambda: self._store.heartbeat(self._session_id, self._token))

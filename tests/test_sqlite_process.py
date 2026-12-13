@@ -97,12 +97,13 @@ async def test_a_killed_sqlite_writer_keeps_only_commits_that_returned(tmp_path:
         assert child.returncode is not None
         assert child.returncode < 0
     assert committed == ["alpha", "beta", "gamma"]
-    store = await SqliteStore.open(path)
+    future = datetime.now(UTC) + timedelta(hours=1)
+    store = await SqliteStore.open(path, clock=lambda: future)
     try:
         page = await store.entries(session_id, OWNER, start=0, limit=20)
         assert [item.key for item in page.items] == ["start", "alpha", "beta", "gamma"]
         assert [item.index for item in page.items] == [0, 1, 2, 3]
-        await store.recover(now=datetime.now(UTC) + timedelta(hours=1))
+        await store.recover(now=future)
         async with store.turn(session_id, OWNER, turn_id="after") as handle:
             await handle.append([NewEntry(kind="message", key="after", turn_id="after")])
         page = await store.entries(session_id, OWNER, start=0, limit=20)
@@ -143,3 +144,20 @@ async def test_a_newer_sqlite_schema_is_refused_by_another_process(tmp_path: Pat
         assert event["error"] == "IntegrityError"
         assert event["message"] == "sqlite_schema_too_new"
         assert await child.wait() == 0
+
+
+async def test_two_processes_share_sqlite_settings_and_history(tmp_path: Path):
+    async with RetainedCleanup() as cleanup:
+        first = await _spawn(tmp_path, "-", "host-first", cleanup)
+        ready = await first.event()
+        assert ready["event"] == "ready"
+        second = await _spawn(tmp_path, "-", "host-second", cleanup)
+        await second.send_json({"ref": ready["ref"]})
+        shared = await second.event()
+        assert shared["event"] == "shared"
+        assert shared["read_status"] == "ready"
+        assert shared["read_text"] == "hello-from-first"
+        assert shared["ref2_key"] == "msg-2"
+        await first.send_json({"op": "quit"})
+        assert await second.wait() == 0
+        assert await first.wait() == 0

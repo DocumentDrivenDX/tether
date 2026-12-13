@@ -102,6 +102,47 @@ async def follow(path: Path, session_id: str) -> None:
         await store.aclose()
 
 
+async def host_demo(root: Path, mode: str) -> None:
+    from tether.cli.demo import open_demo
+    from tether.types.history import HistoryRecord
+
+    async with open_demo(root, sqlite=True) as (host, actor, _tool):
+        client = host.client(actor)
+        history = host._service.history
+        if mode == "first":
+            created = await client.create(title="from-first")
+            ref = await history.put(
+                actor=actor,
+                session_id=created.id,
+                key="msg-1",
+                record=HistoryRecord(kind="summary", summary="hello-from-first"),
+            )
+            emit({"event": "ready", "session_id": created.id, "ref": ref.model_dump(mode="json")})
+            await read_command()
+        else:
+            command = await read_command()
+            from tether.types.execution import HistoryRef
+
+            ref = HistoryRef.model_validate(command["ref"])
+            loaded = await history.read([ref], actor=actor)
+            created = await client.create(title="from-second")
+            ref2 = await history.put(
+                actor=actor,
+                session_id=created.id,
+                key="msg-2",
+                record=HistoryRecord(kind="summary", summary="hello-from-second"),
+            )
+            emit(
+                {
+                    "event": "shared",
+                    "read_status": loaded[0].status,
+                    "read_text": loaded[0].record.summary if loaded[0].record else None,
+                    "second_id": created.id,
+                    "ref2_key": ref2.key,
+                }
+            )
+
+
 async def run(path: Path, session_id: str, role: str) -> None:
     if role == "open":
         await open_file(path)
@@ -111,6 +152,8 @@ async def run(path: Path, session_id: str, role: str) -> None:
         await write_until_killed(path, session_id)
     elif role == "follow":
         await follow(path, session_id)
+    elif role in {"host-first", "host-second"}:
+        await host_demo(path, role.removeprefix("host-"))
     else:
         raise RuntimeError("sqlite_child_role")
 

@@ -17,6 +17,8 @@ def map_error(error: Exception, *, write: bool, rolled_back: bool) -> Exception:
 
 
 def _sqlite(error: sqlite3.Error, *, write: bool, rolled_back: bool) -> Exception:
+    if write and not rolled_back:
+        return CommitUnknown("sqlite_commit_unknown")
     if isinstance(error, sqlite3.IntegrityError):
         return IntegrityError("sqlite_constraint")
     text = str(error).lower()
@@ -26,6 +28,7 @@ def _sqlite(error: sqlite3.Error, *, write: bool, rolled_back: bool) -> Exceptio
         return StoreError("sqlite_disk_full")
     if "locked" in text or "busy" in text:
         return RootBusy("sqlite_busy")
-    if write and not rolled_back:
-        return CommitUnknown("sqlite_commit_unknown")
-    return StoreError("sqlite_unavailable")
+    corrupt = (
+        type(error) is sqlite3.DatabaseError or "not a database" in text or "malformed" in text
+    )
+    return IntegrityError("sqlite_corrupt") if corrupt else StoreError("sqlite_unavailable")

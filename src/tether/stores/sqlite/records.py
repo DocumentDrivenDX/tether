@@ -29,7 +29,9 @@ from tether.types.storage import (
 def summaries(
     connection: sqlite3.Connection, query: SessionQuery, cursor: str | None, limit: int
 ) -> Page[SessionSummary]:
-    rows = connection.execute("SELECT summary_json FROM sessions").fetchall()
+    rows = connection.execute(
+        "SELECT summary_json FROM sessions WHERE owner=?", (query.owner,)
+    ).fetchall()
     loaded = [SessionSummary.model_validate_json(row[0]) for row in rows]
     return page(loaded, query, cursor, limit)
 
@@ -59,10 +61,21 @@ def feed(
     if minimum is not None and type(minimum[0]) is int and position < minimum[0] - 1:
         return (), True
     rows = connection.execute(
-        "SELECT payload FROM changes WHERE owner=? AND seq>? ORDER BY seq LIMIT ?",
+        "SELECT seq, session_id, payload FROM changes WHERE owner=? AND seq>? ORDER BY seq LIMIT ?",
         (owner, position, limit),
     ).fetchall()
-    return tuple(PersistedChange.model_validate_json(row[0]) for row in rows), False
+    if tuple(row[0] for row in rows) != tuple(range(position + 1, position + len(rows) + 1)):
+        raise IntegrityError("change_sequence_integrity")
+    loaded: list[PersistedChange] = []
+    for seq, session_id, payload in rows:
+        try:
+            item = PersistedChange.model_validate_json(payload)
+        except ValueError:
+            raise IntegrityError("change_integrity") from None
+        if item.seq != seq or item.session_id != session_id:
+            raise IntegrityError("change_integrity")
+        loaded.append(item)
+    return tuple(loaded), False
 
 
 def require_owner(connection: sqlite3.Connection, session_id: str, owner: str) -> None:

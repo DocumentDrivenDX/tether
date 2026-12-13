@@ -148,7 +148,8 @@ class SqliteReads:
         if session_id is not None:
             await self._threads.read(lambda conn: records.require_owner(conn, session_id, owner))
         position = await self._sequence(owner, since)
-        while not self._closed:
+        while True:
+            self._check()
             notice = self._notice
             start = position
             batch, gap = await self._threads.read(
@@ -158,6 +159,7 @@ class SqliteReads:
                 raise ChangeGap("too_old")
             if batch:
                 for change in batch:
+                    self._check()
                     position = change.seq
                     if session_id is None or change.session_id == session_id:
                         yield change.model_copy(deep=True)

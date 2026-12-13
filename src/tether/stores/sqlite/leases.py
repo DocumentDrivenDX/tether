@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from uuid import uuid4
 
 from tether.stores.projections import SessionIndex
-from tether.types.execution import Entry, NewEntry, SessionState
+from tether.types.execution import Clock, Entry, NewEntry, SessionState, WorkerOutstanding
 from tether.types.storage import (
     LeaseLost,
     RecoveredTurn,
@@ -37,7 +37,7 @@ def _lease(connection: sqlite3.Connection, session_id: str) -> tuple[object, ...
     ).fetchone()
 
 
-def _hold(connection: sqlite3.Connection, session_id: str, token: str, now: datetime) -> None:
+def _hold_at(connection: sqlite3.Connection, session_id: str, token: str, now: datetime) -> None:
     row = connection.execute(
         "SELECT expires_at FROM leases WHERE session_id=? AND token=?", (session_id, token)
     ).fetchone()
@@ -45,23 +45,29 @@ def _hold(connection: sqlite3.Connection, session_id: str, token: str, now: date
         raise LeaseLost("lease_lost")
 
 
+def hold(connection: sqlite3.Connection, session_id: str, token: str, clock: Clock) -> None:
+    _hold_at(connection, session_id, token, clock())
+
+
 def acquire(
     connection: sqlite3.Connection,
     session_id: str,
     owner: str,
     turn_id: str,
-    now: datetime,
+    clock: Clock,
     limits: StorageLimits,
 ) -> Grant:
     index = load_index(connection, session_id, owner)
     if index.summary.status == "closed":
         raise SessionClosed("session_closed")
+    now = clock()
     row = _lease(connection, session_id)
     if row is not None and parse_time(row[3]) > now:
         raise TurnInProgress("turn_in_progress")
     if row is not None and index.summary.active_turn_id is not None:
         _interrupt(connection, index, now, limits)
         index = load_index(connection, session_id, owner)
+        now = clock()
     generation = (int(row[2]) if row is not None and type(row[2]) is int else 0) + 1
     token = uuid4().hex
     expires = (now + timedelta(seconds=limits.lease_seconds)).isoformat()
@@ -73,6 +79,7 @@ def acquire(
              generation=excluded.generation, expires_at=excluded.expires_at""",
         (session_id, owner, turn_id, token, generation, expires),
     )
+    _hold_at(connection, session_id, token, clock())
     return Grant(
         token,
         generation,
@@ -85,15 +92,19 @@ def heartbeat(
     connection: sqlite3.Connection,
     session_id: str,
     token: str,
-    now: datetime,
+    clock: Clock,
     limits: StorageLimits,
 ) -> None:
-    _hold(connection, session_id, token, now)
+    now = clock()
+    _hold_at(connection, session_id, token, now)
     expires = (now + timedelta(seconds=limits.lease_seconds)).isoformat()
-    connection.execute(
+    cursor = connection.execute(
         "UPDATE leases SET expires_at=? WHERE session_id=? AND token=?",
         (expires, session_id, token),
     )
+    if cursor.rowcount != 1:
+        raise LeaseLost("lease_lost")
+    _hold_at(connection, session_id, token, clock())
 
 
 def release(
@@ -101,7 +112,7 @@ def release(
     session_id: str,
     owner: str,
     token: str,
-    now: datetime,
+    clock: Clock,
     limits: StorageLimits,
 ) -> None:
     row = connection.execute(
@@ -111,7 +122,7 @@ def release(
         return
     index = load_index(connection, session_id, owner)
     if index.summary.active_turn_id is not None:
-        _interrupt(connection, index, now, limits)
+        _interrupt(connection, index, clock(), limits)
     connection.execute("DELETE FROM leases WHERE session_id=? AND token=?", (session_id, token))
 
 
@@ -121,43 +132,47 @@ def append_held(
     owner: str,
     token: str,
     values: tuple[NewEntry, ...],
-    now: datetime,
+    clock: Clock,
     limits: StorageLimits,
 ) -> AppendOutcome:
-    _hold(connection, session_id, token, now)
-    return append_batch(connection, session_id, owner, values, now, limits)
+    now = clock()
+    _hold_at(connection, session_id, token, now)
+    outcome = append_batch(connection, session_id, owner, values, now, limits)
+    _hold_at(connection, session_id, token, clock())
+    return outcome
 
 
-def recover_expired(
-    connection: sqlite3.Connection, session_id: str, now: datetime, limits: StorageLimits
-) -> RecoveredTurn | None:
-    row = _lease(connection, session_id)
-    if row is None or parse_time(row[3]) > now:
-        return None
-    owner = connection.execute(
-        "SELECT owner FROM leases WHERE session_id=?", (session_id,)
-    ).fetchone()
-    if owner is None or not isinstance(owner[0], str):
-        return None
-    index = load_index(connection, session_id, owner[0])
-    turn_id = index.summary.active_turn_id
-    if turn_id is not None:
-        _interrupt(connection, index, now, limits)
-    token = row[0]
-    if isinstance(token, str):
-        connection.execute("DELETE FROM leases WHERE session_id=? AND token=?", (session_id, token))
-    if turn_id is None:
-        return None
-    return RecoveredTurn(session_id=session_id, turn_id=turn_id, resumable=True)
-
-
-def expired_ids(connection: sqlite3.Connection, now: datetime) -> tuple[str, ...]:
-    rows = connection.execute("SELECT session_id, expires_at FROM leases").fetchall()
-    return tuple(
-        session_id
-        for session_id, expires in rows
-        if isinstance(session_id, str) and parse_time(expires) <= now
-    )
+def recover_all(
+    connection: sqlite3.Connection,
+    now: datetime,
+    clock: Clock,
+    limits: StorageLimits,
+    *,
+    busy: frozenset[str],
+) -> tuple[RecoveredTurn, ...]:
+    at = min(now, clock())
+    rows = connection.execute(
+        "SELECT session_id, owner, token, expires_at FROM leases ORDER BY session_id"
+    ).fetchall()
+    found: list[RecoveredTurn] = []
+    for session_id, owner, token, expires in rows:
+        if not isinstance(session_id, str) or not isinstance(owner, str):
+            continue
+        if parse_time(expires) > at:
+            continue
+        if session_id in busy:
+            raise WorkerOutstanding("worker_outstanding")
+        index = load_index(connection, session_id, owner)
+        turn_id = index.summary.active_turn_id
+        if turn_id is not None:
+            _interrupt(connection, index, at, limits)
+        if isinstance(token, str):
+            connection.execute(
+                "DELETE FROM leases WHERE session_id=? AND token=?", (session_id, token)
+            )
+        if turn_id is not None:
+            found.append(RecoveredTurn(session_id=session_id, turn_id=turn_id, resumable=True))
+    return tuple(found)
 
 
 def _interrupt(

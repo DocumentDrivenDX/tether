@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-import sqlite3
 from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, Self, TypeVar
@@ -33,11 +32,10 @@ from tether.types.storage import (
 )
 
 from .handle import TurnHandle
-from .leases import acquire, append_held, expired_ids, heartbeat, recover_expired, release
+from .leases import acquire, append_held, heartbeat, hold, recover_all, release
 from .mutate import AppendOutcome, create_session, restore_session
 from .reads import SqliteReads
-from .records import load_index
-from .threads import SqliteThreads, Work
+from .threads import Check, SqliteThreads, Work
 
 T = TypeVar("T")
 
@@ -102,7 +100,7 @@ class SqliteStore(SqliteReads):
         try:
             await threads.start()
         except BaseException:
-            await threads.aclose()
+            await threads.abort_open()
             raise
         store.workers.check_loop()
         return store
@@ -112,19 +110,35 @@ class SqliteStore(SqliteReads):
         return ActorStore(self, actor)
 
     async def aclose(self) -> bool:
-        if self._closed:
-            return self._drained
+        self.workers.check_loop()
+        if self._closed and self._drained:
+            return True
+        self._closed = True
+        self.workers.closed = True
+        self._wake()
+        threads_drained = False
+        paired_drained = True
+        try:
+            threads_drained = await self._threads.aclose()
+        finally:
+            paired = self._paired_close
+            if paired is not None:
+                paired_drained = await paired()
+        self._drained = threads_drained and paired_drained and not self.workers.active
+        return self._drained
+
+    async def wait_closed(self) -> bool:
+        """Wait for all SQLite threads, paired history, and retained workers to finish."""
         self.workers.check_loop()
         self._closed = True
         self.workers.closed = True
         self._wake()
-        try:
-            self._drained = await self._threads.aclose()
-        finally:
-            paired = self._paired_close
-            if paired is not None:
-                extra = await paired()
-                self._drained = self._drained and extra
+        threads_drained = await self._threads.wait_closed()
+        while active := set(self.workers.active):
+            await asyncio.wait(active)
+        paired = self._paired_close
+        paired_drained = await paired() if paired is not None else True
+        self._drained = threads_drained and paired_drained and not self.workers.active
         return self._drained
 
     async def create(self, owner: str, init: SessionInit) -> SessionSummary:
@@ -133,9 +147,8 @@ class SqliteStore(SqliteReads):
     async def create_with_receipt(self, owner: str, init: SessionInit) -> CreateReceipt:
         self._check()
         copied = init.model_copy(deep=True)
-        now = self._clock()
         return await self._write(
-            lambda conn: create_session(conn, owner, copied, now, self._limits)
+            lambda conn: create_session(conn, owner, copied, self._clock(), self._limits)
         )
 
     async def update(self, session_id: str, owner: str, patch: SessionPatch) -> SessionSummary:
@@ -146,12 +159,10 @@ class SqliteStore(SqliteReads):
     ) -> UpdateReceipt:
         self._check()
         values = patch_entries(patch.model_copy(deep=True))
-        if not values:
-            return updated(await self._summary(session_id, owner), ())
         async with self.turn(session_id, owner, turn_id="update:" + _token()) as handle:
-            accepted = await handle.append(values)
-            summary = await self._summary(session_id, owner)
-        return updated(summary, accepted)
+            outcome = await handle.append_outcome(values)
+            receipt = updated(outcome.summary, outcome.accepted)
+        return receipt
 
     @asynccontextmanager
     async def turn(
@@ -160,18 +171,22 @@ class SqliteStore(SqliteReads):
         self._check()
         if self.workers.busy(session_id):
             raise WorkerOutstanding("worker_outstanding")
-        now = self._clock()
         grant = await self._write(
-            lambda conn: acquire(conn, session_id, owner, turn_id, now, self._limits)
+            lambda conn: acquire(conn, session_id, owner, turn_id, self._clock, self._limits)
         )
         handle = TurnHandle(self, session_id, owner, turn_id, grant)
         try:
             yield handle
-        except CommitUnknown:
-            self._threads.poisoned = True
+        except BaseException as error:
+            handle.seal()
+            if isinstance(error, CommitUnknown):
+                self._threads.poisoned = True
+            with suppress(BaseException):
+                await self._finish_release(session_id, owner, grant.token)
             raise
-        finally:
-            await asyncio.shield(self._release(session_id, owner, grant.token))
+        else:
+            handle.seal()
+            await self._finish_release(session_id, owner, grant.token)
 
     async def restore(self, session: SessionArchive, *, created_at: datetime) -> SessionSummary:
         self._check()
@@ -184,47 +199,56 @@ class SqliteStore(SqliteReads):
 
     async def recover(self, *, now: datetime) -> tuple[RecoveredTurn, ...]:
         self._check()
-        identifiers = await self._threads.read(lambda conn: expired_ids(conn, now))
-        found: list[RecoveredTurn] = []
-        for session_id in identifiers:
-            item = await self._write(
-                lambda conn, session_id=session_id: recover_expired(
-                    conn, session_id, now, self._limits
-                )
-            )
-            if item is not None:
-                found.append(item)
-        return tuple(found)
+        if now.tzinfo is None:
+            raise ValueError("invalid_recovery_datetime")
+        self.workers.check_loop()
+        busy = frozenset(self.workers.active.values())
+        return await self._write(
+            lambda conn: recover_all(conn, now, self._clock, self._limits, busy=busy)
+        )
 
     async def append(
         self, session_id: str, owner: str, token: str, entries: Sequence[NewEntry]
     ) -> AppendOutcome:
         self._check()
         values = tuple(entry.model_copy(deep=True) for entry in entries)
-        now = self._clock()
         return await self._write(
-            lambda conn: append_held(conn, session_id, owner, token, values, now, self._limits)
+            lambda conn: append_held(
+                conn, session_id, owner, token, values, self._clock, self._limits
+            ),
+            check=lambda conn: hold(conn, session_id, token, self._clock),
         )
 
     async def heartbeat(self, session_id: str, token: str) -> None:
         self._check()
-        now = self._clock()
-        await self._write(lambda conn: heartbeat(conn, session_id, token, now, self._limits))
+        await self._write(
+            lambda conn: heartbeat(conn, session_id, token, self._clock, self._limits),
+            check=lambda conn: hold(conn, session_id, token, self._clock),
+        )
+
+    async def _finish_release(self, session_id: str, owner: str, token: str) -> None:
+        task = asyncio.create_task(self._release(session_id, owner, token))
+        cancelled = False
+        while not task.done():
+            try:
+                await asyncio.shield(task)
+            except asyncio.CancelledError:
+                cancelled = True
+        try:
+            task.result()
+        finally:
+            if cancelled:
+                raise asyncio.CancelledError
 
     async def _release(self, session_id: str, owner: str, token: str) -> None:
         if self._threads.poisoned or self._closed:
             return
-        now = self._clock()
-        await self._write(lambda conn: release(conn, session_id, owner, token, now, self._limits))
+        await self._write(
+            lambda conn: release(conn, session_id, owner, token, self._clock, self._limits)
+        )
 
-    async def _summary(self, session_id: str, owner: str) -> SessionSummary:
-        def job(connection: sqlite3.Connection) -> SessionSummary:
-            return load_index(connection, session_id, owner).summary.model_copy(deep=True)
-
-        return await self._threads.read(job)
-
-    async def _write(self, function: Work[T]) -> T:
-        result = await self._threads.write(function, before_commit=self._before_commit)
+    async def _write(self, function: Work[T], *, check: Check | None = None) -> T:
+        result = await self._threads.write(function, before_commit=self._before_commit, check=check)
         self._wake()
         return result
 

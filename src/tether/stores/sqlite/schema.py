@@ -10,6 +10,27 @@ from tether.types.storage import IntegrityError, StoreError
 
 SCHEMA_VERSION = 1
 _TABLES = frozenset({"schema_meta", "sessions", "entries", "changes", "leases"})
+_TABLE_COLUMNS: dict[str, tuple[tuple[str, int], ...]] = {
+    "schema_meta": (("id", 1), ("version", 0)),
+    "sessions": (
+        ("id", 1),
+        ("owner", 0),
+        ("ref", 0),
+        ("created_at", 0),
+        ("init_json", 0),
+        ("summary_json", 0),
+    ),
+    "entries": (("session_id", 1), ("idx", 2), ("payload", 0)),
+    "changes": (("owner", 1), ("seq", 2), ("session_id", 0), ("payload", 0)),
+    "leases": (
+        ("session_id", 1),
+        ("owner", 0),
+        ("turn_id", 0),
+        ("token", 0),
+        ("generation", 0),
+        ("expires_at", 0),
+    ),
+}
 _DDL = (
     """CREATE TABLE schema_meta (
         id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -73,6 +94,9 @@ def ensure(connection: sqlite3.Connection) -> None:
     rows = connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
     names = {row[0] for row in rows}
     if not names:
+        total = connection.execute("SELECT COUNT(*) FROM sqlite_master").fetchone()
+        if total is None or total[0] != 0:
+            raise IntegrityError("sqlite_schema_mismatch")
         for statement in _DDL:
             connection.execute(statement)
         connection.execute("INSERT INTO schema_meta (id, version) VALUES (1, ?)", (SCHEMA_VERSION,))
@@ -82,15 +106,43 @@ def ensure(connection: sqlite3.Connection) -> None:
         raise IntegrityError("sqlite_schema_too_new")
     if version != SCHEMA_VERSION or not names >= _TABLES:
         raise IntegrityError("sqlite_schema_mismatch")
+    for table, expected in _TABLE_COLUMNS.items():
+        _verify_table(connection, table, expected)
+    _verify_unique(connection, "sessions", ("owner", "ref"))
 
 
 def _version(connection: sqlite3.Connection, names: set[object]) -> int:
     if "schema_meta" not in names:
         raise IntegrityError("sqlite_schema_mismatch")
-    row = connection.execute("SELECT version FROM schema_meta WHERE id=1").fetchone()
-    if row is None or type(row[0]) is not int:
+    _verify_table(connection, "schema_meta", _TABLE_COLUMNS["schema_meta"])
+    rows = connection.execute("SELECT id, version FROM schema_meta").fetchall()
+    if len(rows) != 1 or rows[0][0] != 1 or type(rows[0][1]) is not int:
         raise IntegrityError("sqlite_schema_mismatch")
-    return row[0]
+    return rows[0][1]
+
+
+def _verify_table(
+    connection: sqlite3.Connection, table: str, expected: tuple[tuple[str, int], ...]
+) -> None:
+    rows = connection.execute(f"PRAGMA table_info({table})").fetchall()
+    actual = tuple((row[1], row[5]) for row in rows)
+    if actual != expected:
+        raise IntegrityError("sqlite_schema_mismatch")
+
+
+def _verify_unique(connection: sqlite3.Connection, table: str, columns: tuple[str, ...]) -> None:
+    indexes = connection.execute(f"PRAGMA index_list({table})").fetchall()
+    for index in indexes:
+        if index[2] != 1:
+            continue
+        name = index[1]
+        if not isinstance(name, str):
+            continue
+        escaped = name.replace('"', '""')
+        info = connection.execute(f'PRAGMA index_info("{escaped}")').fetchall()
+        if tuple(row[2] for row in info) == columns:
+            return
+    raise IntegrityError("sqlite_schema_mismatch")
 
 
 def _configure(
