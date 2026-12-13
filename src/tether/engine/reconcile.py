@@ -39,39 +39,47 @@ async def check_targets(
     settlements = unresolved_settlements(gov.log.entries)
     asked = 0
     for invocation_id, intent in reversed(unresolved_invocations(gov.log.entries).items()):
+        if asked >= MAX_CHECKS:
+            return
         pinned = registry.tools.get(str(intent.facts.get("tool")))
         if invocation_id in settlements or pinned is None:
             continue
-        if not callable(getattr(pinned.original, "reconcile", None)):
+        method = getattr(pinned.original, "reconcile", None)
+        if not callable(method):
             continue
-        with contextlib.suppress(ExecutionDenied, ValueError, TypeError, TimeoutError):
-            await _check(gov, workers, guards, pinned.original, invocation_id, intent)
-        asked += 1
-        if asked == MAX_CHECKS:
-            return
+        try:
+            args = await _arguments(gov, workers, pinned.original, invocation_id, intent)
+            asked += 1  # Only an effect whose check is called counts against the limit.
+            answer = await _ask(gov, workers, pinned.original, method, args, invocation_id)
+            decision = await _decision(gov, workers, guards, pinned.original, invocation_id, answer)
+        except (ExecutionDenied, ValueError, TypeError, TimeoutError):
+            continue
+        except asyncio.CancelledError:
+            task = asyncio.current_task()
+            if task is None or task.cancelling():
+                raise
+            continue  # The check or a guard cancelled itself; nobody cancelled this resume.
+        if decision is not None:
+            with contextlib.suppress(ExecutionDenied):
+                await resolve(gov, decision[0], evidence="reconciler", notice=decision[1])
 
 
-async def _check(
+async def _decision(
     gov: Governance,
     workers: Workers,
     guards: tuple[ResultGuard, ...],
     tool: Tool,
     invocation_id: str,
-    intent: Entry,
-) -> None:
-    args = await _arguments(gov, workers, tool, invocation_id, intent)
-    answer = await _ask(gov, workers, tool, args, invocation_id)
+    answer: object,
+) -> tuple[Resolution, str | None] | None:
+    """The resolution and notice that clear, guarded evidence supports."""
     if not isinstance(answer, (Completed, NotCompleted)):
-        return
+        return None
     outcome, output = _evidence(answer, gov.limits.max_result_bytes, invocation_id)
-    if output is not None and not await cleared(gov, guards, tool, output):
-        return
-    await resolve(
-        gov,
-        Resolution(invocation_id=invocation_id, outcome=outcome, reason="reconciler"),
-        evidence="reconciler",
-        notice=None if output is None else NOTICE + output.text,
-    )
+    if output is not None and not await cleared(gov, guards, tool, output, workers=workers):
+        return None
+    value = Resolution(invocation_id=invocation_id, outcome=outcome, reason="reconciler")
+    return value, None if output is None else NOTICE + output.text
 
 
 def _evidence(
@@ -117,7 +125,12 @@ async def _arguments(
 
 
 async def _ask(
-    gov: Governance, workers: Workers, tool: Tool, args: object, invocation_id: str
+    gov: Governance,
+    workers: Workers,
+    tool: Tool,
+    method: Callable[..., object],
+    args: object,
+    invocation_id: str,
 ) -> object:
     """Call the check with mediated reads that end when the wait for it ends."""
     sid, ended = gov.log.session.id, False
@@ -143,7 +156,6 @@ async def _ask(
     )
     try:
         async with asyncio.timeout(tool.timeout_seconds or gov.limits.tool_timeout_seconds):
-            method = getattr(tool, "reconcile")  # noqa: B009 - optional, not part of Tool
             return await workers.call(sid, method, context, args, invocation_id)
     except Exception:
         return None

@@ -8,9 +8,16 @@ from test_gated_execution import DemoGuard, DemoTool, final, proposal
 from test_resume_engine import build, interrupted
 from test_resume_engine import recovery as recovery
 
+import tether.engine.reconcile as reconcile_module
 from tether.models.testing import ScriptedModel
-from tether.types.execution import Resolution, ResolutionConflict, ToolOutput
+from tether.types.execution import (
+    GuardVerdict,
+    Resolution,
+    ResolutionConflict,
+    ToolOutput,
+)
 from tether.types.reconciliation import Completed, NotCompleted, Unknown
+from tether.types.tooling import Normalized
 
 pytestmark = [pytest.mark.anyio, pytest.mark.parametrize("recovery", ["jsonl"], indirect=True)]
 
@@ -144,6 +151,11 @@ async def test_a_later_explicit_resume_checks_an_effect_left_unknown(recovery, m
     assert not tool.calls
 
 
+class Cancelling(DemoGuard):
+    async def check(self, value, session):
+        raise asyncio.CancelledError
+
+
 class Refusing(DemoGuard):
     def __init__(self, verdict):
         super().__init__()
@@ -155,7 +167,7 @@ class Refusing(DemoGuard):
 
 def answering(value):
     async def check(ctx, invocation_id):
-        if isinstance(value, Exception):
+        if isinstance(value, BaseException):
             raise value
         return value(invocation_id)
 
@@ -189,6 +201,9 @@ INCONCLUSIVE = {
     ),
     "withheld": (completed, Refusing(type("V", (), {"outcome": "withheld"})())),
     "bad_guard_reply": (completed, Refusing(None)),
+    "duck_verdict": (completed, Refusing(type("V", (), {"outcome": "ok"})())),
+    "check_cancels_itself": (answering(asyncio.CancelledError()), None),
+    "guard_cancels_itself": (completed, Cancelling()),
 }
 
 
@@ -226,3 +241,99 @@ async def test_a_timed_out_check_loses_its_read_access(recovery, monkeypatch):
     assert tool.contexts
     assert not fetched
     assert not resolutions(await journal(h, sid))
+
+
+async def test_an_unlanded_notice_does_not_block_later_evidence(recovery, monkeypatch):
+    h, answers = recovery, ["first reading", "second reading"]
+
+    async def changing(ctx, invocation_id):
+        return Completed(invocation_id=invocation_id, output=answers.pop(0))
+
+    run, sid = await crashed(h, monkeypatch, TargetTool(changing))
+    original = h.store.append
+
+    async def refuse(session_id, owner, generation, entries):
+        if any(e.kind == "resolved" for e in entries):
+            raise RuntimeError("fabricated_rejected_append")
+        return await original(session_id, owner, generation, entries)
+
+    monkeypatch.setattr(h.store, "append", refuse)
+    with pytest.raises(RuntimeError, match="rejected_append"):
+        await resumed(h, run, sid)
+    monkeypatch.setattr(h.store, "append", original)
+    await resumed(h, run, sid, turn="later")
+    assert await unknown_count(h, sid) == 0
+    assert run.model.requests[-1].messages[-1].content == "resolution notice: second reading"
+
+
+@pytest.mark.parametrize("stubborn", [False, True])
+async def test_a_guard_reply_after_the_deadline_settles_nothing(recovery, monkeypatch, stubborn):
+    h, release = recovery, asyncio.Event()
+
+    class Late(DemoGuard):
+        async def check(self, value, session):
+            try:
+                await release.wait()
+            except asyncio.CancelledError:
+                if stubborn:
+                    await release.wait()
+            return GuardVerdict(outcome="ok")
+
+    run, sid = await crashed(h, monkeypatch, TargetTool())
+    fresh = build(h, tool=run.tool, model=run.model, spec=run.spec, guards=(Late(),))
+    fresh.engine.limits = fresh.engine.limits.model_copy(update={"hook_timeout_seconds": 1.0})
+    try:
+        async with asyncio.timeout(30):
+            async with h.store.turn(sid, h.actor.id, turn_id="continued") as log:
+                result = await fresh.engine.resume(h.actor, log)
+        assert result.stop_reason == "final"
+        assert not resolutions(await journal(h, sid))
+    finally:
+        release.set()
+
+
+async def test_cancelling_the_resume_still_cancels_a_waiting_check(recovery, monkeypatch):
+    h, asked = recovery, asyncio.Event()
+
+    async def waiting(ctx, invocation_id):
+        asked.set()
+        await asyncio.Event().wait()
+
+    run, sid = await crashed(h, monkeypatch, TargetTool(waiting))
+    resume = asyncio.create_task(resumed(h, run, sid))
+    await asked.wait()
+    resume.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await resume
+
+
+@pytest.mark.parametrize(("changed", "asked"), [((), 4), ((2, 3, 4, 5), 1)])
+async def test_the_limit_counts_only_effects_whose_check_is_asked(
+    recovery, monkeypatch, changed, asked
+):
+    h, tool = recovery, TargetTool(missing)
+    proposals = tuple(proposal(count=str(n), call_id=f"call{n}").tool_calls[0] for n in range(1, 6))
+    group = proposal().model_copy(update={"tool_calls": proposals})
+
+    async def lost(ctx, args):
+        raise RuntimeError("fabricated_lost_reply")
+
+    tool.run = lost
+    run = build(h, tool=tool, model=ScriptedModel([group, final()]))
+    with monkeypatch.context() as scope:
+        # The barrier allows one unknown effect at a time, so lift it to leave five.
+        scope.setattr("tether.engine.tools.ToolExecutor.unresolved", lambda self, inv: False)
+        sid = await interrupted(h, run, "final", scope)
+    assert await unknown_count(h, sid) == 5
+    normalize = reconcile_module.normalize
+
+    def mismatching(selected, arguments, limit):
+        value = normalize(selected, arguments, limit)
+        if int(arguments["count"]) in changed:
+            return Normalized(value.value, value.arguments, "0" * 64)
+        return value
+
+    monkeypatch.setattr(reconcile_module, "normalize", mismatching)
+    await resumed(h, run, sid)
+    assert len(tool.contexts) == asked
+    assert await unknown_count(h, sid) == 5 - asked

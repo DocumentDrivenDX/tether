@@ -9,12 +9,15 @@ import pytest
 from postgres_support import database as database
 from postgres_support import postgres_server as postgres_server
 from process_lifetime_controls import OwnedProcess, RetainedCleanup
+from test_gated_execution import final, proposal
 from test_postgres_processes import force_expiry
 from test_resume_engine import build, triggered
 
 from tether import Tether
+from tether.models.testing import ScriptedModel
 from tether.stores.postgres.capture import Capture
 from tether.stores.postgres.store import PostgresSessionStore
+from tether.types.reconciliation import Completed, Unknown
 from tether.types.storage import SessionInit
 
 pytestmark = pytest.mark.anyio
@@ -164,3 +167,116 @@ async def test_two_processes_opening_a_dead_session_give_one_automatic_resume(
     view = await h.store.get(sid, d.actor.id)
     assert view is not None
     assert (view.summary.status, view.summary.turn_count) == ("idle", 2)
+
+
+async def test_sql_public_resume_settles_an_unknown_effect_from_its_check(
+    database, limits, client_limits, monkeypatch
+):
+    d = database
+    factory = PostgresSessionStore(d.root, maintenance=d.actor)
+    h = SimpleNamespace(
+        store=factory.for_actor(d.actor),
+        provider=d.history,
+        actor=d.actor,
+        limits=limits,
+        engines=[],
+    )
+    run = build(h, safe=False)
+    sid = await interrupt(h, run, "intent", monkeypatch)
+
+    async def reconcile(ctx, args, invocation_id):
+        return Completed(invocation_id=invocation_id, output="target shows the write")
+
+    monkeypatch.setattr(run.tool, "reconcile", reconcile, raising=False)
+    assert await run.engine.aclose()
+    fresh = build(h, safe=False, tool=run.tool, model=run.model, spec=run.spec)
+    async with Tether(
+        engine=fresh.engine, store=factory, history=h.provider, limits=client_limits
+    ) as app:
+        client = app.client(h.actor)
+        result = await (await client.resume(sid)).result()
+        assert result.stop_reason == "final"
+        assert not run.tool.calls
+        assert (await client.get(sid)).summary.unresolved_effect_count == 0
+    assert app.drained
+
+
+async def lose_turn(h, run, sid, turn, monkeypatch):
+    """Accept a new input, then lose the runner before it asks the model anything."""
+    original = Capture.commit
+
+    async def crash(store, token, values, **kwargs):
+        result = await original(store, token, values, **kwargs)
+        if any(e.kind == "turn_started" for e in values):
+            raise RuntimeError("fabricated_process_loss")
+        return result
+
+    with monkeypatch.context() as scope:
+        scope.setattr(Capture, "commit", crash)
+        with pytest.raises(RuntimeError, match="fabricated_process_loss"):
+            async with h.store.turn(sid, h.actor.id, turn_id=turn) as log:
+                await run.engine.run_turn(h.actor, log, "Fabricated input", spec=run.spec)
+
+
+async def test_takeover_after_an_incomplete_close_waits_for_real_evidence(
+    database, postgres_server, limits, client_limits, monkeypatch, tmp_path
+):
+    d, target = database, tmp_path / "target"
+    factory = PostgresSessionStore(d.root, maintenance=d.actor)
+    h = SimpleNamespace(
+        store=factory.for_actor(d.actor),
+        provider=d.history,
+        actor=d.actor,
+        limits=limits,
+        engines=[],
+    )
+    model = ScriptedModel([proposal(call_id="second"), final(), proposal(call_id="third"), final()])
+    run = build(h, model=model)
+
+    async def reconcile(ctx, args, invocation_id):
+        seen = await ctx.read(
+            "fabricated-target", lambda: target.read_text() if target.exists() else None
+        )
+        if seen != invocation_id:
+            return Unknown()  # Not found yet: the old call can still write.
+        return Completed(invocation_id=invocation_id, output="target shows the write")
+
+    monkeypatch.setattr(run.tool, "reconcile", reconcile, raising=False)
+    async with RetainedCleanup() as children:
+        first = await OwnedProcess.spawn(
+            sys.executable,
+            "-u",
+            str(Path(__file__).with_name("postgres_close_process.py")),
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        children.add(first.close)
+        await first.send_json(
+            {
+                "connection": postgres_server.get_uri(),
+                "schema": d.schema,
+                "owner": d.actor.id,
+                "target": str(target),
+                "limits": limits.model_dump(mode="json"),
+                "client_limits": client_limits.model_dump(mode="json"),
+            }
+        )
+        closed = await first.event()
+        assert (closed["event"], closed["drained"]) == ("closed", False)
+        sid = str(closed["session"])
+        async with Tether(
+            engine=run.engine, store=factory, history=h.provider, limits=client_limits
+        ) as app:
+            client = app.client(h.actor)
+            await lose_turn(h, run, sid, "second", monkeypatch)
+            assert (await (await client.resume(sid)).result()).stop_reason == "final"
+            assert not run.tool.calls
+            assert (await client.get(sid)).summary.unresolved_effect_count == 1
+            assert await first.command("finish") == {"event": "finished", "drained": True}
+            await lose_turn(h, run, sid, "third", monkeypatch)
+            assert (await (await client.resume(sid)).result()).stop_reason == "final"
+            assert len(run.tool.calls) == 1
+            assert (await client.get(sid)).summary.unresolved_effect_count == 0
+        assert app.drained
+        assert await first.wait() == 0

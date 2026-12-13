@@ -401,6 +401,10 @@ an answer for another invocation, evidence that is malformed or larger than the 
 output a result guard does not accept. Automatic resume never asks. Read the target through
 `ctx.read`, which stops working when the wait for the check ends; honor cancellation.
 
+Return `NotCompleted` only when the target shows that the action did not happen and can no longer
+happen late. Another process may still be running the original call, so "not found yet" is
+`Unknown`. The same applies to recording `not_completed` with `resolve`.
+
 Tether bounds its owned jobs by `ClientLimits.max_active_turns`. Lease loss stops the Agent;
 shutdown cancels owned turns and retains storage until actual workers and in-flight heartbeats
 exit. An incomplete bounded close keeps ownership through deferred cleanup.

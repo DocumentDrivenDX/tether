@@ -174,11 +174,13 @@ async def unknown_result(gov: Governance, invocation_id: str, intent: Entry) -> 
 
 
 async def notice_entry(gov: Governance, intent: Entry, inv: str, notice: str) -> NewEntry:
+    message = Message(role="assistant", content=notice)
+    # A notice whose decision never landed must not collide with a later, different one.
     ref = await gov.history.put(
         actor=gov.actor,
         session_id=gov.log.session.id,
-        key="resolution-notice:" + inv,
-        message=Message(role="assistant", content=notice),
+        key="resolution-notice:" + inv + ":" + digest(message.model_dump(mode="json")),
+        message=message,
     )
     return NewEntry(
         kind=source_kind(bound_source(gov, inv, intent)),

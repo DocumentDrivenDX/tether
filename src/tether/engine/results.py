@@ -1,6 +1,7 @@
 """Immutable content addresses stay distinct from the single journal result key."""
 
 import asyncio
+from typing import cast
 
 from tether.types import Message
 from tether.types.canonical import digest
@@ -8,6 +9,7 @@ from tether.types.execution import (
     CallManifest,
     ExecutionDenied,
     GuardInput,
+    GuardVerdict,
     NewEntry,
     ResultGuard,
     Tool,
@@ -15,6 +17,7 @@ from tether.types.execution import (
 )
 
 from .governance import Governance
+from .workers import Workers
 
 
 def result_content_key(invocation_id: str, message: Message) -> str:
@@ -22,22 +25,36 @@ def result_content_key(invocation_id: str, message: Message) -> str:
 
 
 async def cleared(
-    gov: Governance, guards: tuple[ResultGuard, ...], tool: Tool, output: ToolOutput
+    gov: Governance,
+    guards: tuple[ResultGuard, ...],
+    tool: Tool,
+    output: ToolOutput,
+    *,
+    workers: Workers | None = None,
 ) -> bool:
-    """Whether every result guard accepts this output. A failed or malformed guard does not."""
+    """Whether every guard accepts this output with a valid verdict inside its deadline.
+
+    With ``workers``, the wait ends at the deadline even for a guard that ignores cancellation.
+    """
     for guard in guards:
+        item = GuardInput(
+            tool=tool.name,
+            output=output.model_copy(deep=True),
+            traits=tool.traits.copy(),
+            facts=output.facts.copy(),
+        )
+        session = gov.log.session.model_copy(deep=True)
         try:
-            async with asyncio.timeout(gov.limits.hook_timeout_seconds):
-                verdict = await guard.check(
-                    GuardInput(
-                        tool=tool.name,
-                        output=output.model_copy(deep=True),
-                        traits=tool.traits.copy(),
-                        facts=output.facts.copy(),
-                    ),
-                    gov.log.session.model_copy(deep=True),
+            async with asyncio.timeout(gov.limits.hook_timeout_seconds) as deadline:
+                pending = (
+                    guard.check(item, session)
+                    if workers is None
+                    else workers.call(gov.log.session.id, guard.check, item, session)
                 )
-            if verdict.outcome != "ok":
+                reply = cast(object, await pending)
+            if deadline.expired() or not isinstance(reply, GuardVerdict):
+                return False
+            if GuardVerdict.model_validate(reply.model_dump(mode="json")).outcome != "ok":
                 return False
         except Exception:
             return False
