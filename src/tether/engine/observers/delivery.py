@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections import OrderedDict, deque
 from contextvars import Context
 from threading import Lock
@@ -10,6 +11,8 @@ from threading import Lock
 from tether.ports.telemetry import NoopAuditSink
 from tether.types.canonical import canonical
 from tether.types.telemetry import AuditRecord, AuditSink, DeliveryStats, TelemetryLimits
+
+_log = logging.getLogger(__name__)
 
 Key = tuple[str, str | None, str]
 
@@ -22,8 +25,8 @@ class AuditDelivery:
         self._lock = Lock()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._changed = asyncio.Event()
-        self._sealed = self._aborted = False
-        self._pending = 0
+        self._sealed = self._aborted = self._reported = False
+        self._pending = self._cancelled = 0
         self._queue: deque[tuple[Key, AuditRecord]] = deque()
         self._inflight: set[Key] = set()
         self._recent: OrderedDict[Key, None] = OrderedDict()
@@ -61,8 +64,20 @@ class AuditDelivery:
                     active=self._active is not None,
                     sealed=self._sealed,
                     disabled=self._disabled,
+                    undelivered=self._undelivered(),
                 )
             )
+
+    def _undelivered(self) -> int:
+        # A sink that raises did receive its record; that stays in "failed" only.
+        lost = self._cancelled + self._counts["dropped_closed"]
+        return lost + (self._pending + (self._active is not None) if self._sealed else 0)
+
+    def _report(self) -> None:
+        undelivered = self.stats.undelivered
+        if undelivered and not self._reported:
+            self._reported = True
+            _log.warning("audit_records_undelivered count=%d", undelivered)
 
     def _count(self, name: str) -> None:
         with self._lock:
@@ -179,6 +194,8 @@ class AuditDelivery:
             self._active = None
             self._remember(key)
             self._counts["failed" if failed else "delivered"] += 1
+            if failed and (task.cancelled() or task.cancelling()):
+                self._cancelled += 1
         self._changed.set()
         self._kick()
         self._retain_until_drained()
@@ -247,8 +264,9 @@ class AuditDelivery:
                 await self.wait_closed()
         except TimeoutError:
             self._abort()
-            return self._drained()
         except BaseException:
             self._abort()
             raise
-        return True
+        finally:
+            self._report()
+        return self._drained() and not self.stats.undelivered

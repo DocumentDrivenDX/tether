@@ -34,6 +34,7 @@ from tether.types.context import ContextConfig, ContextStrategy, TokenEstimator
 from tether.types.execution import Actor, AgentSpec, Clock, ExecutionLimits, Policy, Tool
 from tether.types.history import HistoryProvider as HistoryProviderType
 from tether.types.storage import Unsupported
+from tether.types.telemetry import DeliveryStats, TelemetryLimits
 
 
 @dataclass(frozen=True)
@@ -90,6 +91,8 @@ class ClientPorts:
     context: ContextStrategy | None = None
     execution_limits: ExecutionLimits | None = None
     clock: Clock | None = None
+    # Appended last so that positional construction keeps its meaning.
+    telemetry_limits: TelemetryLimits | None = None
 
 
 async def _open_sqlite(
@@ -191,6 +194,7 @@ class ClientHost:
                 specs=settings.specs,
                 audit=ports.audit,
                 tracer=ports.tracer,
+                telemetry_limits=ports.telemetry_limits,
             )
             service = SessionService(
                 engine=engine,
@@ -237,6 +241,11 @@ class ClientHost:
     def drained(self) -> bool:
         return self._service.drained
 
+    @property
+    def audit_stats(self) -> DeliveryStats:
+        """Audit delivery counters; ``undelivered`` is final once ``wait_closed`` returns."""
+        return self._service.engine.audit_stats
+
     async def __aenter__(self) -> Self:
         if self._closed:
             raise RuntimeError("tether_not_active")
@@ -250,7 +259,5 @@ class ClientHost:
         return await self._service.wait_closed()
 
     async def aclose(self) -> bool:
-        if self._closed:
-            return self._service.drained
         self._closed = True
         return await self._service.aclose()

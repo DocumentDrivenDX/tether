@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-12
+  updated: 2026-12-15
   authoring:
     home: repo
   links:
@@ -100,6 +100,7 @@ class ClientPorts:
     context: ContextStrategy | None = None
     execution_limits: ExecutionLimits | None = None
     clock: Clock | None = None
+    telemetry_limits: TelemetryLimits | None = None
 
 class ClientHost:
     @classmethod
@@ -109,6 +110,8 @@ class ClientHost:
         cls, settings: ClientSettings, *, ports: ClientPorts,
     ) -> Self: ...
     def client(self, actor: Actor) -> ClientProtocol: ...
+    @property
+    def audit_stats(self) -> DeliveryStats: ...
     async def __aenter__(self) -> Self: ...
     async def __aexit__(self, *exc: object) -> None: ...
     async def aclose(self) -> bool: ...
@@ -120,9 +123,9 @@ class ClientProvider(Protocol):
 
 `ClientHost.open(settings)` acquires the explicit storage profile, assembles Tether's invariant engine from the core public interfaces in `ClientSettings`, starts recovery, and returns a ready host. `LocalJsonlSettings` opens the JSONL root, session store, and history provider using the documented implementation profile; the host derives `MessageHistory` from that history provider. Those resources and the derived adapter are host-owned. `VolatileSettings()` explicitly selects process-lifetime memory storage for fabricated demos; it creates no files and makes no restart-durability claim. It requires `resume="off"` and MUST reject recovery requests before admission. `ProvidedStorage` borrows both caller-supplied ports and derives a borrowed message-history adapter. `open()` performs only I/O implied by the selected explicit storage profile and closes partially acquired resources on failure; it performs no environment discovery or credential selection. The host is immediately usable and may be used with `async with`; `__aenter__` is idempotent for a ready host, while `__aexit__` closes it. `aclose()` works whether or not the context manager was used.
 
-`from_ports(settings, ports=...)` adds explicit provider, guard, attempt, telemetry, context-strategy, execution-limit, or clock integrations covered by CONTRACT-001–005; it accepts no `Engine` instance. Both factories MUST reject contradictory resource/profile values and close resources they opened on failure. Every caller-supplied port is borrowed and is never closed by the host. Resources constructed by the host from `LocalJsonlSettings` are host-owned and are closed after workers drain. No caller-supplied port has an implicit ownership switch.
+`from_ports(settings, ports=...)` adds explicit provider, guard, attempt, telemetry, telemetry-limit, context-strategy, execution-limit, or clock integrations covered by CONTRACT-001–005; it accepts no `Engine` instance. Both factories MUST reject contradictory resource/profile values and close resources they opened on failure. Every caller-supplied port is borrowed and is never closed by the host. Resources constructed by the host from `LocalJsonlSettings` are host-owned and are closed after workers drain. No caller-supplied port has an implicit ownership switch.
 
-The current `Tether(engine=..., store=..., history=..., limits=...)` composition remains a compatibility path for existing callers. It is an advanced path and does not define the ordinary `tether.client` construction API. `resume="auto"`, `resume_actor` and `recover_interval` follow CONTRACT-003 section 6: `"auto"` requires `recover_interval`, and automatic continuations run after `open()` returns. A host binds to its owning event loop; `open()` completes recovery before returning, and `aclose()` seals admission and drains owned workers. `aclose()` returns `False` while actual work remains and retains ownership until physical completion. After shutdown is initiated, `wait_closed()` awaits physical cleanup and returns its drain outcome; cancelling that waiter MUST NOT cancel the owned cleanup. Calling it before shutdown raises `tether_not_closing`. An interface that borrows a client or provider MUST NOT close the host. A standalone launcher MUST own and close its host.
+The current `Tether(engine=..., store=..., history=..., limits=...)` composition remains a compatibility path for existing callers. It is an advanced path and does not define the ordinary `tether.client` construction API. `resume="auto"`, `resume_actor` and `recover_interval` follow CONTRACT-003 section 6: `"auto"` requires `recover_interval`, and automatic continuations run after `open()` returns. A host binds to its owning event loop; `open()` completes recovery before returning, and `aclose()` seals admission and drains owned workers. `aclose()` returns `False` while actual work remains and retains ownership until physical completion. It also returns `False` when queued audit records were not delivered; `audit_stats.undelivered` gives their number, final once `wait_closed()` returns. After shutdown is initiated, `wait_closed()` awaits physical cleanup and returns its drain outcome, which does not cover audit delivery; cancelling that waiter MUST NOT cancel the owned cleanup. Calling it before shutdown raises `tether_not_closing`. An interface that borrows a client or provider MUST NOT close the host. A standalone launcher MUST own and close its host.
 
 The core public exports MUST re-export every referenced contract type needed to create `ClientSettings` and `ClientPorts`, including `LocalJsonlSettings`, `VolatileSettings`, and `ProvidedStorage`. The model, policy, specs, tools, and limits are explicit public inputs; no implicit model, policy, or credential defaults are selected. Credentials remain on the current actor supplied at request time and are never stored in settings. The reference embedder example MUST construct or select its storage/history profile through documented public APIs and import only from public `tether.*` modules. Construction, ownership, and failure-cleanup proof is required before implementation acceptance; legacy demo sequence evidence alone does not qualify the host.
 
