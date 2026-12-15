@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A model's tool call whose arguments are an empty or whitespace-only string is now read as `{}` instead
+  of refusing the reply. Malformed, non-object, null and missing arguments are still refused, and the
+  tool's schema still applies.
 - A tool may offer a read-only `reconcile` check. On an explicit resume, clear evidence settles an
   unknown effect through the same one-winner path as `resolve`. Automatic resume never runs it, a
   not-completed answer does not send the effect again, and inconclusive evidence leaves the barrier.

@@ -313,7 +313,7 @@ class StreamingWireValidator:
         index = value.get("index")
         if isinstance(index, bool) or not isinstance(index, int) or index < 0:
             raise ModelUnavailable("invalid_response")
-        call = self.calls.setdefault(index, {"id": None, "name": None, "arguments": ""})
+        call = self.calls.setdefault(index, {"id": None, "name": None, "arguments": None})
         if "id" in value:
             if call["id"] is not None or not isinstance(value["id"], str):
                 raise ModelUnavailable("invalid_response")
@@ -334,7 +334,7 @@ class StreamingWireValidator:
         if arguments is not None:
             if not isinstance(arguments, str):
                 raise ModelUnavailable("invalid_response")
-            combined = str(call["arguments"]) + arguments
+            combined = str(call["arguments"] or "") + arguments
             if len(combined.encode("utf-8")) > self.limits.max_tool_argument_bytes:
                 raise ModelUnavailable("response_too_large")
             call["arguments"] = combined
@@ -344,7 +344,7 @@ class StreamingWireValidator:
             raise ModelUnavailable("invalid_response")
         tool_calls: list[dict[str, JsonValue]] = []
         for call in self.calls.values():
-            if not isinstance(call["id"], str) or not isinstance(call["name"], str):
+            if any(not isinstance(call[key], str) for key in ("id", "name", "arguments")):
                 raise ModelUnavailable("invalid_response")
             call_id, name, arguments = str(call["id"]), str(call["name"]), str(call["arguments"])
             function: dict[str, JsonValue] = {"name": name, "arguments": arguments}
