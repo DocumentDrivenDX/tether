@@ -5,6 +5,8 @@
 - Closing a host no longer loses queued audit records silently. `aclose()` returns `False` when Tether
   dropped or canceled any, the number is logged, and the new `ClientHost.audit_stats` reports it as
   `undelivered`.
+- Added `ClientPorts.telemetry_limits`, so a host with a slow audit sink can raise the one-second
+  delivery and drain limits. The defaults are unchanged.
 - A tool may offer a read-only `reconcile` check. On an explicit resume, clear evidence settles an
   unknown effect through the same one-winner path as `resolve`. Automatic resume never runs it, a
   not-completed answer does not send the effect again, and inconclusive evidence leaves the barrier.

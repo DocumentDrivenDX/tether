@@ -34,7 +34,7 @@ from tether.types.context import ContextConfig, ContextStrategy, TokenEstimator
 from tether.types.execution import Actor, AgentSpec, Clock, ExecutionLimits, Policy, Tool
 from tether.types.history import HistoryProvider as HistoryProviderType
 from tether.types.storage import Unsupported
-from tether.types.telemetry import DeliveryStats
+from tether.types.telemetry import DeliveryStats, TelemetryLimits
 
 
 @dataclass(frozen=True)
@@ -91,6 +91,8 @@ class ClientPorts:
     context: ContextStrategy | None = None
     execution_limits: ExecutionLimits | None = None
     clock: Clock | None = None
+    # Appended last so that positional construction keeps its meaning.
+    telemetry_limits: TelemetryLimits | None = None
 
 
 async def _open_sqlite(
@@ -192,6 +194,7 @@ class ClientHost:
                 specs=settings.specs,
                 audit=ports.audit,
                 tracer=ports.tracer,
+                telemetry_limits=ports.telemetry_limits,
             )
             service = SessionService(
                 engine=engine,
