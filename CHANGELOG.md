@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.4.0
+
+See the [release notes](docs/releases/0.4.0.md), which also cover upgrading.
+
+- **Breaking:** `ClientHost(...)` and `Client(...)` can no longer be constructed directly and raise
+  `TypeError`. Use `ClientHost.open()` or `ClientHost.from_ports()`, then `host.client(actor)`.
+- Added a local SQLite session store: `SqliteSettings` in the client and `--sqlite` in the CLI. Several
+  processes on one computer can share its sessions. A network file system is not supported.
+- Added the optional `otel` extra, `tether.adapters.otel`, which sends content-free spans to an explicit
+  loopback OTLP/HTTP collector.
+- The `databricks-ai-gateway-stream-v1` stream profile now maps the gateway's cache counts to
+  `TokenUsage.cache_read_tokens` and `cache_write_tokens`. A contradictory count refuses the reply.
+- Removed the unused nonstreaming path inside the compatible-model adapter. The model port only streams.
 - Closing a host no longer loses queued audit records silently. `aclose()` returns `False` when Tether
   dropped or canceled any, the number is logged, and the new `ClientHost.audit_stats` reports it as
   `undelivered`.

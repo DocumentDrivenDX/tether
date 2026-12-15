@@ -21,7 +21,7 @@ from pathlib import Path
 from process import run_command
 
 INDEX = "https://pypi.org/simple"
-PROFILES = ("", "postgres", "openai", "tui")
+PROFILES = ("", "postgres", "openai", "tui", "otel")
 SMOKE = (
     "import importlib.metadata as md, json, tether;"
     "from tether.types import ModelExecutionLimits;"

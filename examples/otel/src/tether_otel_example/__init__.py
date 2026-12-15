@@ -1,7 +1,7 @@
 """Local loopback profile over Tether's optional otel extra.
 
-The published 0.3.2 package does not include this extra. Import it from this
-checkout until a release contains `tether.adapters.otel`. A caller-supplied
+The extra first ships in 0.4.0. Import it from this checkout until that release
+is published. A caller-supplied
 exporter is that caller's responsibility.
 """
 

@@ -54,6 +54,8 @@ if extra in ('postgres', 'embedded-postgres'):
     assert md.version('psycopg') == '3.3.6'
     assert md.version('psycopg-binary') == '3.3.6'
     assert md.version('psycopg-pool') == '3.3.3'
+if extra == 'otel':
+    from tether.adapters.otel import create_profile
 if extra == 'embedded-postgres':
     from tether.stores.postgres.embedded import EmbeddedPostgres
     from tether.stores.postgres.embedded.files import binaries
@@ -450,7 +452,15 @@ async def main() -> int:
     directory = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("dist")
     extra = sys.argv[2] if len(sys.argv) > 2 else None
     try:
-        if extra not in (None, "openai", "tui", "tui-openai", "postgres", "embedded-postgres"):
+        if extra not in (
+            None,
+            "openai",
+            "tui",
+            "tui-openai",
+            "postgres",
+            "embedded-postgres",
+            "otel",
+        ):
             raise ValueError("unsupported_extra")
         wheel = inspect_artifacts(directory)
         with tempfile.TemporaryDirectory(prefix="tether-base-") as name:

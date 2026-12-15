@@ -211,7 +211,7 @@ class _OtelSpan:
 
 class _OtelTracer(Tracer):
     def __init__(self, provider: TracerProvider, processor: _CountingProcessor) -> None:
-        self._tracer = provider.get_tracer("tether", "0.3.2")
+        self._tracer = provider.get_tracer("tether", "0.4.0")
         self._processor = processor
 
     def start_as_current_span(

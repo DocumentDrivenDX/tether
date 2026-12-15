@@ -9,8 +9,8 @@ removed before the record is sent. Prompt, response, and tool content never
 leave. The example is separate from the core, API, Databricks carrier, and
 React packages.
 
-The published 0.3.2 package does not contain the `otel` extra. Run this example
-from this checkout until a release includes `tether.adapters.otel`.
+The `otel` extra first ships in 0.4.0; 0.3.2 and earlier do not contain it. Run
+this example from this checkout until 0.4.0 is published.
 
 `LocalOtlpProfile(..., exporter=...)` replaces the loopback client. The
 endpoint check does not cover that object. The caller owns its transport, the
