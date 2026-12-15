@@ -161,7 +161,7 @@ class SessionService:
     async def aclose(self) -> bool:
         self.access.check_loop()
         if self.closed:
-            return self.drained
+            return self.drained and not self.engine.audit_stats.undelivered
         self.access.seal()
         self.turns.seal()
         self._recovering.stop()

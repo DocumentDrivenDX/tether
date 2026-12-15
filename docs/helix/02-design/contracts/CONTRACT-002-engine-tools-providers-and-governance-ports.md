@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-12
+  updated: 2026-12-15
   authoring:
     home: repo
   links:
@@ -687,7 +687,11 @@ TelemetryLimits defaults are max_pending_events=256, max_event_bytes=16384,
 dedup_capacity=1024, delivery_timeout_seconds=1 and shutdown_timeout_seconds=1. All limits
 are strictly positive; byte limits count canonical encoded bytes. DeliveryStats exposes pending
 (queued plus scheduled), active, sealed, disabled and nonnegative counters enqueued, delivered,
-failed, timed_out, dropped_full, dropped_bytes, dropped_closed and duplicates. Observational
+failed, timed_out, dropped_full, dropped_bytes, dropped_closed and duplicates, plus undelivered:
+accepted records whose delivery Tether canceled, records dropped by close, and, once close seals
+admission, records still outstanding. It is final once the observer drains. A record the sink itself
+refuses counts as failed only. Observer close MUST return False while undelivered is nonzero, and
+logs that count once as a warning without record content. Observational
 counters do not imply journal durability, exporter receipt or successful application effects.
 After bounded or canceled close, surviving delivery MUST retain a strong owner through actual
 coroutine exit even when the caller drops its last reference. Release that owner after drain.
