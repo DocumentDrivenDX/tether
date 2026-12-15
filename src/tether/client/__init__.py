@@ -161,6 +161,7 @@ from tether.types.telemetry import (
     AuditRecord,
     DeliveryStats,
     Span,
+    TelemetryLimits,
     TraceIds,
     TraceScalar,
 )
@@ -312,6 +313,7 @@ __all__ = [
     "StoreCapabilities",
     "StoreError",
     "StreamItem",
+    "TelemetryLimits",
     "TextDelta",
     "TokenEstimate",
     "TokenEstimator",

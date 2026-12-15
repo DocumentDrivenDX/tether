@@ -131,7 +131,10 @@ Keep caller-owned dependencies alive until physical work has settled.
 
 Closing delivers the queued audit records within a bounded wait: one second, or
 what remains of `shutdown_timeout_seconds` if that is less. Each delivery is also
-canceled after one second. If Tether drops or cancels a queued record, `aclose()`
+canceled after one second. For a slower sink, raise both with
+`ClientPorts(telemetry_limits=TelemetryLimits(delivery_timeout_seconds=...,
+shutdown_timeout_seconds=...))`, and keep `ClientLimits.shutdown_timeout_seconds`
+at least as long. If Tether drops or cancels a queued record, `aclose()`
 returns `False` and logs the number as a warning. `wait_closed()` can still return
 `True`, and `host.drained` can still become true, because they report resource
 release only. A host that requires a durable audit record must check that

@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from pydantic import ValidationError
 from test_public_host_ownership import settings
 
-from tether.client import Actor, ClientHost, ClientPorts
+from tether.client import Actor, ClientHost, ClientPorts, TelemetryLimits
 from tether.client.testing import scripted_model
 
 pytestmark = pytest.mark.anyio
@@ -33,10 +34,10 @@ class HeldSink:
         self.delivered += 1
 
 
-async def host_with_queue(sink, client_limits, limits, **bounds):
+async def host_with_queue(sink, client_limits, limits, *, telemetry_limits=None, **bounds):
     host = await ClientHost.from_ports(
         settings(scripted_model([]), client_limits.model_copy(update=bounds), limits),
-        ports=ClientPorts(audit=sink),
+        ports=ClientPorts(audit=sink, telemetry_limits=telemetry_limits),
     )
     client = host.client(Actor(id="owner"))
     for index in range(3):
@@ -78,6 +79,41 @@ async def test_close_delivers_queued_audit_records_before_it_reports_success(
     assert host.audit_stats.undelivered == 0
     assert sink.delivered == host.audit_stats.enqueued
     assert reports(caplog) == []
+
+
+@pytest.mark.parametrize(
+    ("telemetry_limits", "delivers"),
+    [
+        (None, False),
+        (TelemetryLimits(delivery_timeout_seconds=20, shutdown_timeout_seconds=20), True),
+    ],
+    ids=["defaults", "raised"],
+)
+async def test_raised_telemetry_limits_let_a_slow_sink_finish_on_close(
+    client_limits, limits, telemetry_limits, delivers
+):
+    class SlowSink:
+        received = 0
+
+        async def emit(self, *, context, kind, detail):
+            if self.received == 0:
+                await asyncio.sleep(1.2)  # Longer than both one-second defaults.
+            self.received += 1
+
+    sink = SlowSink()
+    host = await host_with_queue(sink, client_limits, limits, telemetry_limits=telemetry_limits)
+    assert await host.aclose() is delivers
+    assert await host.wait_closed() is True
+    stats = host.audit_stats
+    assert (stats.undelivered == 0) is delivers
+    assert (sink.received == stats.enqueued) is delivers
+
+
+@pytest.mark.parametrize("name", ["delivery_timeout_seconds", "shutdown_timeout_seconds"])
+@pytest.mark.parametrize("value", [0, float("inf")])
+async def test_telemetry_limits_stay_positive_and_finite(name, value):
+    with pytest.raises(ValidationError):
+        TelemetryLimits(**{name: value})
 
 
 async def test_records_the_sink_itself_refuses_do_not_fail_the_close(client_limits, limits, caplog):
