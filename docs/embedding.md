@@ -129,6 +129,16 @@ use `await host.wait_closed()` when your application needs to await actual
 resource release. Cancelling that waiter does not cancel retained cleanup.
 Keep caller-owned dependencies alive until physical work has settled.
 
+Closing delivers the queued audit records within a bounded wait: one second, or
+what remains of `shutdown_timeout_seconds` if that is less. Each delivery is also
+canceled after one second. If Tether drops or cancels a queued record, `aclose()`
+returns `False` and logs the number as a warning. `wait_closed()` can still return
+`True`, and `host.drained` can still become true, because they report resource
+release only. A host that requires a durable audit record must check that
+`host.audit_stats.undelivered` is zero after `wait_closed()`. Records that your sink
+refused are counted in `failed`, and records that never entered the queue in
+`dropped_full` and `dropped_bytes`.
+
 A host owns
 only resources it creates from its selected settings. `ProvidedStorage` and ports
 passed to `ClientHost.from_ports()` are borrowed; close those in their owning

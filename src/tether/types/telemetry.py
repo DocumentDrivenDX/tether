@@ -99,3 +99,4 @@ class DeliveryStats(Payload):
     dropped_bytes: Count = 0
     dropped_closed: Count = 0
     duplicates: Count = 0
+    undelivered: Count = 0

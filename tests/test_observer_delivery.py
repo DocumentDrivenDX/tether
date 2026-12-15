@@ -228,6 +228,27 @@ def test_failure_is_observed_without_reexecution_or_packet_aliases():
     asyncio.run(scenario())
 
 
+def test_close_is_not_successful_after_a_delivery_is_cancelled():
+    async def scenario():
+        delivered = []
+
+        class Sink:
+            async def emit(self, *, context, kind, detail):
+                if context.event_id == "0":
+                    await asyncio.Event().wait()
+                delivered.append(context.event_id)
+
+        delivery = AuditDelivery(Sink(), TelemetryLimits(delivery_timeout_seconds=0.01))
+        delivery.bind()
+        assert delivery.submit(packet(0))
+        assert delivery.submit(packet(1))
+        assert not await delivery.aclose()
+        assert delivered == ["1"]
+        assert delivery.stats.undelivered == delivery.stats.timed_out == 1
+
+    asyncio.run(scenario())
+
+
 def test_emission_has_no_first_actor_ambient_context():
     ambient = ContextVar("fabricated_ambient", default="none")
 

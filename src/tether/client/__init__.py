@@ -156,7 +156,14 @@ from tether.types.storage import (
     UnknownSession,
     Unsupported,
 )
-from tether.types.telemetry import AuditContext, AuditRecord, Span, TraceIds, TraceScalar
+from tether.types.telemetry import (
+    AuditContext,
+    AuditRecord,
+    DeliveryStats,
+    Span,
+    TraceIds,
+    TraceScalar,
+)
 
 from ._composition import (
     Client,
@@ -221,6 +228,7 @@ __all__ = [
     "Credential",
     "CredentialProvider",
     "Decision",
+    "DeliveryStats",
     "Effect",
     "EffectPage",
     "EffectsUnresolved",
