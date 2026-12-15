@@ -125,7 +125,7 @@ async def run_batch(
 
 
 def worker_count() -> int:
-    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
+    cores = len(os.sched_getaffinity(0)) if sys.platform == "linux" else os.cpu_count()
     return max(1, min(16, (cores or 1) // 2))
 
 
