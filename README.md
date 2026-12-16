@@ -14,19 +14,18 @@ Tether's policy, validation, approval and commit gates. Model doubles and shared
 available. Local JSONL journal/history and pending-approval restart reconstruction are implemented;
 Owner-bound Client metadata, history, call-detail and verified pending reads are available through an async `Tether` context with explicit `ClientLimits`. Bounded persisted follow/replay is also available. Task-owned `send`, shielded result handles, canonical request retries, current-source result reads, lease heartbeats and explicit cancellation are implemented. Explicit durable resume is implemented for the qualified local profile, with [opt-in automatic resume](docs/embedding.md#automatic-resume). Optional PostgreSQL18 session storage and independent content history are implemented for the qualified database profile. See the [build plan](docs/helix/02-design/solution-designs/SD-001-tether-library-design-and-build-plan.md).
 
-For 0.3.2 the complete release gate (`make check`) passed on Linux x86_64 and Linux aarch64,
+For 0.4.0 the complete release gate (`make check`) passed on Linux x86_64 and Linux aarch64,
 each with Python 3.11.17, the locked dependency versions, local POSIX JSONL storage and
 PostgreSQL 18, including the optional embedded helper
-([qualification](docs/helix/03-test/evidence/release-032-qualification-20261108.md)). Linux
-runs as a non-root user under a reaping init process, as on GitHub-hosted runners. macOS arm64
-passed the complete gate for 0.3.1
-([qualification](docs/helix/03-test/evidence/release-031-qualification-20261106.md)); its 0.3.2
-run is incomplete, with one timing-sensitive embedded-PostgreSQL case failing under heavy host
-load. Base, `postgres`, `openai` and `tui` installs of published 0.3.2 from PyPI pass on Linux
-x86_64 and aarch64, and all four packages install together from PyPI on macOS arm64
-([receipt](docs/helix/03-test/evidence/release-032-publication-20261108.md)). Published base
-dependency ranges and the versions that passed at each end are in the
-[dependency matrix](docs/helix/03-test/evidence/dependency-matrix-20261106.md). Live
+([qualification](docs/helix/03-test/evidence/release-040-qualification-20261215.md)). Linux
+runs as a non-root user under a reaping init process, as on GitHub-hosted runners. On macOS
+arm64 the complete suite passed at the lowest and highest dependency versions of the 0.4.0
+candidate; one test of a qualification script fails there occasionally, as the qualification
+records. Installs of published 0.4.0 from PyPI pass for the profiles in the
+[receipt](docs/helix/03-test/evidence/release-040-publication-20261215.md) on Linux
+x86_64 and aarch64, and all four packages install together from PyPI on macOS arm64. Published
+base dependency ranges and the versions that passed at each end are in the
+[qualification](docs/helix/03-test/evidence/release-040-qualification-20261215.md#dependency-ranges). Live
 compatible-model evidence covers the recorded local DS4/Qwen text/function-tool profile,
 with explicit response caps, approximate token estimates and configured safety margins.
 The [P0 qualification receipt](docs/helix/03-test/evidence/p0-qualification-20261028.md)
@@ -52,9 +51,9 @@ Optional components are separate artifacts in this repository:
 | Framework-free browser transport | `@tether/client` |
 | Injected React hooks and replaceable components | `@tether/react`, `@tether/ui` |
 
-The three optional Python distributions are published on PyPI at 0.3.2. The
+The three optional Python distributions are published on PyPI at 0.4.0. The
 browser packages in this checkout use the `0.2.0-dev.0` development version.
-See the [0.3.2 publication receipt](docs/helix/03-test/evidence/release-032-publication-20261108.md).
+See the [0.4.0 publication receipt](docs/helix/03-test/evidence/release-040-publication-20261215.md).
 
 The implementation plan tracks source, installed consumer, browser and live
 platform evidence for the current candidate. The platform-neutral browser
