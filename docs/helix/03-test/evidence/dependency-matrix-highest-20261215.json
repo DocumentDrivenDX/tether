@@ -1,0 +1,40 @@
+{
+  "kind": "tether.dependency-matrix",
+  "version": 1,
+  "profile": "highest",
+  "source_commit": "7e9f99550214efa6369085e5b075b1541540261c",
+  "source_dirty": false,
+  "python": "3.11.17 (main, Oct  3 2026, 00:54:14) [Clang 22.1.3 ]",
+  "platform": "Darwin arm64",
+  "declared_ranges": {
+    "anyio": "anyio>=4.15.1,<5",
+    "pydantic": "pydantic>=2.12,<2.15",
+    "pydantic-ai-slim": "pydantic-ai-slim[openai]>=2.59.0,<2.63",
+    "psycopg": "psycopg[binary,pool]>=3.3.6,<3.4"
+  },
+  "requested": {
+    "anyio": "anyio>=4.15.1,<5",
+    "pydantic": "pydantic>=2.12,<2.15",
+    "pydantic-ai-slim": "pydantic-ai-slim[openai]>=2.59.0,<2.63",
+    "psycopg": "psycopg[binary,pool]>=3.3.6,<3.4"
+  },
+  "resolved": {
+    "anyio": "4.16.0",
+    "pydantic": "2.14.4",
+    "pydantic-ai-slim": "2.62.0",
+    "psycopg": "3.3.10",
+    "pydantic-core": "2.50.5",
+    "pydantic-graph": "2.62.0",
+    "psycopg-binary": "3.3.10",
+    "psycopg-pool": "3.3.4",
+    "openai": "3.69.1",
+    "genai-prices": "0.3.0",
+    "griffe": null,
+    "opentelemetry-api": "1.45.1",
+    "httpx": "0.29.0"
+  },
+  "suite": "scripts/test_suite.py (full inventory, bounded groups, 85% branch floor)",
+  "suite_returncode": 0,
+  "started": "2026-12-16T00:24:40.944462+00:00",
+  "finished": "2026-12-16T00:27:35.953831+00:00"
+}
