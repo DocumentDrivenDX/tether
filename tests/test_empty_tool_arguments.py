@@ -25,6 +25,8 @@ from tether.types.execution import Actor
 pytestmark = pytest.mark.anyio
 
 TOOL = ToolSpec(name="write", description="Fabricated", input_schema={"type": "object"})
+# Python's str.strip() removes these, but JSON does not allow them as whitespace.
+OTHER_SPACE = "\u00a0\u000b\u000c\u001c\u001d\u001e\u001f\u0085\u2028\u3000"
 WIRES = pytest.mark.parametrize("wire", ["stream", "json"])
 
 
@@ -84,6 +86,14 @@ def test_every_other_malformed_or_missing_value_is_still_refused(limits, wire, f
 
 
 @WIRES
+@pytest.mark.parametrize("space", OTHER_SPACE, ids=ascii)
+def test_whitespace_outside_json_is_still_refused(limits, wire, space):
+    for raw in (space, f" {space}\n"):
+        with pytest.raises(ModelUnavailable, match="invalid_response"):
+            parse({"name": "write", "arguments": raw}, limits, wire)
+
+
+@WIRES
 def test_a_truncated_call_with_blank_arguments_is_not_executable(limits, wire):
     response = parse({"name": "write", "arguments": ""}, limits, wire, finish="length")
     with pytest.raises(ModelUnavailable, match="invalid_terminal"):
@@ -102,10 +112,10 @@ class NoArgumentTool(DemoTool):
         return "Fabricated result"
 
 
-async def run_turn(limits, tool, wire, profile):
-    """Run one turn through the compatible adapter: a blank tool call, then a final answer."""
+async def run_turn(limits, tool, wire, profile, *, raw="", finish="tool_calls", stop="final"):
+    """Run one turn through the compatible adapter: one tool call, then a final answer."""
     replies = [
-        body({"name": "write", "arguments": ""}, "tool_calls", wire),
+        body({"name": "write", "arguments": raw}, finish, wire),
         body(None, "stop", wire),
     ]
     kind = "application/json" if wire == "json" else "text/event-stream"
@@ -126,11 +136,10 @@ async def run_turn(limits, tool, wire, profile):
         stream_profile=profile,
     )
     try:
-        assert (await h.run()).stop_reason == "final"
+        assert (await h.run()).stop_reason == stop
     finally:
         await model.aclose()
-    assert len(requests) == 2
-    return h, requests[1]["messages"]
+    return h, requests
 
 
 PATHS = pytest.mark.parametrize(
@@ -146,9 +155,10 @@ PATHS = pytest.mark.parametrize(
 @PATHS
 async def test_a_tool_without_parameters_runs(limits, wire, profile):
     tool = NoArgumentTool()
-    _, messages = await run_turn(limits, tool, wire, profile)
+    _, requests = await run_turn(limits, tool, wire, profile)
     assert tool.calls == [{}]
-    assert messages[-2]["tool_calls"][0]["function"]["arguments"] == "{}"
+    assert len(requests) == 2
+    assert requests[1]["messages"][-2]["tool_calls"][0]["function"]["arguments"] == "{}"
 
 
 @PATHS
@@ -157,3 +167,22 @@ async def test_a_tool_with_required_parameters_still_refuses(limits, wire, profi
     h, _ = await run_turn(limits, tool, wire, profile)
     assert tool.calls == []
     assert h.facts("tool_call")[-1].facts["reason"] == "invalid_arguments"
+
+
+@PATHS
+async def test_a_truncated_call_does_not_run_its_tool(limits, wire, profile):
+    tool = NoArgumentTool()
+    h, requests = await run_turn(
+        limits, tool, wire, profile, finish="length", stop="model_incomplete"
+    )
+    assert tool.calls == []
+    assert h.facts("tool_call") == []
+    assert len(requests) == 1
+
+
+@PATHS
+async def test_whitespace_outside_json_does_not_run_a_tool(limits, wire, profile):
+    tool = NoArgumentTool()
+    h, _ = await run_turn(limits, tool, wire, profile, raw="\u00a0", stop="model_unavailable")
+    assert tool.calls == []
+    assert h.facts("tool_call") == []

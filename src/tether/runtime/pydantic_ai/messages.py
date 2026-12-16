@@ -42,7 +42,7 @@ def json_object(pairs: list[tuple[str, JsonValue]]) -> dict[str, JsonValue]:
 
 
 def arguments(value: object) -> dict[str, JsonValue]:
-    if isinstance(value, str) and not value.strip():
+    if isinstance(value, str) and not value.strip(" \t\r\n"):
         return {}  # Some servers send a call without arguments as an empty string.
     try:
         parsed = (
