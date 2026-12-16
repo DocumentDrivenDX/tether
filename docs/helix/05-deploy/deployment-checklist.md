@@ -75,6 +75,18 @@ uv run --locked python scripts/verify_release_artifacts.py create-manifest \
   --source-commit "$source_commit" --package novirhiza-tether
 ```
 
+The companion packages build the same way, each from `packages/<component>` into its own
+directory with its own tag and manifest. Git does not hold the web UI's browser assets, so build
+them in the same checkout before that wheel; without them the build succeeds and the wheel cannot
+serve the UI:
+
+```sh
+npx -y npm@11.20.0 ci --ignore-scripts
+npx -y npm@11.20.0 run build
+uv build --no-create-gitignore --out-dir "$release_stage/web-ui" packages/web-ui
+unzip -l "$release_stage"/web-ui/*.whl | grep tether-assets.json
+```
+
 The `--no-create-gitignore` build option keeps the staging directory limited to distributions; the strict manifest verifier rejects unrelated files.
 
 Push the tag only after confirming the main branch has no automatic tag or release workflow. Create a draft GitHub release with the three staged assets, inspect its tag and files, then publish it. The following commands continue the same shell session and variables used above:

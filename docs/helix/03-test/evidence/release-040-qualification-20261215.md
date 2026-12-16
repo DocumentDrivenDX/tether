@@ -2,8 +2,9 @@
 
 Candidate: `7e9f99550214efa6369085e5b075b1541540261c`, which is main at `6985d21` (merge of pull
 request 110) plus the 0.4.0 version bump, release notes and packaging checks. The commit that adds
-this receipt changes only documents and evidence. The release commit is the merge of the release
-pull request; the complete gate must run on it before any tag is created.
+this receipt changes only documents and evidence. The release commit is
+`9f536d7933e3675ec88028fff3b3ee67c6116527` (merge of pull request 111); all four 0.4.0 tags point
+at it. Publication: [release-040-publication-20261215.md](release-040-publication-20261215.md).
 
 ## Changes since 0.3.2
 
@@ -16,6 +17,8 @@ See the [release notes](../../../releases/0.4.0.md). One change is breaking: `Cl
 |---|---|---|---|---|---|
 | Linux x86_64, GitHub-hosted `ubuntu-24.04` ([run](https://github.com/DocumentDrivenDX/tether/actions/runs/49682305912)) | `7e9f995` | 3.11.17 | **pass** (`Release gate`) | 3,974 | 86% |
 | Linux aarch64, GitHub-hosted `ubuntu-24.04-arm` ([run](https://github.com/DocumentDrivenDX/tether/actions/runs/49682305912)) | `7e9f995` | 3.11.17 | **pass** (`Release gate`) | 3,974 | 86% |
+| Linux x86_64, GitHub-hosted `ubuntu-24.04`, release commit ([run](https://github.com/DocumentDrivenDX/tether/actions/runs/49686270586)) | `9f536d7` | 3.11.17 | **pass** (`Release gate`) | 3,974 | 86% |
+| Linux aarch64, GitHub-hosted `ubuntu-24.04-arm`, release commit ([run](https://github.com/DocumentDrivenDX/tether/actions/runs/49686270586)) | `9f536d7` | 3.11.17 | **pass** (`Release gate`) | 3,974 | 86% |
 
 ## Dependency ranges
 
@@ -54,4 +57,4 @@ covers a qualification script that the packages do not contain. The run recorded
   earlier [live receipt](databricks-gateway-cache-counts-20261108.md). The empty tool-argument fix
   is covered by fabricated replies only.
 - `pydantic-ai-slim` 2.63.0 and later remain excluded, not qualified.
-- Fresh installs from the public index can only run after publication.
+- Fresh installs from the public index are in the publication receipt.
