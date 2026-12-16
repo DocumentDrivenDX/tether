@@ -14,13 +14,13 @@ protocol.
 
 ## Install the core
 
-Install the published `0.3.2` core. The Python interface packages require this
-exact core cohort. Core `0.2.0` exposes an earlier facade without `ClientHost`.
-In the checkout, `uv sync --frozen` resolves the workspace source. See the
-[0.3.2 publication receipt](helix/03-test/evidence/release-032-publication-20261108.md).
+This guide targets the `0.4.0` release ([release notes](releases/0.4.0.md)). The
+Python interface packages require this exact core cohort. Core `0.2.0` exposes an
+earlier facade without `ClientHost`. In the checkout, `uv sync --frozen` resolves
+the workspace source. The registry install below applies once 0.4.0 is published.
 
 ```sh
-uv add 'novirhiza-tether==0.3.2'
+uv add 'novirhiza-tether==0.4.0'
 ```
 
 The core package metadata requires Python 3.11 or later. Optional interfaces stay in separate
@@ -118,7 +118,7 @@ set; the reference terminal client allows 1 MiB responses. Measure your own
 largest responses and tool arguments before choosing values.
 
 The default values are versioned by `MODEL_EXECUTION_DEFAULTS_VERSION` and
-`CLIENT_DEFAULTS_VERSION` (both 1 in 0.3.2). A release that changes a default
+`CLIENT_DEFAULTS_VERSION` (both 1 in 0.4.0). A release that changes a default
 bumps the matching version and names the change in its release notes; defaults
 never change silently.
 

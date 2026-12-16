@@ -49,6 +49,12 @@ MATRIX_VERSIONS = (
         "pydantic-ai-slim": "2.62.0",
         "pydantic-graph": "2.62.0",
     },
+    {
+        "pydantic": "2.14.4",
+        "pydantic-core": "2.50.5",
+        "pydantic-ai-slim": "2.62.0",
+        "pydantic-graph": "2.62.0",
+    },
 )
 INSTALLED = {name: version(name) for name in BOUND_VERSIONS}
 LOCKED = INSTALLED == BOUND_VERSIONS

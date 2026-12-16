@@ -20,13 +20,13 @@ does not create a host, choose a database, or decide how a user authenticates.
 
 ## Install
 
-Install the published `0.3.2` API adapter and core together. The adapter pins
-the exact core version. Core `0.2.0` exposes an earlier client facade.
-In this checkout, `uv sync --frozen` uses the local packages. See the
-[0.3.2 publication receipt](helix/03-test/evidence/release-032-publication-20261108.md).
+This guide targets the `0.4.0` API adapter and core ([release notes](releases/0.4.0.md)).
+Install them together: the adapter pins the exact core version. Core `0.2.0` exposes
+an earlier client facade. In this checkout, `uv sync --frozen` uses the local
+packages. The registry install below applies once 0.4.0 is published.
 
 ```sh
-uv add 'novirhiza-tether==0.3.2' 'novirhiza-tether-web-api==0.3.2'
+uv add 'novirhiza-tether==0.4.0' 'novirhiza-tether-web-api==0.4.0'
 ```
 
 The API package currently pins FastAPI 0.162.0 and requires Python 3.11 or later.

@@ -24,7 +24,7 @@ back to local storage.
 
 ## Install
 
-The remote client and CLI profile flags use the published `0.3.2` core.
+The remote client and CLI profile flags target the `0.4.0` core.
 Core `0.2.0` exposes an earlier client facade. From this checkout, run with the
 locked environment and explicit extras:
 
@@ -32,10 +32,10 @@ locked environment and explicit extras:
 uv run --frozen --extra tui --extra remote tether --help
 ```
 
-For an installed command, select both extras on the exact published version:
+For an installed command, once 0.4.0 is published, select both extras on that exact version:
 
 ```sh
-uv tool install 'novirhiza-tether[tui,remote]==0.3.2'
+uv tool install 'novirhiza-tether[tui,remote]==0.4.0'
 ```
 
 The `remote` extra installs HTTPX. The `tui` extra installs Textual. A Databricks

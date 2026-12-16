@@ -5,7 +5,7 @@ ddx:
   activity: deploy
   status: draft
   owner: Erik LaBianca
-  updated: 2026-10-29
+  updated: 2026-12-15
   authoring:
     home: repo
   links:
@@ -39,7 +39,7 @@ ddx:
 | Gate | Must Pass Before | Check |
 |------|------------------|-------|
 | Full P0 qualification and source identity | tag | `make check CHECK_BASE=HEAD` on the clean selected commit, plus TP-001's required installed and real-profile evidence; verify `git status --porcelain` is empty |
-| Artifact identity | draft release | From the annotated `v0.1.0` tag, `uv build --no-create-gitignore --out-dir "$release_stage/dist"`; run `scripts/check_distribution.py` against the exact directory for base, `openai`, `tui`, combined `tui-openai`, `postgres`, and `embedded-postgres`; `verify_release_artifacts.py create-manifest` must bind tag, full commit, package, version, and both file digests |
+| Artifact identity | draft release | From the annotated `v0.1.0` tag, `uv build --no-create-gitignore --out-dir "$release_stage/dist"`; run `scripts/check_distribution.py` against the exact directory for base, `openai`, `tui`, combined `tui-openai`, `postgres`, `embedded-postgres`, and `otel`; `verify_release_artifacts.py create-manifest` must bind tag, full commit, package, version, and both file digests |
 | GitHub immutability | published release | `gh api repos/DocumentDrivenDX/tether/immutable-releases` returns `enabled: true`; publish the draft only after its three assets match the local manifest |
 | Released asset identity | PyPI upload | Download the published release assets into a fresh directory and run `verify_release_artifacts.py verify-release` with the same tag, commit, repository, and package; upload **those verified wheel and source archive files**, never a rebuild |
 | PyPI result | support claim | Compare PyPI's reported SHA-256 for both files to the manifest, then install the published distribution in a fresh Python 3.11 environment and run the selected smoke journeys |
@@ -62,7 +62,7 @@ test -z "$(git status --porcelain)"
 make check CHECK_BASE=HEAD
 git tag -a "$release_tag" "$source_commit" -m "Tether $release_tag"
 uv build --no-create-gitignore --out-dir "$release_stage/dist"
-for profile in base openai tui tui-openai postgres embedded-postgres; do
+for profile in base openai tui tui-openai postgres embedded-postgres otel; do
   if [ "$profile" = base ]; then
     uv run --locked python scripts/check_distribution.py "$release_stage/dist"
   else
