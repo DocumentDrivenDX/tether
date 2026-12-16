@@ -15,6 +15,9 @@ See the [release notes](docs/releases/0.4.0.md), which also cover upgrading.
 - The `databricks-ai-gateway-stream-v1` stream profile now maps the gateway's cache counts to
   `TokenUsage.cache_read_tokens` and `cache_write_tokens`. A contradictory count refuses the reply.
 - Removed the unused nonstreaming path inside the compatible-model adapter. The model port only streams.
+- A model's tool call whose arguments string is empty or holds only JSON whitespace (space, tab, CR, LF)
+  is now read as `{}` instead of refusing the reply. Malformed, non-object, null and missing arguments are
+  still refused, and the tool's schema still applies.
 - Closing a host no longer loses queued audit records silently. `aclose()` returns `False` when Tether
   dropped or canceled any, the number is logged, and the new `ClientHost.audit_stats` reports it as
   `undelivered`.
