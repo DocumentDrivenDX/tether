@@ -115,23 +115,24 @@ async def capture(gov: Governance, capacity: int, turns: frozenset[str]) -> Snap
     entries = tuple(e for e in gov.log.entries if e.kind == "message")
     used = 0
     values: list[ContextSource] = []
-    for entry in entries:
+
+    def accept(entry: Entry, message: Message) -> None:
+        nonlocal used
         used = charge(entry.model_dump(mode="json"), capacity, used)
-        try:
-            message = await gov.read(entry.history_ref, source_index=entry.index)
-        except ExecutionDenied as error:
-            if error.reason in {"history_unavailable", "history_pending"}:
-                raise ContextError(
-                    "history_pending"
-                    if error.reason == "history_pending"
-                    else "history_unavailable"
-                ) from None
-            raise
         source = copied(
             ContextSource, ContextSource.model_construct(index=entry.index, message=message)
         )
         used = charge(source.model_dump(mode="json"), capacity, used)
         values.append(source)
+
+    try:
+        await gov.read_back(entries, accept=accept)
+    except ExecutionDenied as error:
+        if error.reason in {"history_unavailable", "history_pending"}:
+            raise ContextError(
+                "history_pending" if error.reason == "history_pending" else "history_unavailable"
+            ) from None
+        raise
     sources = tuple(values)
     partition, protected = groups(sources)
     pending = _pending(tuple(gov.log.entries))

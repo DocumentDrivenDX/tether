@@ -97,9 +97,11 @@ KINDS = {
     "x.effects.resolved": "x.effects.resolved",
     "x.effects.replayed": "x.effects.replayed",
 }
+# One gate for several stored messages names how many it covers and their journal range.
+COVERAGE = ("message_count", "first_position", "last_position")
 FIELDS = {
     "x.context.failed": ("reason",),
-    "authorization": ("action", "allowed", "reason", "purpose"),
+    "authorization": ("action", "allowed", "reason", "purpose", *COVERAGE),
     "model_call": ("status", "purpose", "finish_reason", "reason"),
     "model_attempt": ("status",),
     "model_receipt": (),
@@ -146,7 +148,10 @@ def _fields(entry: Entry) -> dict[str, JsonValue]:
         value = entry.facts.get(field)
         if field == "purpose" and value is None:
             continue
-        if field == "allowed":
+        if field in COVERAGE:
+            if type(value) is int and value >= 0:
+                detail[field] = value
+        elif field == "allowed":
             if type(value) is bool:
                 detail[field] = value
         elif field == "action":

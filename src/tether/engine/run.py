@@ -405,9 +405,9 @@ class Run:
             return False, accepted[1]
 
     async def visible_messages(self) -> tuple[Message, ...]:
-        return tuple(
+        return await self.gov.read_back(
             [
-                await self.gov.read(e.history_ref, source_index=e.index)
+                e
                 for e in self.gov.log.entries
                 if e.kind == "message" and e.turn_id in self.result_turn_ids
             ]
