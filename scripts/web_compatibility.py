@@ -81,7 +81,7 @@ async def _refuse_published_core(
         text in refusal
         for text in (
             "No solution found",
-            "novirhiza-tether==0.4.0",
+            "novirhiza-tether==0.4.1",
             "requirements are unsatisfiable",
         )
     ):
