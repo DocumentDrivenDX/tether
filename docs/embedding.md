@@ -14,13 +14,13 @@ protocol.
 
 ## Install the core
 
-This guide targets the `0.4.0` release ([release notes](releases/0.4.0.md)). The
+This guide targets the `0.4.1` release ([release notes](releases/0.4.1.md)). The
 Python interface packages require this exact core cohort. Core `0.2.0` exposes an
 earlier facade without `ClientHost`. In the checkout, `uv sync --frozen` resolves
-the workspace source. The registry install below applies once 0.4.0 is published.
+the workspace source. The registry install below applies once 0.4.1 is published.
 
 ```sh
-uv add 'novirhiza-tether==0.4.0'
+uv add 'novirhiza-tether==0.4.1'
 ```
 
 The core package metadata requires Python 3.11 or later. Optional interfaces stay in separate
@@ -118,7 +118,7 @@ set; the reference terminal client allows 1 MiB responses. Measure your own
 largest responses and tool arguments before choosing values.
 
 The default values are versioned by `MODEL_EXECUTION_DEFAULTS_VERSION` and
-`CLIENT_DEFAULTS_VERSION` (both 1 in 0.4.0). A release that changes a default
+`CLIENT_DEFAULTS_VERSION` (both 1 in 0.4.1). A release that changes a default
 bumps the matching version and names the change in its release notes; defaults
 never change silently.
 

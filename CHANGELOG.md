@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.1
+
+See the [release notes](docs/releases/0.4.1.md), which also cover upgrading.
 
 - The PostgreSQL store renews a running turn's lease in the transaction that appends its entries, so an
   append takes one transaction instead of two. The lease checks are unchanged.
