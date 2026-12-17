@@ -7,7 +7,7 @@ import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import UTC, datetime
 
-from tether.types import Message, Purpose
+from tether.types import JsonValue, Message, Purpose
 from tether.types._entry_snapshot import current_history_links, matching_sources
 from tether.types.approval_edits import ArgumentTransform
 from tether.types.canonical import digest
@@ -19,6 +19,7 @@ from tether.types.execution import (
     Entry,
     ExecutionDenied,
     ExecutionLimits,
+    HistoryRef,
     MessageHistory,
     NewEntry,
     Policy,
@@ -49,6 +50,24 @@ class AllowAll:
 
     async def authorize(self, request: AuthzRequest) -> Decision:
         return Decision(allowed=True, reason="allowed")
+
+
+def coverage(sources: Sequence[Entry]) -> dict[str, JsonValue]:
+    """What one gate for several messages stands for: how many, and their journal range."""
+    if not sources:
+        return {}
+    positions = [source.index for source in sources]
+    return {
+        "message_count": len(positions),
+        "first_position": min(positions),
+        "last_position": max(positions),
+    }
+
+
+def _reference(ref: object) -> HistoryRef:
+    if not isinstance(ref, HistoryRef):
+        raise ExecutionDenied("invalid_source")
+    return ref
 
 
 class PolicyDenied(ExecutionDenied):
@@ -166,6 +185,7 @@ class Governance:
         purpose: Purpose | None = None,
         requires: frozenset[str] = frozenset(),
         permitted: frozenset[str] | None = None,
+        covers: Sequence[Entry] = (),
     ) -> NewEntry:
         request = AuthzRequest(
             actor=self.actor,
@@ -209,6 +229,7 @@ class Governance:
                     "reason": reason,
                     "actor_id": self.actor.id,
                     **({"purpose": request.purpose} if request.purpose is not None else {}),
+                    **coverage(covers),
                 },
             )
 
@@ -223,9 +244,15 @@ class Governance:
         purpose: Purpose | None = None,
         requires: frozenset[str] = frozenset(),
         permitted: frozenset[str] | None = None,
+        covers: Sequence[Entry] = (),
     ) -> Entry:
         entry = await self.decision(
-            action, resource, purpose=purpose, requires=requires, permitted=permitted
+            action,
+            resource,
+            purpose=purpose,
+            requires=requires,
+            permitted=permitted,
+            covers=covers,
         )
         accepted = (await self.commit([entry]))[0]
         if not entry.facts["allowed"]:
@@ -233,21 +260,41 @@ class Governance:
         return accepted
 
     async def messages(self) -> tuple[Message, ...]:
-        return tuple(
-            [
-                await self.read(e.history_ref, source_index=e.index)
-                for e in self.log.entries
-                if e.kind == "message"
-            ]
-        )
+        return await self.read_back([e for e in self.log.entries if e.kind == "message"])
+
+    async def read_back(
+        self,
+        sources: Sequence[Entry],
+        *,
+        accept: Callable[[Entry, Message], None] | None = None,
+    ) -> tuple[Message, ...]:
+        """Load several stored messages under one gate, committed before the first read.
+
+        The gate stands for this load only. `accept` sees each verified message as it arrives, so
+        a caller can stop at its own bound; any failure refuses the whole load.
+        """
+        refs = [(source, _reference(source.history_ref)) for source in sources]
+        if not refs:
+            return ()
+        await self.authorize("read_session", self.log.session.id, covers=sources)
+        entries = self.log.entries
+        messages: list[Message] = []
+        for source, ref in refs:
+            message = await self._load(entries, ref, source.index)
+            if accept is not None:
+                accept(source, message)
+            messages.append(message)
+        return tuple(messages)
 
     async def read(self, ref: object, *, source_index: int | None = None) -> Message:
-        from tether.types.execution import HistoryRef
-
-        if not isinstance(ref, HistoryRef):
-            raise ExecutionDenied("invalid_source")
+        ref = _reference(ref)
         await self.authorize("read_session", self.log.session.id)
-        entries = self.log.entries
+        return await self._load(self.log.entries, ref, source_index)
+
+    async def _load(
+        self, entries: Sequence[Entry], ref: HistoryRef, source_index: int | None
+    ) -> Message:
+        """Read one reachable message and check its digest. The caller has passed the gate."""
         sources = matching_sources(entries, ref, source_index=source_index)
         if len(sources) != 1:
             raise ExecutionDenied("unreachable_source")

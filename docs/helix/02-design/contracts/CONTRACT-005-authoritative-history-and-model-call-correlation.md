@@ -102,6 +102,16 @@ grant access to its containing wire exchange. Ordinary transcript hydration rema
 READ_SESSION plus provider checks; the engine's source use remains subject to its model/tool
 gates. Metadata reads do not implicitly hydrate exchange bodies.
 
+**One gate for one load.** When the engine loads several stored messages of one session together, it
+MUST ask one `READ_SESSION` gate and commit its decision before it reads the first of them. The
+`authorization` entry carries `message_count`, `first_position` and `last_position`: how many messages
+the gate covers, and the lowest and highest journal positions among them. It means that the actor was
+allowed to read the session just before that load. The gate stands for that load only, so the next load
+asks again. Each message still passes its own reachability, history-link and digest checks, and one
+that fails refuses the whole load. A refused gate, or a policy that raises or times out, reads nothing. A
+load of no messages asks no gate. A read of one message on its own, such as a tool call's proposal, asks
+its own gate and records no count.
+
 ### Canonical digests and immutable bindings
 
 Canonical record bytes are UTF-8 JSON from all declared HistoryRecord fields, including explicit nulls, with sorted object keys, array order preserved, no insignificant whitespace and no non-finite numbers. JSON encoding preserves Unicode code points without normalization. The reference encoding is json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(",", ":")); implementations must match its bytes for the supported JSON value domain. A codec declares the corresponding message/payload serialization; unknown codec versions refuse decoding. The hash is over these complete record bytes, not a concatenation of request/response hashes.

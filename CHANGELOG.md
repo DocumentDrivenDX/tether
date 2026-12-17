@@ -6,6 +6,10 @@
   append takes one transaction instead of two. The lease checks are unchanged.
 - The PostgreSQL store checks its tables, revision, identity and durability settings with one statement in
   each transaction instead of three. What it checks, and how often, is unchanged.
+- When the engine loads several stored messages of a session together, it asks the policy for `read_session`
+  once, before the load, instead of once for each message. The `authorization` entry and its audit record
+  carry `message_count`, `first_position` and `last_position`. A policy or audit sink that counted one
+  `read_session` for each message now sees one for each load.
 
 ## 0.4.0
 

@@ -11,7 +11,7 @@ from tether.types.auxiliary import AuxiliaryProfile
 from tether.types.canonical import canonical, digest
 from tether.types.commands import AuxiliaryCall
 from tether.types.context import ContextError, TokenEstimate
-from tether.types.execution import AgentSpec, ExecutionDenied, NewEntry, TurnResult
+from tether.types.execution import AgentSpec, Entry, ExecutionDenied, NewEntry, TurnResult
 from tether.types.history import HistoryProvider
 
 from .attempts import JournalAttemptRecorder
@@ -45,16 +45,15 @@ class AuxiliaryOperation:
         self.recorder: JournalAttemptRecorder | None = None
 
     async def read(self) -> tuple[Message, ...]:
-        messages: list[Message] = []
         size = 0
-        for entry in self.sources:
-            message = await self.gov.read(entry.history_ref, source_index=entry.index)
+
+        def accept(entry: Entry, message: Message) -> None:
+            nonlocal size
             size += len(canonical(message.model_dump(mode="json")))
             if size > self.config.max_source_bytes:
                 raise ExecutionDenied("auxiliary_source_bytes")
-            messages.append(message)
-        result = tuple(messages)
-        return result
+
+        return await self.gov.read_back(self.sources, accept=accept)
 
     async def recheck(self) -> None:
         actor = self.gov.actor

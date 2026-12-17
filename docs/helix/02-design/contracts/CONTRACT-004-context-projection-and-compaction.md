@@ -302,7 +302,7 @@ Acceptance MUST combine transition with cached-summary reuse, changed source acc
 ## Precedence and Compatibility
 
 - `CONTEXT_CONTRACT_VERSION=1`; CONTRACT-001/002/003 are revised in place before initial release. There is no old public API compatibility shim.
-- Engine authorization, pending/uncertain execution state and protected context override strategy proposals. CONTRACT-003 governs journal commit/order and owner-scoped reads; CONTRACT-005 governs original content and exchange correlation; each context preparation additionally authorizes `READ_SESSION` for the present actor before disclosing source content to a strategy; CONTRACT-001 governs transport.
+- Engine authorization, pending/uncertain execution state and protected context override strategy proposals. CONTRACT-003 governs journal commit/order and owner-scoped reads; CONTRACT-005 governs original content and exchange correlation; each context preparation additionally authorizes `READ_SESSION` for the present actor before disclosing source content to a strategy, with one gate for each load of the sources (CONTRACT-005); CONTRACT-001 governs transport.
 - Optional descriptive fields are compatible; changed plan semantics, coverage, digest rules or validation require a version change. Unknown strategy/version records are retained but MUST NOT be reused.
 - Current records remain interpretable by their declared versions; an unsupported record yields `context_incompatible`, never an inferred summary or silent raw-history expansion beyond the configured budget.
 

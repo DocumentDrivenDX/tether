@@ -304,7 +304,9 @@ summary fidelity and full slice9a qualification remain work.
 Context foundation helpers live in tether.context and tether.types.context (CONTRACT-004).
 They provide strict copied source plans, complete-group/protected coverage, provider provenance,
 fixed omission markers, Full/Tail planners and fabricated bounded doubles/conformance fixtures.
-They confer no authority; Engine now integrates main-request Full/Tail preparation. Keep untouched
+They confer no authority; Engine now integrates main-request Full/Tail preparation. One committed
+READ_SESSION gate covers one load of stored messages and records its count and journal range; never
+carry it to another load. Keep untouched
 original source snapshots and require unique ordered provenance for fresh provider objects. Provider omissions are
 engine-owned IDs without pre-redaction content; validate visible plans before merged final coverage.
 Engine commits lease-owned preparation/context-use facts, reconstructs dense ordinals on restart,
