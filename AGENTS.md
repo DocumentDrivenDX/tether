@@ -217,7 +217,9 @@ Preflight preparation admission before executor submission, so failed registrati
 work. Leased handles enforce cumulative row plus final-frame bounds in the append transaction,
 including lease-holder bytes; stable keys consume no extra prefix budget. Post-commit staging
 and final heartbeat failures poison the old handle as CommitUnknown, except terminal LeaseLost.
-Cache publication follows retained executor staging and a current lease check. Metadata-only
+A turn handle's append renews its lease in the append transaction; that conditional update is the
+last fence. Cache publication follows retained executor staging; staging that outlasts the renewed
+window needs a fresh server lease check. Metadata-only
 release never clears actual worker ownership; cleanup preserves an existing primary exception.
 
 

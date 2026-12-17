@@ -473,10 +473,20 @@ async def test_final_heartbeat_failure_after_commit_is_unknown_and_seals_handle(
 ):
     h = database
     log, token = await handle(h)
+    original, limits = log._store.commit, h.root.limits
+
+    async def outlast(*args, **kwargs):
+        # The append renews in its own commit; a late final check still asks the server.
+        result = await original(*args, **kwargs)
+        passed = limits.model_copy(update={"lease_seconds": 0})
+        monkeypatch.setattr(h.root, "limits", passed)
+        return result
 
     async def refuse(token):
+        monkeypatch.setattr(h.root, "limits", limits)
         raise StoreError("fabricated_capacity")
 
+    monkeypatch.setattr(log._store, "commit", outlast)
     monkeypatch.setattr(log._store, "heartbeat", refuse)
     with pytest.raises(CommitUnknown, match="turn_projection_unknown"):
         await log.append([NewEntry(kind="message", key="accepted-before-heartbeat")])

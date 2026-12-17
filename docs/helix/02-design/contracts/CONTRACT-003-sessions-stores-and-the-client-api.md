@@ -754,6 +754,10 @@ all-or-nothing.
 A leased execution prefix MUST remain count/byte bounded as it grows. Stable-key retries add no
 row bytes or count. SQL checks the final frame, including lease-holder identity, together with
 retained and inserted canonical row bytes before commit. A proven bound rejection writes nothing.
+An append through a turn handle renews the lease for a full `lease_seconds` of server time in the
+same transaction. The renewal matches only an unexpired lease of the same holder and generation and is
+the transaction's last fence, so a refused or rolled-back append never extends a lease. If local staging
+then outlasts that window, the handle asks the server for the lease again before it accepts the result.
 After known append commit, failed/canceled local staging or final validation MUST seal the handle
 and report CommitUnknown (caller cancellation remains cancellation); LeaseLost remains terminal.
 Cached state cannot authorize continued dispatch after these failures. Reopen reconstructs facts.
