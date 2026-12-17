@@ -5,7 +5,7 @@
 See the [release notes](docs/releases/0.4.1.md), which also cover upgrading.
 
 - The PostgreSQL store renews a running turn's lease in the transaction that appends its entries, so an
-  append takes one transaction instead of two. The lease checks are unchanged.
+  append takes one transaction instead of two. The lease rules are unchanged.
 - The PostgreSQL store checks its tables, revision, identity and durability settings with one statement in
   each transaction instead of three. What it checks, and how often, is unchanged.
 - When the engine loads several stored messages of a session together, it asks the policy for `read_session`
