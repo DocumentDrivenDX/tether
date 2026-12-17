@@ -5,7 +5,7 @@ ddx:
   activity: deploy
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-15
+  updated: 2026-12-17
   authoring:
     home: repo
   links:
@@ -74,6 +74,9 @@ uv run --locked python scripts/verify_release_artifacts.py create-manifest \
   --tag "$release_tag" --repository DocumentDrivenDX/tether \
   --source-commit "$source_commit" --package novirhiza-tether
 ```
+
+Build the core before any `npm ci` in the checkout. With `node_modules` present, its source archive
+leaves out the browser package sources; the wheel is the same.
 
 The companion packages build the same way, each from `packages/<component>` into its own
 directory with its own tag and manifest. Git does not hold the web UI's browser assets, so build

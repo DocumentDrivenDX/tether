@@ -1,0 +1,355 @@
+{
+ "kind": "tether.release-publication-receipt",
+ "version": 1,
+ "cohort": "0.4.1",
+ "source_commit": "17e3a301743357c9cb3b0fadae55c4aa2899b251",
+ "source_qualification": "release-041-qualification-20261217.md",
+ "releases": [
+  {
+   "package": "novirhiza-tether",
+   "package_version": "0.4.1",
+   "tag": "v0.4.1",
+   "source_commit": "17e3a301743357c9cb3b0fadae55c4aa2899b251",
+   "github_release": {
+    "url": "https://github.com/DocumentDrivenDX/tether/releases/tag/v0.4.1",
+    "published": "2026-12-17T22:03:40Z",
+    "immutable": true,
+    "assets": [
+     {
+      "name": "novirhiza_tether-0.4.1-py3-none-any.whl",
+      "sha256": "dc2faec98f0d391840a09a1259efa2801a6393f55be2f5f913581c388690d885",
+      "size": 410286
+     },
+     {
+      "name": "novirhiza_tether-0.4.1.tar.gz",
+      "sha256": "419627a27ab55db75527413b08906a05b2b54dcf2167db65e8b5433ed337804a",
+      "size": 1422635
+     },
+     {
+      "name": "release-manifest.json",
+      "sha256": "dcd39459e2bb13371601c0858a9f6269a5f9cdda71765a91f42e8b3e8aed16ea",
+      "size": 537
+     }
+    ]
+   },
+   "publish_run": "https://github.com/DocumentDrivenDX/tether/actions/runs/50168664192",
+   "pypi_files": [
+    {
+     "filename": "novirhiza_tether-0.4.1-py3-none-any.whl",
+     "sha256": "dc2faec98f0d391840a09a1259efa2801a6393f55be2f5f913581c388690d885",
+     "upload_time": "2026-12-17T22:04:57.976759Z"
+    },
+    {
+     "filename": "novirhiza_tether-0.4.1.tar.gz",
+     "sha256": "419627a27ab55db75527413b08906a05b2b54dcf2167db65e8b5433ed337804a",
+     "upload_time": "2026-12-17T22:04:59.553295Z"
+    }
+   ],
+   "pypi_matches_github_assets": true
+  },
+  {
+   "package": "novirhiza-tether-web-api",
+   "package_version": "0.4.1",
+   "tag": "web-api-v0.4.1",
+   "source_commit": "17e3a301743357c9cb3b0fadae55c4aa2899b251",
+   "github_release": {
+    "url": "https://github.com/DocumentDrivenDX/tether/releases/tag/web-api-v0.4.1",
+    "published": "2026-12-17T22:03:49Z",
+    "immutable": true,
+    "assets": [
+     {
+      "name": "novirhiza_tether_web_api-0.4.1-py3-none-any.whl",
+      "sha256": "08e1435167b4509e86707208ed25fe829ef1c086bd71cea6407df044f71bcc4c",
+      "size": 34439
+     },
+     {
+      "name": "novirhiza_tether_web_api-0.4.1.tar.gz",
+      "sha256": "5a819371e7a1cd54c3f87700b5184031aff2896eb58110e5e0fafdb103cb6330",
+      "size": 25400
+     },
+     {
+      "name": "release-manifest.json",
+      "sha256": "c12579cf886b764b01e6005f9aebbda215de1d34dfc1137ca0d71c6569f53b94",
+      "size": 569
+     }
+    ]
+   },
+   "publish_run": "https://github.com/DocumentDrivenDX/tether/actions/runs/50168833603",
+   "pypi_files": [
+    {
+     "filename": "novirhiza_tether_web_api-0.4.1-py3-none-any.whl",
+     "sha256": "08e1435167b4509e86707208ed25fe829ef1c086bd71cea6407df044f71bcc4c",
+     "upload_time": "2026-12-17T22:05:47.955587Z"
+    },
+    {
+     "filename": "novirhiza_tether_web_api-0.4.1.tar.gz",
+     "sha256": "5a819371e7a1cd54c3f87700b5184031aff2896eb58110e5e0fafdb103cb6330",
+     "upload_time": "2026-12-17T22:05:49.052401Z"
+    }
+   ],
+   "pypi_matches_github_assets": true
+  },
+  {
+   "package": "novirhiza-tether-web-ui",
+   "package_version": "0.4.1",
+   "tag": "web-ui-v0.4.1",
+   "source_commit": "17e3a301743357c9cb3b0fadae55c4aa2899b251",
+   "github_release": {
+    "url": "https://github.com/DocumentDrivenDX/tether/releases/tag/web-ui-v0.4.1",
+    "published": "2026-12-17T22:03:56Z",
+    "immutable": true,
+    "assets": [
+     {
+      "name": "novirhiza_tether_web_ui-0.4.1-py3-none-any.whl",
+      "sha256": "94d0bcfdcd0a5b7ff80217fcf8d1764a6ad8a875be3ea0d9c71ab92674cb7ad9",
+      "size": 144702
+     },
+     {
+      "name": "novirhiza_tether_web_ui-0.4.1.tar.gz",
+      "sha256": "759395cfcc0fac68f8642229dba42ac4efda422f06cc3cdc0c5d42c9050cc424",
+      "size": 141783
+     },
+     {
+      "name": "release-manifest.json",
+      "sha256": "358d612505be556e821013573a1173925863829b52407d322c173cf0736a9fc7",
+      "size": 565
+     }
+    ]
+   },
+   "publish_run": "https://github.com/DocumentDrivenDX/tether/actions/runs/50168991059",
+   "pypi_files": [
+    {
+     "filename": "novirhiza_tether_web_ui-0.4.1-py3-none-any.whl",
+     "sha256": "94d0bcfdcd0a5b7ff80217fcf8d1764a6ad8a875be3ea0d9c71ab92674cb7ad9",
+     "upload_time": "2026-12-17T22:06:30.451607Z"
+    },
+    {
+     "filename": "novirhiza_tether_web_ui-0.4.1.tar.gz",
+     "sha256": "759395cfcc0fac68f8642229dba42ac4efda422f06cc3cdc0c5d42c9050cc424",
+     "upload_time": "2026-12-17T22:06:31.762482Z"
+    }
+   ],
+   "pypi_matches_github_assets": true
+  },
+  {
+   "package": "novirhiza-tether-databricks",
+   "package_version": "0.4.1",
+   "tag": "databricks-v0.4.1",
+   "source_commit": "17e3a301743357c9cb3b0fadae55c4aa2899b251",
+   "github_release": {
+    "url": "https://github.com/DocumentDrivenDX/tether/releases/tag/databricks-v0.4.1",
+    "published": "2026-12-17T22:04:04Z",
+    "immutable": true,
+    "assets": [
+     {
+      "name": "novirhiza_tether_databricks-0.4.1-py3-none-any.whl",
+      "sha256": "29d9051082d87a7246ae859fbc2d299cbd98c046d2e7c89997243615d6a939a2",
+      "size": 19289
+     },
+     {
+      "name": "novirhiza_tether_databricks-0.4.1.tar.gz",
+      "sha256": "56911728785dca58be91af606ff4a4efb82d82ed2f12948f08cc50d84e306b5c",
+      "size": 15124
+     },
+     {
+      "name": "release-manifest.json",
+      "sha256": "2e3ef8feb92bb88ee97583c7a13bd60304b0f2c2fcc83752ae1795a7949312e6",
+      "size": 581
+     }
+    ]
+   },
+   "publish_run": "https://github.com/DocumentDrivenDX/tether/actions/runs/50169129617",
+   "pypi_files": [
+    {
+     "filename": "novirhiza_tether_databricks-0.4.1-py3-none-any.whl",
+     "sha256": "29d9051082d87a7246ae859fbc2d299cbd98c046d2e7c89997243615d6a939a2",
+     "upload_time": "2026-12-17T22:07:08.934902Z"
+    },
+    {
+     "filename": "novirhiza_tether_databricks-0.4.1.tar.gz",
+     "sha256": "56911728785dca58be91af606ff4a4efb82d82ed2f12948f08cc50d84e306b5c",
+     "upload_time": "2026-12-17T22:07:09.888241Z"
+    }
+   ],
+   "pypi_matches_github_assets": true
+  }
+ ],
+ "release_gates": [
+  {
+   "ref": "9fedb3eba57c6b82df5e28c436809b78d07b38ac",
+   "run": "https://github.com/DocumentDrivenDX/tether/actions/runs/50160643762",
+   "published_version": null,
+   "conclusion": "success"
+  },
+  {
+   "ref": "17e3a301743357c9cb3b0fadae55c4aa2899b251",
+   "run": "https://github.com/DocumentDrivenDX/tether/actions/runs/50165737346",
+   "published_version": null,
+   "conclusion": "success"
+  },
+  {
+   "ref": "v0.4.1",
+   "run": "https://github.com/DocumentDrivenDX/tether/actions/runs/50169300088",
+   "published_version": "0.4.1",
+   "conclusion": "success"
+  }
+ ],
+ "index_installs": [
+  {
+   "kind": "tether.index-install-smoke",
+   "version": 1,
+   "package_version": "0.4.1",
+   "index": "https://pypi.org/simple",
+   "platform": "Linux aarch64",
+   "python_request": "3.11",
+   "published_files": [
+    {
+     "filename": "novirhiza_tether-0.4.1-py3-none-any.whl",
+     "sha256": "dc2faec98f0d391840a09a1259efa2801a6393f55be2f5f913581c388690d885",
+     "upload_time": "2026-12-17T22:04:57.976759Z"
+    },
+    {
+     "filename": "novirhiza_tether-0.4.1.tar.gz",
+     "sha256": "419627a27ab55db75527413b08906a05b2b54dcf2167db65e8b5433ed337804a",
+     "upload_time": "2026-12-17T22:04:59.553295Z"
+    }
+   ],
+   "profiles": [
+    {
+     "extra": "base",
+     "requirement": "novirhiza-tether==0.4.1",
+     "installed": {
+      "novirhiza-tether": "0.4.1",
+      "pydantic": "2.14.4",
+      "pydantic-ai-slim": "2.62.0",
+      "anyio": "4.16.0"
+     }
+    },
+    {
+     "extra": "postgres",
+     "requirement": "novirhiza-tether[postgres]==0.4.1",
+     "installed": {
+      "novirhiza-tether": "0.4.1",
+      "pydantic": "2.14.4",
+      "pydantic-ai-slim": "2.62.0",
+      "anyio": "4.16.0",
+      "psycopg": "3.3.10"
+     }
+    },
+    {
+     "extra": "openai",
+     "requirement": "novirhiza-tether[openai]==0.4.1",
+     "installed": {
+      "novirhiza-tether": "0.4.1",
+      "pydantic": "2.14.4",
+      "pydantic-ai-slim": "2.62.0",
+      "anyio": "4.16.0",
+      "openai": "3.37.0"
+     }
+    },
+    {
+     "extra": "tui",
+     "requirement": "novirhiza-tether[tui]==0.4.1",
+     "installed": {
+      "novirhiza-tether": "0.4.1",
+      "pydantic": "2.14.4",
+      "pydantic-ai-slim": "2.62.0",
+      "anyio": "4.16.0",
+      "textual": "8.2.8"
+     }
+    },
+    {
+     "extra": "otel",
+     "requirement": "novirhiza-tether[otel]==0.4.1",
+     "installed": {
+      "novirhiza-tether": "0.4.1",
+      "pydantic": "2.14.4",
+      "pydantic-ai-slim": "2.62.0",
+      "anyio": "4.16.0"
+     }
+    }
+   ],
+   "started": "2026-12-17T22:17:40.231121+00:00",
+   "finished": "2026-12-17T22:17:50.879628+00:00",
+   "environment": "GitHub-hosted ubuntu-24.04-arm, Release gate run 50169300088"
+  },
+  {
+   "kind": "tether.index-install-smoke",
+   "version": 1,
+   "package_version": "0.4.1",
+   "index": "https://pypi.org/simple",
+   "platform": "Linux x86_64",
+   "python_request": "3.11",
+   "published_files": [
+    {
+     "filename": "novirhiza_tether-0.4.1-py3-none-any.whl",
+     "sha256": "dc2faec98f0d391840a09a1259efa2801a6393f55be2f5f913581c388690d885",
+     "upload_time": "2026-12-17T22:04:57.976759Z"
+    },
+    {
+     "filename": "novirhiza_tether-0.4.1.tar.gz",
+     "sha256": "419627a27ab55db75527413b08906a05b2b54dcf2167db65e8b5433ed337804a",
+     "upload_time": "2026-12-17T22:04:59.553295Z"
+    }
+   ],
+   "profiles": [
+    {
+     "extra": "base",
+     "requirement": "novirhiza-tether==0.4.1",
+     "installed": {
+      "novirhiza-tether": "0.4.1",
+      "pydantic": "2.14.4",
+      "pydantic-ai-slim": "2.62.0",
+      "anyio": "4.16.0"
+     }
+    },
+    {
+     "extra": "postgres",
+     "requirement": "novirhiza-tether[postgres]==0.4.1",
+     "installed": {
+      "novirhiza-tether": "0.4.1",
+      "pydantic": "2.14.4",
+      "pydantic-ai-slim": "2.62.0",
+      "anyio": "4.16.0",
+      "psycopg": "3.3.10"
+     }
+    },
+    {
+     "extra": "openai",
+     "requirement": "novirhiza-tether[openai]==0.4.1",
+     "installed": {
+      "novirhiza-tether": "0.4.1",
+      "pydantic": "2.14.4",
+      "pydantic-ai-slim": "2.62.0",
+      "anyio": "4.16.0",
+      "openai": "3.37.0"
+     }
+    },
+    {
+     "extra": "tui",
+     "requirement": "novirhiza-tether[tui]==0.4.1",
+     "installed": {
+      "novirhiza-tether": "0.4.1",
+      "pydantic": "2.14.4",
+      "pydantic-ai-slim": "2.62.0",
+      "anyio": "4.16.0",
+      "textual": "8.2.8"
+     }
+    },
+    {
+     "extra": "otel",
+     "requirement": "novirhiza-tether[otel]==0.4.1",
+     "installed": {
+      "novirhiza-tether": "0.4.1",
+      "pydantic": "2.14.4",
+      "pydantic-ai-slim": "2.62.0",
+      "anyio": "4.16.0"
+     }
+    }
+   ],
+   "started": "2026-12-17T22:18:07.414362+00:00",
+   "finished": "2026-12-17T22:18:17.787417+00:00",
+   "environment": "GitHub-hosted ubuntu-24.04, Release gate run 50169300088"
+  }
+ ]
+}
