@@ -180,7 +180,9 @@ class Leases(Journal):
         settlement: tuple[SettlementBinding, SettlementParticipant] | None = None,
         operation_key: str | None = None,
         expected_frontier: int | None = None,
+        renew: bool = False,
     ) -> Appended:
+        """Append under the lease; `renew` extends that lease in the same transaction."""
         values = tuple(value.model_copy(deep=True) for value in values)
         history = tuple(value.model_copy(deep=True) for value in history)
         if (
@@ -239,7 +241,11 @@ class Leases(Journal):
             if inserted:
                 await self.publish(connection, frame, inserted)
             budget = self.growth(frame, inserted, prefix)
-            fence(frame, token, await self.clock(connection))
+            if renew:
+                # Matches only this holder's unexpired lease, so it is the last fence.
+                await self.renew(connection, frame, token)
+            else:
+                fence(frame, token, await self.clock(connection))
             return accepted_batch(accepted, frame.projection.summary, budget, marker)
 
         return await self.root.run(self.actor, token.session_id, append, write=True)

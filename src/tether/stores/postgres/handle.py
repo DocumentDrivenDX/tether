@@ -133,6 +133,7 @@ class TurnHandle:
             and any(references(entry) for entry in entries)
         ):
             operation_key = batch_key(entries)
+        started = asyncio.get_running_loop().time()
         result = await self._store.commit(
             self._token,
             entries,
@@ -141,12 +142,17 @@ class TurnHandle:
             settlement=settlement,
             operation_key=operation_key,
             expected_frontier=expected_frontier,
+            renew=True,
         )
         try:
             staged, accepted = await self._store.root.prepare(
                 self._token.session_id, lambda: self._stage(result)
             )
-            await self._store.heartbeat(self._token)
+            # The commit gave the lease a full window that began after `started`. Only staging that
+            # outlasts the window needs the server to say whether the lease still holds.
+            elapsed = asyncio.get_running_loop().time() - started
+            if elapsed >= self._store.root.limits.lease_seconds:
+                await self._store.heartbeat(self._token)
         except (asyncio.CancelledError, LeaseLost):
             raise
         except Exception as error:

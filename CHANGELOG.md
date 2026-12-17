@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The PostgreSQL store renews a running turn's lease in the transaction that appends its entries, so an
+  append takes one transaction instead of two. The lease checks are unchanged.
+
 ## 0.4.0
 
 See the [release notes](docs/releases/0.4.0.md), which also cover upgrading.
