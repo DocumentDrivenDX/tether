@@ -1,5 +1,6 @@
 """Bounded catalog validation of required logged columns and uniqueness semantics."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import cast
 
@@ -16,34 +17,40 @@ class Table:
     unique: tuple[tuple[str, ...], ...] = ()
 
 
+CATALOG = (
+    "SELECT c.relname::text AS name, c.relkind, c.relpersistence, "
+    "array_agg(a.attname::text ORDER BY a.attnum), "
+    "array_agg(a.atttypid::regtype::text ORDER BY a.attnum), "
+    "array_agg(a.attnotnull ORDER BY a.attnum), "
+    "COALESCE((SELECT jsonb_agg(jsonb_build_array(co.contype::text, "
+    "(SELECT jsonb_agg(aa.attname::text ORDER BY k.position) "
+    "FROM unnest(co.conkey) WITH ORDINALITY AS k(number, position) "
+    "JOIN pg_catalog.pg_attribute aa ON aa.attrelid=c.oid AND aa.attnum=k.number))) "
+    "FROM pg_catalog.pg_constraint co WHERE co.conrelid=c.oid AND co.contype IN ('p','u')), "
+    "'[]'::jsonb) "
+    "FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace "
+    "LEFT JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 "
+    "AND NOT a.attisdropped WHERE n.nspname=%s AND c.relname=ANY(%s) "
+    "GROUP BY c.oid,c.relname,c.relkind,c.relpersistence"
+)
+
+
 async def verify_tables(
     connection: AsyncConnection[tuple[object, ...]],
     schema: str,
     tables: tuple[Table, ...],
 ) -> None:
-    cursor = await connection.execute(
-        "SELECT c.relname::text, c.relkind, c.relpersistence, "
-        "array_agg(a.attname::text ORDER BY a.attnum), "
-        "array_agg(a.atttypid::regtype::text ORDER BY a.attnum), "
-        "array_agg(a.attnotnull ORDER BY a.attnum), "
-        "COALESCE((SELECT jsonb_agg(jsonb_build_array(co.contype::text, "
-        "(SELECT jsonb_agg(aa.attname::text ORDER BY k.position) "
-        "FROM unnest(co.conkey) WITH ORDINALITY AS k(number, position) "
-        "JOIN pg_catalog.pg_attribute aa ON aa.attrelid=c.oid AND aa.attnum=k.number))) "
-        "FROM pg_catalog.pg_constraint co WHERE co.conrelid=c.oid AND co.contype IN ('p','u')), "
-        "'[]'::jsonb) "
-        "FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace "
-        "LEFT JOIN pg_catalog.pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 "
-        "AND NOT a.attisdropped WHERE n.nspname=%s AND c.relname=ANY(%s) "
-        "GROUP BY c.oid,c.relname,c.relkind,c.relpersistence ORDER BY c.relname",
-        (schema, [table.name for table in tables]),
-    )
-    rows = await cursor.fetchall()
-    if len(rows) != len(tables):
-        raise IntegrityError("database_schema_mismatch")
-    for row, table in zip(rows, sorted(tables, key=lambda item: item.name), strict=True):
+    cursor = await connection.execute(CATALOG, (schema, [table.name for table in tables]))
+    match_tables(await cursor.fetchall(), tables)
+
+
+def match_tables(rows: Sequence[tuple[object, ...]], tables: tuple[Table, ...]) -> None:
+    """Compare catalog rows with the required tables; rows for other tables are not judged."""
+    found = {row[0]: row for row in rows}
+    for table in tables:
+        row = found.get(table.name)
         names, types, required = zip(*table.columns, strict=True)
-        if row[:6] != (table.name, "r", "p", list(names), list(types), list(required)):
+        if row is None or row[1:6] != ("r", "p", list(names), list(types), list(required)):
             raise IntegrityError("database_schema_mismatch")
         expected = {("p", table.primary)} | {("u", columns) for columns in table.unique}
         if _constraints(row[6]) != expected:

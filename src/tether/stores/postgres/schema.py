@@ -6,6 +6,7 @@ from typing import LiteralString, cast
 from uuid import UUID
 
 from psycopg import AsyncConnection, sql
+from psycopg.errors import UndefinedTable
 from psycopg.pq import TransactionStatus
 
 from tether.types.execution import Actor, CommitUnknown, copy_actor
@@ -13,7 +14,7 @@ from tether.types.storage import IntegrityError, StorageLimits, StoreError
 
 from .durability import NATIVE_POSTGRES_PROFILE, PostgresDurabilityProfile
 from .io import PendingIO
-from .profiles import Table, verify_tables
+from .profiles import CATALOG, Table, match_tables, verify_tables
 from .revision2 import DDL as EXECUTION_DDL
 from .revision2 import TABLES as EXECUTION_TABLES
 from .source import ConnectionSource
@@ -93,42 +94,66 @@ async def inspect(
     revision: int = REVISION,
     durability_profile: PostgresDurabilityProfile = NATIVE_POSTGRES_PROFILE,
 ) -> UUID:
-    await verify_tables(connection, schema, BASE_TABLES)
-    cursor = await connection.execute(
-        sql.SQL(
-            "SELECT singleton, namespace, revision, checksum, current_setting('fsync'), "
-            "current_setting('full_page_writes'), current_setting('synchronous_commit'), "
-            "current_setting('server_version_num') "
-            "FROM {}.metadata"
-        ).format(sql.Identifier(schema))
-    )
+    """Check tables, revision, identity and durability settings in one round trip.
+
+    Every transaction runs this, so it is one statement. The metadata row travels as JSON: the
+    statement then names none of its columns, and a changed column is reported by the catalog
+    comparison, which comes first.
+    """
+    names = [table.name for table in (*BASE_TABLES, *EXECUTION_TABLES)]
+    try:
+        cursor = await connection.execute(
+            sql.SQL(
+                "SELECT catalog.*, (SELECT jsonb_agg(to_jsonb(m)) FROM "
+                "(SELECT * FROM {}.metadata LIMIT 2) m), current_setting('fsync'), "
+                "current_setting('full_page_writes'), current_setting('synchronous_commit'), "
+                "current_setting('server_version_num') FROM ({}) catalog"
+            ).format(sql.Identifier(schema), sql.SQL(CATALOG)),
+            (schema, names),
+        )
+    except UndefinedTable:
+        raise IntegrityError("database_schema_mismatch") from None
     rows = await cursor.fetchall()
-    if len(rows) != 1:
+    match_tables(rows, BASE_TABLES)
+    metadata, *settings, server_version = rows[0][7:]
+    identity = _identity(metadata, revision)
+    _durable(tuple(settings), durability_profile)
+    _supported(server_version)
+    if revision == 2:
+        match_tables(rows, EXECUTION_TABLES)
+    return identity
+
+
+def _identity(metadata: object, revision: int) -> UUID:
+    if not isinstance(metadata, list) or len(cast(list[object], metadata)) != 1:
         raise IntegrityError("database_revision_mismatch")
-    row = rows[0]
+    row = cast(dict[str, object], metadata[0])
+    namespace = row["namespace"]
     if (
-        row[0] is not True
-        or row[2:4] != (revision, CHECKSUMS[revision])
-        or not isinstance(row[1], UUID)
+        row["singleton"] is not True
+        or (row["revision"], row["checksum"]) != (revision, CHECKSUMS[revision])
+        or not isinstance(namespace, str)
     ):
         raise IntegrityError("database_revision_mismatch")
-    settings = row[4:7]
-    if durability_profile.name == "native" and settings != ("on", "on", "on"):
+    return UUID(namespace)
+
+
+def _durable(settings: tuple[object, ...], profile: PostgresDurabilityProfile) -> None:
+    if profile.name == "native" and settings != ("on", "on", "on"):
         raise IntegrityError("unsupported_database_durability")
-    if durability_profile.name == "databricks-lakebase-pg18" and settings != ("off", "off", "on"):
+    if profile.name == "databricks-lakebase-pg18" and settings != ("off", "off", "on"):
         raise IntegrityError("unsupported_managed_database_durability")
-    raw_server_version = row[7]
-    if isinstance(raw_server_version, bool) or not isinstance(raw_server_version, (int, str)):
+
+
+def _supported(version: object) -> None:
+    if isinstance(version, bool) or not isinstance(version, (int, str)):
         raise IntegrityError("unsupported_database_version") from None
     try:
-        server_version = int(raw_server_version)
+        number = int(version)
     except ValueError:
         raise IntegrityError("unsupported_database_version") from None
-    if server_version // 10000 != 18:
+    if number // 10000 != 18:
         raise IntegrityError("unsupported_database_version")
-    if revision == 2:
-        await verify_tables(connection, schema, EXECUTION_TABLES)
-    return row[1]
 
 
 def upgrade_sql(schema: str) -> tuple[str, ...]:
