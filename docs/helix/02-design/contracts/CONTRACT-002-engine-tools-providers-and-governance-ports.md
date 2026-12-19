@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-15
+  updated: 2026-12-18
   authoring:
     home: repo
   links:
@@ -282,6 +282,10 @@ class AuditContext(BaseModel):
     spec_version: str | None = None
 class AuditSink(Protocol):
     async def emit(self, *, context: AuditContext, kind: str, detail: dict[str, JsonValue]) -> None: ...
+@runtime_checkable
+class SelectiveAuditSink(AuditSink, Protocol):   # optional; see delivery rules below
+    def accepts_audit(self, *, context: AuditContext, kind: str,
+                      detail: Mapping[str, JsonValue]) -> bool: ...
 class Span(Protocol):
     @property
     def ids(self) -> TraceIds | None: ...
@@ -687,7 +691,8 @@ TelemetryLimits defaults are max_pending_events=256, max_event_bytes=16384,
 dedup_capacity=1024, delivery_timeout_seconds=1 and shutdown_timeout_seconds=1. All limits
 are strictly positive; byte limits count canonical encoded bytes. DeliveryStats exposes pending
 (queued plus scheduled), active, sealed, disabled and nonnegative counters enqueued, delivered,
-failed, timed_out, dropped_full, dropped_bytes, dropped_closed and duplicates, plus undelivered:
+failed, timed_out, dropped_full, dropped_bytes, dropped_closed, duplicates, declined and
+selection_failed, plus undelivered:
 accepted records whose delivery Tether canceled, records dropped by close, and, once close seals
 admission, records still outstanding. It is final once the observer drains. A record the sink itself
 refuses counts as failed only. Observer close MUST return False while undelivered is nonzero, and
@@ -695,6 +700,17 @@ logs that count once as a warning without record content. Observational
 counters do not imply journal durability, exporter receipt or successful application effects.
 After bounded or canceled close, surviving delivery MUST retain a strong owner through actual
 coroutine exit even when the caller drops its last reference. Release that owner after drain.
+
+A sink MAY also implement the optional `SelectiveAuditSink.accepts_audit(*, context, kind,
+detail) -> bool`. Delivery resolves it once at construction and calls it synchronously at
+admission, after the bounded packet copy and before a pending slot is reserved. It receives the
+submitted values, never the queued copy. `False` means the sink would discard the record: Tether
+neither queues nor emits it and counts it as `declined`, which is not undelivered. `True` admits it
+as usual. A raise or a non-`bool` answer admits the record (fail open) and counts
+`selection_failed`. The method MUST NOT block or await and may run on the submitting thread. It
+changes which records a sink is offered, never what a record means: a sink without the method, or
+one that accepts everything, receives exactly the records it received before, and a declined
+record is never reported to another sink or counted as delivered.
 
 
 Engine accepts optional audit:AuditSink, tracer:Tracer and telemetry_limits:TelemetryLimits.

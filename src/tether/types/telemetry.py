@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from contextlib import AbstractContextManager
-from typing import Annotated, Protocol, Self
+from typing import Annotated, Protocol, Self, runtime_checkable
 
 from pydantic import Field, model_validator
 
@@ -61,6 +61,24 @@ class AuditSink(Protocol):
     ) -> None: ...
 
 
+@runtime_checkable
+class SelectiveAuditSink(AuditSink, Protocol):
+    """An audit sink that declares, before queueing, which records it would discard.
+
+    Optional. Tether calls `accepts_audit` synchronously when it submits a record, before the
+    record takes a pending-delivery slot. `False` skips the record: it is never queued or
+    emitted and counts as `declined`, not as lost. `True` queues it as usual. The method must
+    be fast, must not block or await, may be called from another thread, and must answer from
+    the arguments only. It receives a copy; changing it changes nothing Tether delivers. If it
+    raises or returns anything but a `bool`, the record is queued (fail open) and counted as
+    `selection_failed`. A sink without this method receives every record, as before.
+    """
+
+    def accepts_audit(
+        self, *, context: AuditContext, kind: str, detail: Mapping[str, JsonValue]
+    ) -> bool: ...
+
+
 class Span(Protocol):
     @property
     def ids(self) -> TraceIds | None: ...
@@ -99,4 +117,6 @@ class DeliveryStats(Payload):
     dropped_bytes: Count = 0
     dropped_closed: Count = 0
     duplicates: Count = 0
+    declined: Count = 0
+    selection_failed: Count = 0
     undelivered: Count = 0

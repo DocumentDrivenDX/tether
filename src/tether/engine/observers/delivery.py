@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import OrderedDict, deque
+from collections.abc import Callable
 from contextvars import Context
 from threading import Lock
 
@@ -22,6 +23,10 @@ class AuditDelivery:
         self.sink = sink if sink is not None else NoopAuditSink()
         self.limits = limits.model_copy(deep=True)
         self._disabled = sink is None
+        # Resolved once: a sink that declares `accepts_audit` (SelectiveAuditSink) skips the
+        # records it would discard before they take a pending slot.
+        select = getattr(sink, "accepts_audit", None) if sink is not None else None
+        self._select: Callable[..., object] | None = select if callable(select) else None
         self._lock = Lock()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._changed = asyncio.Event()
@@ -44,6 +49,8 @@ class AuditDelivery:
                 "dropped_bytes",
                 "dropped_closed",
                 "duplicates",
+                "declined",
+                "selection_failed",
             )
         }
 
@@ -111,11 +118,26 @@ class AuditDelivery:
             self._counts["enqueued"] += 1
             return loop
 
+    def _accepts(self, record: AuditRecord) -> bool:
+        if self._select is None:
+            return True
+        try:
+            # The sink sees the caller's record; the queued packet is a separate copy.
+            answer = self._select(context=record.context, kind=record.kind, detail=record.detail)
+        except Exception:
+            answer = None
+        if type(answer) is not bool:
+            self._count("selection_failed")
+            return True
+        if not answer:
+            self._count("declined")
+        return answer
+
     def submit(self, record: AuditRecord) -> bool:
         if self._disabled:
             return False
         packet = self._packet(record)
-        if packet is None:
+        if packet is None or not self._accepts(record):
             return False
         key = (packet.context.actor, packet.context.session_id, packet.context.event_id)
         loop = self._reserve(key)

@@ -142,6 +142,14 @@ release only. A host that requires a durable audit record must check that
 refused are counted in `failed`, and records that never entered the queue in
 `dropped_full` and `dropped_bytes`.
 
+The queue holds `max_pending_events` records (256 by default). If your sink discards
+some records anyway, for example the allowed `read_session` gates of a follower
+that replays history, implement `accepts_audit(*, context, kind, detail) -> bool`
+on it (`SelectiveAuditSink`). Tether asks it before queueing, so a record it
+declines never takes a slot that another record needs; it is counted in `declined`.
+Answer from the arguments only, without blocking. If it raises or answers anything
+but a `bool`, the record is queued and counted in `selection_failed`.
+
 A host owns
 only resources it creates from its selected settings. `ProvidedStorage` and ports
 passed to `ClientHost.from_ports()` are borrowed; close those in their owning

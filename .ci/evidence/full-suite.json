@@ -1,11 +1,11 @@
 {
   "suite": "tether-full",
   "tool_versions": [
-    "uv 0.13.12 (093e301bd 2026-12-01 x86_64-unknown-linux-gnu)",
-    "v26.13.1",
-    "Python 3.14.10"
+    "uv 0.13.16 (Homebrew 2026-12-16 aarch64-apple-darwin)",
+    "v26.15.1",
+    "Python 3.9.6"
   ],
-  "content_hash": "1f0ee7d8bdbdc8a8f17850250b4ae81c09f54480d44a719ebea421d87c2cfffa",
-  "timestamp": "2026-12-13T03:57:47Z",
+  "content_hash": "0d14b4b5b8dc5fc7361b9c00853f8485ae96c0066ed27773bab546f7335d03a9",
+  "timestamp": "2026-12-19T00:38:53Z",
   "command": "uv sync --locked && npm ci --ignore-scripts && make web-check"
 }

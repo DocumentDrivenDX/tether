@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- An audit sink may declare `accepts_audit(*, context, kind, detail) -> bool` (`SelectiveAuditSink`). Tether
+  asks it when it submits a record, before the record takes one of the `max_pending_events` delivery slots;
+  a record it declines is never queued or emitted and counts as `declined` in `audit_stats`, not as lost. A
+  sink that would discard many records (for example, the allowed gates of a follower replaying history)
+  then no longer fills the queue and causes other records to be dropped as `dropped_full`. A sink without
+  the method still receives every record. An answer that raises or is not a `bool` queues the record and
+  counts as `selection_failed`. `DeliveryStats` gains the two counters. No default changes.
+
 ## 0.4.1
 
 See the [release notes](docs/releases/0.4.1.md), which also cover upgrading.
