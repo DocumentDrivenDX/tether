@@ -12,6 +12,13 @@
   in an empty `contextvars` context; a coroutine answer (an `async def` method) is closed unawaited and
   counts as `selection_failed`. `audit_sink_suite` checks a selective sink and reports `selects`, and
   `tether.testing.telemetry.SelectingAuditSink` is its test double.
+- A follower asks `read_session` once for each event of a followed session instead of twice: the feed's
+  check and the session's were the same question. An owner-wide feed still asks both. The web API's event
+  stream no longer takes a session snapshot (two more checks and a read) before every frame; each frame
+  rechecks the caller's identity, and the snapshot runs when the stream opens, after every
+  `event_batch_limit` frames (128 by default) and on each heartbeat. A replayed event of a followed session
+  over the event stream now costs one check instead of four. A policy or audit sink that counted the
+  checks per event sees fewer.
 
 ## 0.4.1
 

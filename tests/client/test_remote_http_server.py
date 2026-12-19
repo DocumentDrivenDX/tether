@@ -537,7 +537,10 @@ async def test_feed_withholds_next_commit_after_constant_identity_loses_snapshot
             await RemoteClient.open(RemoteClientSettings(base_url, MutableToken())) as remote,
         ):
             session = await remote.create(ref="withheld-feed", title="initial")
-            policy.block_snapshot_number = 3
+            # Snapshot 1 opens the stream. A frame no longer takes its own snapshot (the
+            # follow loop asks READ_SESSION for each event), so with event_batch_limit=1 the
+            # batch check after the first frame is snapshot 2.
+            policy.block_snapshot_number = 2
             feed = cast(
                 AsyncGenerator[Change, None],
                 remote.follow(session_id=session.id, since=session.last_seq),

@@ -21,13 +21,6 @@ from ..settings import ApiSettings
 _SENTINEL = object()
 
 
-def _session_id(event: object) -> str | None:
-    if isinstance(event, SessionUpdated):
-        return event.summary.id
-    value = getattr(event, "session_id", None)
-    return value if isinstance(value, str) else None
-
-
 def _durable_sequence(event: object, payload: dict[str, Any]) -> str | None:
     committed = isinstance(event, (SessionUpdated, SessionRemoved, EntriesAppended))
     if committed and getattr(event, "last_in_commit", False):
@@ -70,9 +63,10 @@ async def _reauthorize(
 async def _authorized_frame(
     event: object, auth: AuthContext, request: Request, actor: Actor, settings: ApiSettings
 ) -> bytes | None:
-    session_id = _session_id(event)
-    client = await _reauthorize(auth, request, actor, session_id)
-    if client is None:
+    # The client's follow already asked READ_SESSION for this event's session before
+    # yielding it (CONTRACT-003), so a frame rechecks the caller's identity only. The
+    # session snapshot runs once per batch (`event_batch_limit`) and on each heartbeat.
+    if await _current_client(auth, request, actor) is None:
         return None
     event_name, payload = event_data(event)
     frame = _frame(event_name, dict(payload), _durable_sequence(event, dict(payload)))

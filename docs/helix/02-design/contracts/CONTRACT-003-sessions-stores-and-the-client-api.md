@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-12
+  updated: 2026-12-18
   authoring:
     home: repo
   links:
@@ -635,6 +635,10 @@ queue-full diagnostic `Lagged(missed=0)` means the reader paused without losing 
 actual lost provisional deltas require a positive count. A retained-window gap yields
 `ResyncRequired` and resumes beyond the captured watermark. Every individual delivery is
 reauthorized, including every variant of one commit; closing composition wakes blocked feeds.
+A delivery asks each distinct READ_SESSION question once, before it is yielded: the followed
+resource, then the event's own session unless that is the same question. A followed session's
+event therefore asks once and an owner feed's event twice. No answer is carried to another
+delivery, and a refusal ends the feed before the refused event leaves.
 Live ReplyText/ReplyReset production and contiguous coalescing remain slice 9a qualification.
 
 
