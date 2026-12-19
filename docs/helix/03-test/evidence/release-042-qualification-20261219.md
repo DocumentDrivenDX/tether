@@ -2,8 +2,9 @@
 
 Candidate: `1fee2a987bc4a3e36f3b32752b8cc1187c1117cf`, which is main at `f4e0410` (merge of pull
 request 122) plus the 0.4.2 version bump and release notes. The commits after it change only the
-release notes and this receipt. The release commit is the merge of the release pull request; the
-complete gate must run on it before any tag is created.
+release notes and this receipt. The release commit is
+`d91416014ce83e0997e4a7e4f980c6524ae62f28` (merge of pull request 124); all four 0.4.2 tags point at
+it. Publication: [release-042-publication-20261219.md](release-042-publication-20261219.md).
 
 ## Changes since 0.4.1
 
@@ -16,6 +17,8 @@ pull requests 121, 123 and 122.
 |---|---|---|---|---|---|
 | Linux x86_64, GitHub-hosted `ubuntu-24.04` ([run](https://github.com/DocumentDrivenDX/tether/actions/runs/50537282298)) | `1fee2a9` | 3.11.17 | **pass** (`Release gate`) | 4,057 | 86% |
 | Linux aarch64, GitHub-hosted `ubuntu-24.04-arm` ([run](https://github.com/DocumentDrivenDX/tether/actions/runs/50537282298)) | `1fee2a9` | 3.11.17 | **pass** (`Release gate`) | 4,057 | 86% |
+| Linux x86_64, GitHub-hosted `ubuntu-24.04`, release commit ([run](https://github.com/DocumentDrivenDX/tether/actions/runs/50543133654)) | `d914160` | 3.11.17 | **pass** (`Release gate`) | 4,057 | 86% |
+| Linux aarch64, GitHub-hosted `ubuntu-24.04-arm`, release commit ([run](https://github.com/DocumentDrivenDX/tether/actions/runs/50543133654)) | `d914160` | 3.11.17 | **pass** (`Release gate`) | 4,057 | 86% |
 
 ## Dependency ranges
 
@@ -40,4 +43,4 @@ qualification only; the release build comes from the tag.
   121; no deployment timing was measured.
 - 0.4.1 and 0.4.2 processes sharing one store were judged from the code, not run together.
 - `pydantic-ai-slim` 2.63.0 and later remain excluded, not qualified.
-- Fresh installs from the public index can only run after publication.
+- Fresh installs from the public index are in the publication receipt.
