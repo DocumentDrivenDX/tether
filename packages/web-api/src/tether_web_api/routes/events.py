@@ -60,13 +60,30 @@ async def _reauthorize(
     return client
 
 
+def _session_id(event: object) -> str | None:
+    if isinstance(event, SessionUpdated):
+        return event.summary.id
+    value = getattr(event, "session_id", None)
+    return value if isinstance(value, str) else None
+
+
 async def _authorized_frame(
-    event: object, auth: AuthContext, request: Request, actor: Actor, settings: ApiSettings
+    event: object,
+    auth: AuthContext,
+    request: Request,
+    actor: Actor,
+    settings: ApiSettings,
+    *,
+    fresh: bool,
 ) -> bytes | None:
-    # The client's follow already asked READ_SESSION for this event's session before
-    # yielding it (CONTRACT-003), so a frame rechecks the caller's identity only. The
-    # session snapshot runs once per batch (`event_batch_limit`) and on each heartbeat.
-    if await _current_client(auth, request, actor) is None:
+    # A fresh event was just yielded by the client's follow, which asked READ_SESSION for it
+    # at that moment (CONTRACT-003), and nothing was written since: that check is the
+    # write-time check, so the frame rechecks the caller's identity only. An event that
+    # arrived while a heartbeat was being checked or written is asked about again.
+    if fresh:
+        if await _current_client(auth, request, actor) is None:
+            return None
+    elif await _reauthorize(auth, request, actor, _session_id(event)) is None:
         return None
     event_name, payload = event_data(event)
     frame = _frame(event_name, dict(payload), _durable_sequence(event, dict(payload)))
@@ -75,38 +92,26 @@ async def _authorized_frame(
     return frame
 
 
-async def _produce(stream: AsyncIterator[object], queue: asyncio.Queue[object]) -> None:
-    cancelled = False
-    try:
-        async for event in stream:
-            await queue.put(event)
-    except asyncio.CancelledError:
-        cancelled = True
-        raise
-    except Exception as error:
-        await queue.put(error)
-    finally:
-        if not cancelled:
-            await queue.put(_SENTINEL)
-
-
-async def _receive(queue: asyncio.Queue[object], timeout_seconds: float) -> tuple[bool, object]:
-    try:
-        return True, await asyncio.wait_for(queue.get(), timeout_seconds)
-    except TimeoutError:
-        return False, _SENTINEL
-
-
 async def _authorized(
     auth: AuthContext, request: Request, actor: Actor, session_id: str | None
 ) -> bool:
     return await _reauthorize(auth, request, actor, session_id) is not None
 
 
-async def _close_stream(producer: asyncio.Task[None], stream: AsyncIterator[object]) -> None:
-    producer.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await producer
+async def _next(stream: AsyncIterator[object]) -> object:
+    try:
+        return await anext(stream)
+    except StopAsyncIteration:
+        return _SENTINEL
+
+
+async def _close_stream(
+    pending: asyncio.Task[object] | None, stream: AsyncIterator[object]
+) -> None:
+    if pending is not None:
+        pending.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await pending
     close = getattr(stream, "aclose", None)
     if close is not None:
         await close()
@@ -120,27 +125,38 @@ async def _generate_stream(
     settings: ApiSettings,
     session_id: str | None,
 ) -> AsyncIterator[bytes]:
-    queue: asyncio.Queue[object] = asyncio.Queue(maxsize=settings.event_queue_size)
-    producer = asyncio.create_task(_produce(stream, queue))
+    # No event is read ahead of the writer. The follow's per-event READ_SESSION check runs
+    # when the next frame is wanted, so a reader that stops reading holds no answered events
+    # and a revocation stops the very next frame (CONTRACT-006). Backpressure stays in the
+    # follower's own bounded queue (CONTRACT-003: Lagged, then ResyncRequired).
+    pending: asyncio.Task[object] | None = None
     delivered = 0
     try:
         while not await request.is_disconnected():
-            received, value = await _receive(queue, settings.heartbeat_seconds)
-            if not received:
+            if pending is None:
+                pending = asyncio.ensure_future(_next(stream))
+            done, _ = await asyncio.wait({pending}, timeout=settings.heartbeat_seconds)
+            fresh = bool(done)
+            if not done:
                 if not await _authorized(auth, request, actor, session_id):
                     return
                 yield b": heartbeat\n\n"
-                continue
-            if value is _SENTINEL or isinstance(value, Exception):
-                return
-            frame = await _authorized_frame(value, auth, request, actor, settings)
+                if not pending.done():
+                    continue
+            value, pending = pending.result(), None
+            frame = (
+                None
+                if value is _SENTINEL
+                else await _authorized_frame(value, auth, request, actor, settings, fresh=fresh)
+            )
             if frame is None:
                 return
             yield frame
-            if frame.startswith(b"event: resync_required\n"):
-                return
-            delivered = (delivered + 1) % settings.event_batch_limit
-            if delivered == 0 and not await _authorized(auth, request, actor, session_id):
+            delivered += 1
+            if frame.startswith(b"event: resync_required\n") or (
+                delivered % settings.event_batch_limit == 0
+                and not await _authorized(auth, request, actor, session_id)
+            ):
                 return
     except asyncio.CancelledError:
         raise
@@ -148,7 +164,7 @@ async def _generate_stream(
         # Authority failures terminate delivery without exposing data or error detail.
         return
     finally:
-        await _close_stream(producer, stream)
+        await _close_stream(pending, stream)
 
 
 def build_router(auth: AuthContext, settings: ApiSettings) -> APIRouter:

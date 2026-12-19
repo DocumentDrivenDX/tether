@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import aclosing
 from types import SimpleNamespace
@@ -223,3 +224,80 @@ async def test_sse_stream_still_rechecks_identity_before_each_frame(replay):
             if seen == 6:
                 break
     assert authenticator.calls >= seen
+
+
+async def settle(h) -> None:
+    """Let any task that reads ahead of the writer run until it stops asking."""
+    last = -1
+    while last != h.policy.reads:
+        last = h.policy.reads
+        for _ in range(50):
+            await asyncio.sleep(0)
+
+
+@pytest.mark.parametrize("followed", [True, False], ids=["session", "owner"])
+@pytest.mark.parametrize("batch", [1, 128])
+async def test_a_slow_reader_gets_no_frame_after_revocation(replay, followed, batch):
+    h = replay
+    session_id = h.session.id if followed else None
+    auth = AuthContext(Authenticator(h.actor), h.app.client, timeout_seconds=30)
+    stream = h.app.client(h.actor).follow(session_id=session_id, since=h.start)
+    settings = ApiSettings(event_batch_limit=batch, heartbeat_seconds=30)
+    generator = _generate_stream(cast(Any, Request()), stream, auth, h.actor, settings, session_id)
+    after = 0
+    async with aclosing(cast(AsyncGenerator[bytes, None], generator)) as output:
+        async for frame in output:
+            if h.policy.allowed:
+                await settle(h)  # the reader pauses after its first frame
+                h.policy.allowed = False  # read_session is revoked meanwhile
+            else:
+                after += 1
+            if f"id: {h.last}\n".encode() in frame:
+                break  # the whole replay went out; a stream left open would only idle
+    assert after == 0
+
+
+class Gated:
+    """A follow whose next event arrives only when the test releases it."""
+
+    def __init__(self, events: list[object]) -> None:
+        self.events = events
+        self.release = asyncio.Event()
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        await self.release.wait()
+        self.release.clear()
+        if not self.events:
+            raise StopAsyncIteration
+        return self.events.pop(0)
+
+    async def aclose(self) -> None:
+        pass
+
+
+async def first_event(h) -> Change:
+    stream = h.app.client(h.actor).follow(session_id=h.session.id, since=h.start)
+    async with aclosing(changes(stream)) as values:
+        return await anext(values)
+
+
+async def test_an_event_that_arrives_during_a_heartbeat_is_asked_about_again(replay):
+    h = replay
+    gated = Gated([await first_event(h)])
+    auth = AuthContext(Authenticator(h.actor), h.app.client, timeout_seconds=30)
+    settings = ApiSettings(event_batch_limit=128, heartbeat_seconds=0.01)
+    generator = _generate_stream(cast(Any, Request()), gated, auth, h.actor, settings, h.session.id)
+    frames: list[bytes] = []
+    async with aclosing(cast(AsyncGenerator[bytes, None], generator)) as output:
+        async for frame in output:
+            frames.append(frame)
+            if len(frames) == 1:
+                # While the reader holds the heartbeat, the event arrives (its follow check
+                # already answered) and access is revoked. Its frame must be asked about again.
+                gated.release.set()
+                await settle(h)
+                h.policy.allowed = False
+    assert frames == [b": heartbeat\n\n"]

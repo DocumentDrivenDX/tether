@@ -11,6 +11,7 @@ from tether.client import Payload
 
 class ApiSettings(Payload):
     api_prefix: str = "/api/v1"
+    # Retained for compatibility: the event route reads no events ahead of its writer.
     event_queue_size: int = Field(default=256, gt=0)
     event_batch_limit: int = Field(default=128, gt=0)
     event_max_bytes: int = Field(default=1_048_576, gt=0)
