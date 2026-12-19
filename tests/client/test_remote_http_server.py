@@ -537,7 +537,11 @@ async def test_feed_withholds_next_commit_after_constant_identity_loses_snapshot
             await RemoteClient.open(RemoteClientSettings(base_url, MutableToken())) as remote,
         ):
             session = await remote.create(ref="withheld-feed", title="initial")
-            policy.block_snapshot_number = 3
+            # Snapshot 1 opens the stream. A frame no longer takes its own snapshot: the
+            # follow loop's READ_SESSION check for each event runs when the route is ready to
+            # write it. With event_batch_limit=1 the batch check after the first frame is
+            # snapshot 2.
+            policy.block_snapshot_number = 2
             feed = cast(
                 AsyncGenerator[Change, None],
                 remote.follow(session_id=session.id, since=session.last_seq),
@@ -559,11 +563,11 @@ async def test_feed_withholds_next_commit_after_constant_identity_loses_snapshot
                     app.state.qualification_server_task,
                 )
                 await remote.update(session.id, title=marker)
-                await await_event_or_task(
-                    policy.marker_queued,
-                    next_change,
-                    app.state.qualification_server_task,
-                )
+                # The marker commit is durable, but the route reads no event ahead of its
+                # writer: while the batch check is blocked it has not taken it from follow.
+                for _ in range(50):
+                    await asyncio.sleep(0)
+                assert not policy.marker_queued.is_set()
                 policy.denied = True
                 policy.release_snapshot.set()
                 with pytest.raises(ExecutionDenied) as refused:

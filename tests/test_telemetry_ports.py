@@ -680,6 +680,7 @@ def test_public_audit_sink_suite_checks_a_selective_sink():
         ("text", "audit_selection_bool"),
         ("async", "audit_selection_bool"),
         ("flip", "audit_selection_stable"),
+        ("raise", "audit_selection_answers"),
     ],
 )
 def test_audit_sink_suite_refuses_a_broken_selection(accepts, failure):
@@ -697,6 +698,8 @@ def test_audit_sink_suite_refuses_a_broken_selection(accepts, failure):
                     return "yes"
                 if accepts == "async":
                     return self.later()
+                if accepts == "raise":
+                    raise RuntimeError("fabricated selection failure")
                 return Broken.calls % 2 == 0
 
             async def later(self):
@@ -710,4 +713,19 @@ def test_audit_sink_suite_refuses_a_broken_selection(accepts, failure):
         yield AuditSinkFixture(sink, read, True)
 
     with pytest.raises(ConformanceFailure, match=failure):
+        asyncio.run(audit_sink_suite(factory, timeout_seconds=MAX_FUNCTIONAL_WATCHDOG_MS / 1000.0))
+
+
+def test_audit_sink_suite_refuses_a_noncallable_selection_attribute():
+    @asynccontextmanager
+    async def factory():
+        sink = ListAuditSink(capacity=2)
+        sink.accepts_audit = True  # type: ignore[attr-defined]
+
+        async def read():
+            return sink.records
+
+        yield AuditSinkFixture(sink, read, True)
+
+    with pytest.raises(ConformanceFailure, match="audit_selection_callable"):
         asyncio.run(audit_sink_suite(factory, timeout_seconds=MAX_FUNCTIONAL_WATCHDOG_MS / 1000.0))

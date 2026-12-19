@@ -714,8 +714,8 @@ repeats an earlier record. The method MUST NOT block or await and may run on the
 changes which records a sink is offered, never what a record means: a sink without the method, or
 one that accepts everything, receives exactly the records it received before, and a declined
 record is never reported to another sink or counted as delivered. `audit_sink_suite` reports
-capability `selects` and, for a sink that implements the method, checks that it answers a plain
-`bool`, leaves its arguments unchanged, answers the same arguments the same way, and answers the
+capability `selects` and, for a sink that implements the method, checks that the method is callable,
+that it answers rather than raising, that it answers a plain `bool`, leaves its arguments unchanged, answers the same arguments the same way, and answers the
 same from another thread. `tether.testing.telemetry.SelectingAuditSink` is the bounded double.
 
 

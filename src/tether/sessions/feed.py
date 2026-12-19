@@ -201,21 +201,7 @@ class Followers:
                         raise item
                     values = variants(item) if isinstance(item, PersistedChange) else (item,)
                     for value in values:
-                        self.access.check()
-                        await self.access.authorize(
-                            actor,
-                            resource,
-                            session_id=session_id,
-                        )
-                        if isinstance(item, PersistedChange):
-                            await self.access.authorize(
-                                actor, item.session_id, session_id=item.session_id
-                            )
-                        elif isinstance(value, (ReplyText, ReplyReset)):
-                            await self.access.authorize(
-                                actor, value.session_id, session_id=value.session_id
-                            )
-                        self.access.size(value)
+                        await self._deliverable(actor, resource, session_id, item, value)
                         yield value
         finally:
             self._unsubscribe(actor.id, session_id, live)
@@ -223,6 +209,30 @@ class Followers:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
             self.tasks.discard(task)
+
+    async def _deliverable(
+        self,
+        actor: Actor,
+        resource: str,
+        session_id: str | None,
+        item: object,
+        value: Change,
+    ) -> None:
+        """Ask READ_SESSION again for one delivery, before it is yielded.
+
+        The feed is asked, then the event's own session unless that is the same question,
+        as it is for every event of a followed session. No answer is carried to another
+        delivery, and a refusal raises before the event leaves."""
+        self.access.check()
+        await self.access.authorize(actor, resource, session_id=session_id)
+        target: str | None = None
+        if isinstance(item, PersistedChange):
+            target = item.session_id
+        elif isinstance(value, (ReplyText, ReplyReset)):
+            target = value.session_id
+        if target is not None and (target, target) != (resource, session_id):
+            await self.access.authorize(actor, target, session_id=target)
+        self.access.size(value)
 
     @staticmethod
     async def _next(

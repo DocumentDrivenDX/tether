@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-15
+  updated: 2026-12-19
   authoring:
     home: repo
   links:
@@ -212,7 +212,7 @@ class Authenticator(Protocol):
 
 class ApiSettings(Payload):
     api_prefix: str                  # absolute path, default /api/v1
-    event_queue_size: PositiveInt
+    event_queue_size: PositiveInt    # retained; the event route buffers no events
     event_batch_limit: PositiveInt
     heartbeat_seconds: PositiveSeconds
     request_timeout_seconds: PositiveSeconds
@@ -301,7 +301,7 @@ The event schema is a discriminated union generated or checked alongside OpenAPI
 - `reply_text` carries `turn_id`, `attempt_id`, a Unicode scalar-value `offset`, and text. Offset counts Unicode code points from the start of the attempt; it is neither UTF-8 bytes nor JavaScript UTF-16 code units. The event has no durable sequence and is never included in the resume cursor. `reply_reset` identifies a discarded attempt and reason.
 - `lagged` invalidates provisional text. `resync_required` uses `too_old` or `gap`; the client obtains a fresh atomic snapshot, reads entries through its captured head, then reconnects after its watermark.
 - Streams have finite queue, batch, heartbeat, and byte limits from `ApiSettings`. Slow consumers are disconnected or receive lag/resync; they cannot delay engine commits or other consumers.
-- Authorization is current at each batch. Authentication expiry, policy denial, or owner change closes the stream and requires a new authenticated connection.
+- Authorization is current at each batch. Authentication expiry, policy denial, or owner change closes the stream and requires a new authenticated connection. The route reads no event ahead of its writer: it asks `follow` for the next event only when it is ready to write it, so the READ_SESSION checks `follow` makes for that event (CONTRACT-003) are its write-time checks, and once READ_SESSION is refused no further frame is written, however slowly the reader reads. Before each frame the route also re-resolves the caller and requires the same identity. An event that arrives while a heartbeat is being checked or written is asked about again, with a snapshot of its session, before its frame. The route takes a session snapshot when a session stream opens, after every `event_batch_limit` frames, and on each heartbeat. Backpressure stays in the follower's own bounded queue (`Lagged`, then `ResyncRequired`); `event_queue_size` is kept for compatibility and no longer sizes a buffer of events.
 
 ### 8. Wire types, generation, and compatibility
 
