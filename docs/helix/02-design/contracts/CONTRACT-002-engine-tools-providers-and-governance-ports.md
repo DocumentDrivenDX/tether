@@ -707,10 +707,16 @@ admission, after the bounded packet copy and before a pending slot is reserved. 
 submitted values, never the queued copy. `False` means the sink would discard the record: Tether
 neither queues nor emits it and counts it as `declined`, which is not undelivered. `True` admits it
 as usual. A raise or a non-`bool` answer admits the record (fail open) and counts
-`selection_failed`. The method MUST NOT block or await and may run on the submitting thread. It
+`selection_failed`; a coroutine answer is closed unawaited and counts the same way. Selection
+runs in a fresh empty context-variable context, like emission, and before the closed and
+duplicate checks, so a declined record counts only as `declined`, even after close or when it
+repeats an earlier record. The method MUST NOT block or await and may run on the submitting thread. It
 changes which records a sink is offered, never what a record means: a sink without the method, or
 one that accepts everything, receives exactly the records it received before, and a declined
-record is never reported to another sink or counted as delivered.
+record is never reported to another sink or counted as delivered. `audit_sink_suite` reports
+capability `selects` and, for a sink that implements the method, checks that it answers a plain
+`bool`, leaves its arguments unchanged, answers the same arguments the same way, and answers the
+same from another thread. `tether.testing.telemetry.SelectingAuditSink` is the bounded double.
 
 
 Engine accepts optional audit:AuditSink, tracer:Tracer and telemetry_limits:TelemetryLimits.

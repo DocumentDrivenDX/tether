@@ -35,7 +35,8 @@ if [ "$before" != "$after" ]; then
   exit 1
 fi
 
-tools=$( { uv --version; node --version; python3 --version; } 2>&1 | jq -R . | jq -s . )
+# The suite's interpreter is uv's, not whatever python3 is first on PATH.
+tools=$( { uv --version; node --version; uv run --locked --quiet python --version; } 2>&1 | jq -R . | jq -s . )
 mkdir -p .ci/evidence
 jq -n --arg suite "$SUITE" --arg hash "$after" --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   --arg cmd "$FULL_CMD" --argjson tools "$tools" \

@@ -8,7 +8,10 @@
   sink that would discard many records (for example, the allowed gates of a follower replaying history)
   then no longer fills the queue and causes other records to be dropped as `dropped_full`. A sink without
   the method still receives every record. An answer that raises or is not a `bool` queues the record and
-  counts as `selection_failed`. `DeliveryStats` gains the two counters. No default changes.
+  counts as `selection_failed`. `DeliveryStats` gains the two counters. No default changes. The method runs
+  in an empty `contextvars` context; a coroutine answer (an `async def` method) is closed unawaited and
+  counts as `selection_failed`. `audit_sink_suite` checks a selective sink and reports `selects`, and
+  `tether.testing.telemetry.SelectingAuditSink` is its test double.
 
 ## 0.4.1
 

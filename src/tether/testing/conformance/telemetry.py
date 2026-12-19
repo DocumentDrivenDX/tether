@@ -3,13 +3,21 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 
 from tether.testing.telemetry import TraceObservation
 from tether.types import JsonValue
-from tether.types.telemetry import AuditContext, AuditRecord, AuditSink, TraceIds, Tracer
+from tether.types.telemetry import (
+    AuditContext,
+    AuditRecord,
+    AuditSink,
+    SelectiveAuditSink,
+    TraceIds,
+    Tracer,
+)
 
 from .types import SuiteReport, require
 
@@ -38,6 +46,34 @@ def timeout(value: float) -> float:
     return value
 
 
+SELECTION_CHECKS = (
+    "audit_selection_bool",
+    "audit_selection_arguments_unchanged",
+    "audit_selection_stable",
+    "audit_selection_thread",
+)
+
+
+def _selection_answer(sink: SelectiveAuditSink, record: AuditRecord) -> bool:
+    given = record.model_copy(deep=True)
+    answer: object = sink.accepts_audit(context=given.context, kind=given.kind, detail=given.detail)
+    if inspect.isawaitable(answer):
+        close = getattr(answer, "close", None)
+        if callable(close):
+            close()
+    require(type(answer) is bool, "audit_selection_bool")
+    require(given == record, "audit_selection_arguments_unchanged")
+    return answer is True
+
+
+async def _selection(sink: SelectiveAuditSink, records: tuple[AuditRecord, ...]) -> None:
+    for record in records:
+        first = _selection_answer(sink, record)
+        require(_selection_answer(sink, record) == first, "audit_selection_stable")
+        other = await asyncio.to_thread(_selection_answer, sink, record)
+        require(other == first, "audit_selection_thread")
+
+
 async def audit_sink_suite(
     factory: AuditSinkFactory, *, timeout_seconds: float = 10
 ) -> SuiteReport:
@@ -53,6 +89,15 @@ async def audit_sink_suite(
             update={"event_id": "fixture-2", "trace_id": "1" * 32, "span_id": "2" * 16}
         )
         detail: dict[str, JsonValue] = {"phase": "accepted", "count": 1}
+        selects = isinstance(fixture.sink, SelectiveAuditSink)
+        if isinstance(fixture.sink, SelectiveAuditSink):
+            await _selection(
+                fixture.sink,
+                (
+                    AuditRecord(context=first, kind="authorization", detail=dict(detail)),
+                    AuditRecord(context=traced, kind="model_call", detail={"input_tokens": 0}),
+                ),
+            )
         await fixture.sink.emit(context=first, kind="authorization", detail=detail)
         await fixture.sink.emit(context=traced, kind="model_call", detail={"input_tokens": 0})
         detail["count"] = 999
@@ -77,8 +122,9 @@ async def audit_sink_suite(
             require(not records, "audit_noop_capture")
     return SuiteReport(
         suite="audit_sink",
-        capabilities={"captures": fixture.captures},
+        capabilities={"captures": fixture.captures, "selects": selects},
         checks=("audit_fresh_fixture",)
+        + (SELECTION_CHECKS if selects else ())
         + (
             (
                 "audit_capture_count",

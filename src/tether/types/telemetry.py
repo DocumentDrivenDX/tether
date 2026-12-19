@@ -66,11 +66,14 @@ class SelectiveAuditSink(AuditSink, Protocol):
     """An audit sink that declares, before queueing, which records it would discard.
 
     Optional. Tether calls `accepts_audit` synchronously when it submits a record, before the
-    record takes a pending-delivery slot. `False` skips the record: it is never queued or
-    emitted and counts as `declined`, not as lost. `True` queues it as usual. The method must
-    be fast, must not block or await, may be called from another thread, and must answer from
-    the arguments only. It receives a copy; changing it changes nothing Tether delivers. If it
-    raises or returns anything but a `bool`, the record is queued (fail open) and counted as
+    record takes a pending-delivery slot, in a fresh empty `contextvars` context. `False` skips
+    the record: it is never queued or emitted and counts as `declined`, not as lost, even when
+    the delivery is already closed or the record repeats an earlier one. `True` queues it as
+    usual. The method must be a plain function (not `async def`), fast, nonblocking, safe to
+    call from another thread, and must answer from the arguments only. It receives the
+    submitted record's values, never the queued packet, so changing them changes nothing
+    Tether delivers. If it raises or returns anything but a `bool` (a coroutine included, which
+    Tether closes unawaited), the record is queued (fail open) and counted as
     `selection_failed`. A sink without this method receives every record, as before.
     """
 

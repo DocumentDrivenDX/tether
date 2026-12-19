@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
-from typing import cast
+from contextvars import ContextVar
+from types import CoroutineType
+from typing import Any, cast
 
 import pytest
 
@@ -19,7 +21,7 @@ from tether.models.testing import ScriptedModel
 from tether.ports import SelectiveAuditSink
 from tether.stores.jsonl import JsonlSessionStore
 from tether.stores.memory import MemoryFiles
-from tether.testing.telemetry import ListAuditSink
+from tether.testing.telemetry import ListAuditSink, SelectingAuditSink
 from tether.types import JsonValue
 from tether.types.client import Change, EntriesAppended
 from tether.types.execution import Actor, Decision
@@ -183,6 +185,9 @@ class SlowSelective(Slow):
         return not followed(kind, detail)
 
 
+STARTED = 40
+
+
 async def replay(tmp_path, limits, client_limits, sink: ListAuditSink):
     files = MemoryFiles()
     store, history = await JsonlSessionStore.open(files), await JsonlHistory.open(files)
@@ -217,10 +222,22 @@ async def replay(tmp_path, limits, client_limits, sink: ListAuditSink):
                         return count
             raise AssertionError("follow ended before the last change")
 
-        counts = await asyncio.gather(follow(), follow(), follow())
+        async def create() -> int:
+            # Records the sink keeps, submitted while the followers replay: each new session
+            # is one `session_started` record that must not lose its slot to follower gates.
+            for index in range(STARTED):
+                await client.create(ref=f"fabricated-started-{index}")
+                await asyncio.sleep(0)
+            return STARTED
+
+        *counts, _ = await asyncio.gather(follow(), follow(), follow(), create())
     finally:
         closed = await app.aclose()
     return counts, closed, engine.audit_stats
+
+
+def started(sink: ListAuditSink) -> int:
+    return sum(1 for record in sink.records if record.kind == "session_started")
 
 
 async def test_three_followers_replaying_do_not_fill_the_audit_queue(
@@ -231,6 +248,9 @@ async def test_three_followers_replaying_do_not_fill_the_audit_queue(
     assert all(count >= 400 for count in counts)
     assert stats.dropped_full == 0
     assert stats.declined >= sum(counts)
+    # The queue was in use: every record the sink keeps was queued and delivered.
+    assert stats.enqueued == stats.delivered >= STARTED
+    assert started(sink) == STARTED
     assert stats.undelivered == 0
     assert closed
     assert not any(followed(record.kind, record.detail) for record in sink.records)
@@ -244,3 +264,81 @@ async def test_the_same_replay_fills_the_queue_when_the_sink_cannot_decline(
     assert all(count >= 400 for count in counts)
     assert stats.declined == 0
     assert stats.dropped_full > 0
+
+
+MARKER: ContextVar[str] = ContextVar("fabricated_turn_marker", default="unset")
+
+
+async def test_selection_runs_in_a_clean_context():
+    seen: list[str] = []
+
+    def peek(context, kind, detail):
+        seen.append(MARKER.get())
+        MARKER.set("changed by the sink")
+        return True
+
+    delivery = AuditDelivery(Selective(peek), TelemetryLimits())
+    delivery.bind()
+    token = MARKER.set("turn value")
+    try:
+        assert delivery.submit(packet(0))
+        assert MARKER.get() == "turn value"
+    finally:
+        MARKER.reset(token)
+    assert seen == ["unset"]
+    assert await drain(delivery)
+
+
+async def test_async_selection_is_closed_unawaited_and_fails_open():
+    class Async(ListAuditSink):
+        def __init__(self) -> None:
+            super().__init__(capacity=8)
+            self.made: list[CoroutineType[Any, Any, bool]] = []
+
+        async def answer(self) -> bool:
+            return False
+
+        def accepts_audit(self, *, context, kind, detail):  # as an `async def` would
+            coroutine = self.answer()
+            self.made.append(coroutine)
+            return coroutine
+
+    sink = Async()
+    delivery = AuditDelivery(sink, TelemetryLimits())
+    delivery.bind()
+    assert delivery.submit(packet(0))
+    (coroutine,) = sink.made
+    assert coroutine.cr_frame is None  # closed, so no never-awaited warning
+    assert await drain(delivery)
+    assert (delivery.stats.selection_failed, len(sink.records)) == (1, 1)
+
+
+async def test_a_declined_record_counts_only_as_declined_after_close_or_repeated():
+    sink = Selective(lambda context, kind, detail: not detail["declined"])
+    delivery = AuditDelivery(sink, TelemetryLimits())
+    delivery.bind()
+    assert not delivery.submit(packet(0, declined=True))
+    assert not delivery.submit(packet(0, declined=True))
+    assert await drain(delivery)
+    assert not delivery.submit(packet(1, declined=True))
+    stats = delivery.stats
+    assert (stats.declined, stats.duplicates, stats.dropped_closed) == (3, 0, 0)
+    assert stats.undelivered == 0
+
+
+async def test_selecting_double_declines_and_counts():
+    sink = SelectingAuditSink(
+        capacity=8, accept=lambda context, kind, detail: not detail["declined"]
+    )
+    assert isinstance(sink, SelectiveAuditSink)
+    delivery = AuditDelivery(sink, TelemetryLimits())
+    delivery.bind()
+    assert not delivery.submit(packet(0, declined=True))
+    assert delivery.submit(packet(1))
+    assert await drain(delivery)
+    assert (sink.accepted, sink.declined) == (1, 1)
+    assert [record.context.event_id for record in sink.records] == ["1"]
+    with pytest.raises(TypeError, match="audit_selection_not_bool"):
+        SelectingAuditSink(capacity=1, accept=lambda *_: 1).accepts_audit(  # type: ignore[arg-type,return-value]
+            context=packet(0).context, kind="authorization", detail={}
+        )

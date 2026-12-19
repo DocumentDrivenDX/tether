@@ -21,7 +21,7 @@ from tether.testing.conformance import (
     audit_sink_suite,
     tracer_suite,
 )
-from tether.testing.telemetry import ListAuditSink, RecordingTracer
+from tether.testing.telemetry import ListAuditSink, RecordingTracer, SelectingAuditSink
 from tether.types import JsonValue
 from tether.types.telemetry import AuditContext, AuditRecord, TelemetryLimits, TraceIds
 
@@ -280,7 +280,8 @@ def test_public_audit_sink_suite(captures):
     report = asyncio.run(
         audit_sink_suite(factory, timeout_seconds=MAX_FUNCTIONAL_WATCHDOG_MS / 1000.0)
     )
-    assert report.capabilities == {"captures": captures}
+    assert report.capabilities == {"captures": captures, "selects": False}
+    assert not any(check.startswith("audit_selection") for check in report.checks)
     assert ("audit_snapshot" in report.checks) == captures
     assert ("audit_noop_capture" in report.checks) != captures
     assert "bounded_delivery_failure_shutdown" in report.required_external
@@ -646,3 +647,67 @@ def test_invalid_span_names_and_reason_types_use_static_errors():
             with pytest.raises(ValueError, match="trace_reason_invalid"):
                 span.error(cast(str, reason))
     assert tracer.records[0].error_reason is None
+
+
+def test_public_audit_sink_suite_checks_a_selective_sink():
+    @asynccontextmanager
+    async def factory():
+        sink = SelectingAuditSink(
+            capacity=2, accept=lambda context, kind, detail: kind != "model_call"
+        )
+
+        async def read():
+            return sink.records
+
+        yield AuditSinkFixture(sink, read, True)
+
+    report = asyncio.run(
+        audit_sink_suite(factory, timeout_seconds=MAX_FUNCTIONAL_WATCHDOG_MS / 1000.0)
+    )
+    assert report.capabilities == {"captures": True, "selects": True}
+    assert {
+        "audit_selection_bool",
+        "audit_selection_arguments_unchanged",
+        "audit_selection_stable",
+        "audit_selection_thread",
+    } <= set(report.checks)
+
+
+@pytest.mark.parametrize(
+    ("accepts", "failure"),
+    [
+        ("mutate", "audit_selection_arguments_unchanged"),
+        ("text", "audit_selection_bool"),
+        ("async", "audit_selection_bool"),
+        ("flip", "audit_selection_stable"),
+    ],
+)
+def test_audit_sink_suite_refuses_a_broken_selection(accepts, failure):
+    @asynccontextmanager
+    async def factory():
+        class Broken(ListAuditSink):
+            calls = 0
+
+            def accepts_audit(self, *, context, kind, detail):
+                Broken.calls += 1
+                if accepts == "mutate":
+                    detail["injected"] = True
+                    return True
+                if accepts == "text":
+                    return "yes"
+                if accepts == "async":
+                    return self.later()
+                return Broken.calls % 2 == 0
+
+            async def later(self):
+                return True
+
+        sink = Broken(capacity=2)
+
+        async def read():
+            return sink.records
+
+        yield AuditSinkFixture(sink, read, True)
+
+    with pytest.raises(ConformanceFailure, match=failure):
+        asyncio.run(audit_sink_suite(factory, timeout_seconds=MAX_FUNCTIONAL_WATCHDOG_MS / 1000.0))
