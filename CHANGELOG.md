@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.2
+
+See the [release notes](docs/releases/0.4.2.md), which also cover upgrading.
 
 - An audit sink may declare `accepts_audit(*, context, kind, detail) -> bool` (`SelectiveAuditSink`). Tether
   asks it when it submits a record, before the record takes one of the `max_pending_events` delivery slots;

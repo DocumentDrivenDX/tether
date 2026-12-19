@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tether-local-otel-embed-example"
-version = "0.4.1"
+version = "0.4.2"
 description = "Checkout-only embedder for the loopback OpenTelemetry extra until a core release includes the adapter"
 readme = "README.md"
 license = "Apache-2.0 OR MIT"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 requires-python = ">=3.11"
 dependencies = [
-  "novirhiza-tether[otel]==0.4.1",
+  "novirhiza-tether[otel]==0.4.2",
 ]
 
 [tool.uv.sources]

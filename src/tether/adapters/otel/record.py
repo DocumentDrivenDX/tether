@@ -129,7 +129,7 @@ _INT_FIELDS = frozenset(
 )
 _BOOL_FIELDS = frozenset({"tether.usage_complete", "tether.allowed"})
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-_SCOPE = InstrumentationScope("tether", "0.4.1")
+_SCOPE = InstrumentationScope("tether", "0.4.2")
 _SERVICE = "tether"
 _FALLBACK_NAME = "tether.operation"
 _FALLBACK_STATUS = "failed"
@@ -280,7 +280,7 @@ def _scope_rejected(scope: InstrumentationScope | None) -> int:
     if scope is None:
         return 1
     rejected = 0
-    if scope.name != "tether" or scope.version != "0.4.1" or scope.schema_url:
+    if scope.name != "tether" or scope.version != "0.4.2" or scope.schema_url:
         rejected += 1
     values = scope.attributes
     if values is not None:
