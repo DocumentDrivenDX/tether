@@ -147,8 +147,11 @@ some records anyway, for example the allowed `read_session` gates of a follower
 that replays history, implement `accepts_audit(*, context, kind, detail) -> bool`
 on it (`SelectiveAuditSink`). Tether asks it before queueing, so a record it
 declines never takes a slot that another record needs; it is counted in `declined`.
-Answer from the arguments only, without blocking. If it raises or answers anything
-but a `bool`, the record is queued and counted in `selection_failed`.
+Make it a plain method, not `async def`, and answer from the arguments only, without
+blocking; it runs in an empty context, so context variables of the turn are not visible
+to it. If it raises or answers anything but a `bool`, the record is queued and counted
+in `selection_failed`. `audit_sink_suite` checks a sink that has the method, and
+`SelectingAuditSink` in `tether.testing.telemetry` is a test double.
 
 A host owns
 only resources it creates from its selected settings. `ProvidedStorage` and ports

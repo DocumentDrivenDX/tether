@@ -3,9 +3,9 @@
   "tool_versions": [
     "uv 0.13.16 (Homebrew 2026-12-16 aarch64-apple-darwin)",
     "v26.15.1",
-    "Python 3.9.6"
+    "Python 3.11.17"
   ],
-  "content_hash": "0d14b4b5b8dc5fc7361b9c00853f8485ae96c0066ed27773bab546f7335d03a9",
-  "timestamp": "2026-12-19T00:38:53Z",
+  "content_hash": "c08cb0e6025be9eb0106e029038cdab5079a99050312805bfa2cab554f804501",
+  "timestamp": "2026-12-19T01:14:30Z",
   "command": "uv sync --locked && npm ci --ignore-scripts && make web-check"
 }

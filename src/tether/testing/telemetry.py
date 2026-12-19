@@ -80,6 +80,37 @@ class ListAuditSink:
             self._records.append(record.model_copy(deep=True))
 
 
+class SelectingAuditSink(ListAuditSink):
+    """Bounded capture that declines, before queueing, what `accept` refuses.
+
+    A `SelectiveAuditSink` double. `accept` answers from the record's values only; the sink
+    counts its answers in `accepted` and `declined`."""
+
+    def __init__(
+        self,
+        *,
+        capacity: int,
+        accept: Callable[[AuditContext, str, Mapping[str, JsonValue]], bool],
+        max_record_bytes: int = 16384,
+    ) -> None:
+        super().__init__(capacity=capacity, max_record_bytes=max_record_bytes)
+        self._accept = accept
+        self.accepted = self.declined = 0
+
+    def accepts_audit(
+        self, *, context: AuditContext, kind: str, detail: Mapping[str, JsonValue]
+    ) -> bool:
+        answer = self._accept(context, kind, detail)
+        if type(answer) is not bool:
+            raise TypeError("audit_selection_not_bool")
+        with self._lock:
+            if answer:
+                self.accepted += 1
+            else:
+                self.declined += 1
+        return answer
+
+
 class TraceObservation(Payload):
     name: str
     ids: TraceIds

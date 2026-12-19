@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 from collections import OrderedDict, deque
 from collections.abc import Callable
@@ -122,10 +123,15 @@ class AuditDelivery:
         if self._select is None:
             return True
         try:
-            # The sink sees the caller's record; the queued packet is a separate copy.
-            answer = self._select(context=record.context, kind=record.kind, detail=record.detail)
+            # The sink sees the submitted record's values, never the queued packet, and runs in
+            # a clean context: it cannot read or set the submitting turn's context variables.
+            answer = Context().run(
+                self._select, context=record.context, kind=record.kind, detail=record.detail
+            )
         except Exception:
             answer = None
+        if inspect.iscoroutine(answer):
+            answer.close()  # an `async def accepts_audit` answers nothing; never awaited
         if type(answer) is not bool:
             self._count("selection_failed")
             return True
