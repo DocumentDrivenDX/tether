@@ -14,15 +14,15 @@ Tether's policy, validation, approval and commit gates. Model doubles and shared
 available. Local JSONL journal/history and pending-approval restart reconstruction are implemented;
 Owner-bound Client metadata, history, call-detail and verified pending reads are available through an async `Tether` context with explicit `ClientLimits`. Bounded persisted follow/replay is also available. Task-owned `send`, shielded result handles, canonical request retries, current-source result reads, lease heartbeats and explicit cancellation are implemented. Explicit durable resume is implemented for the qualified local profile, with [opt-in automatic resume](docs/embedding.md#automatic-resume). Optional PostgreSQL18 session storage and independent content history are implemented for the qualified database profile. See the [build plan](docs/helix/02-design/solution-designs/SD-001-tether-library-design-and-build-plan.md).
 
-For 0.4.1 the complete release gate (`make check`) passed on Linux x86_64 and Linux aarch64,
+For 0.4.2 the complete release gate (`make check`) passed on Linux x86_64 and Linux aarch64,
 each with Python 3.11.17, the locked dependency versions, local POSIX JSONL storage and
 PostgreSQL 18, including the optional embedded helper
-([qualification](docs/helix/03-test/evidence/release-041-qualification-20261217.md)). Linux
+([qualification](docs/helix/03-test/evidence/release-042-qualification-20261219.md)). Linux
 runs as a non-root user under a reaping init process, as on GitHub-hosted runners. On macOS
 arm64 the complete suite passed at the lowest and highest dependency versions of the 0.4.0
 candidate; one test of a qualification script fails there occasionally, as that candidate's
-qualification records. Installs of published 0.4.1 from PyPI pass for the profiles in the
-[receipt](docs/helix/03-test/evidence/release-041-publication-20261217.md) on Linux
+qualification records. Installs of published 0.4.2 from PyPI pass for the profiles in the
+[receipt](docs/helix/03-test/evidence/release-042-publication-20261219.md) on Linux
 x86_64 and aarch64, and all four packages install together from PyPI on macOS arm64. Published
 base dependency ranges and the versions that passed at each end are in the
 [qualification](docs/helix/03-test/evidence/release-040-qualification-20261215.md#dependency-ranges). Live
@@ -51,9 +51,9 @@ Optional components are separate artifacts in this repository:
 | Framework-free browser transport | `@tether/client` |
 | Injected React hooks and replaceable components | `@tether/react`, `@tether/ui` |
 
-The three optional Python distributions are published on PyPI at 0.4.1. The
+The three optional Python distributions are published on PyPI at 0.4.2. The
 browser packages in this checkout use the `0.2.0-dev.0` development version.
-See the [0.4.1 publication receipt](docs/helix/03-test/evidence/release-041-publication-20261217.md).
+See the [0.4.2 publication receipt](docs/helix/03-test/evidence/release-042-publication-20261219.md).
 
 The implementation plan tracks source, installed consumer, browser and live
 platform evidence for the current candidate. The platform-neutral browser
