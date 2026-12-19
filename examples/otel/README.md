@@ -10,7 +10,7 @@ leave. The example is separate from the core, API, Databricks carrier, and
 React packages.
 
 The `otel` extra first shipped in 0.4.0; 0.3.2 and earlier do not contain it. This
-example pins 0.4.1, so run it from this checkout until 0.4.1 is published.
+example pins 0.4.2, so run it from this checkout until 0.4.2 is published.
 
 `LocalOtlpProfile(..., exporter=...)` replaces the loopback client. The
 endpoint check does not cover that object. The caller owns its transport, the

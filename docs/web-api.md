@@ -20,13 +20,13 @@ does not create a host, choose a database, or decide how a user authenticates.
 
 ## Install
 
-This guide targets the `0.4.1` API adapter and core ([release notes](releases/0.4.1.md)).
+This guide targets the `0.4.2` API adapter and core ([release notes](releases/0.4.2.md)).
 Install them together: the adapter pins the exact core version. Core `0.2.0` exposes
 an earlier client facade. In this checkout, `uv sync --frozen` uses the local
-packages. The registry install below applies once 0.4.1 is published.
+packages. The registry install below applies once 0.4.2 is published.
 
 ```sh
-uv add 'novirhiza-tether==0.4.1' 'novirhiza-tether-web-api==0.4.1'
+uv add 'novirhiza-tether==0.4.2' 'novirhiza-tether-web-api==0.4.2'
 ```
 
 The API package currently pins FastAPI 0.162.0 and requires Python 3.11 or later.

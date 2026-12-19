@@ -473,7 +473,7 @@ tests/packaging/test_version_compatibility.py::test_internal_candidate_dependenc
 tests/packaging/test_version_compatibility.py::test_internal_candidate_dependencies_require_the_exact_tested_cohort[pyproject.toml]
 tests/packaging/test_version_compatibility.py::test_only_expected_old_core_constraint_refusal_is_evidence[0--False]
 tests/packaging/test_version_compatibility.py::test_only_expected_old_core_constraint_refusal_is_evidence[1-DNS network unavailable-False]
-tests/packaging/test_version_compatibility.py::test_only_expected_old_core_constraint_refusal_is_evidence[1-No solution found novirhiza-tether==0.4.1 requirements are unsatisfiable-True]
+tests/packaging/test_version_compatibility.py::test_only_expected_old_core_constraint_refusal_is_evidence[1-No solution found novirhiza-tether==0.4.2 requirements are unsatisfiable-True]
 tests/packaging/test_version_compatibility.py::test_only_expected_old_core_constraint_refusal_is_evidence[1-No solution found: fastapi missing-False]
 tests/packaging/test_version_compatibility.py::test_published_stable_core_failure_cannot_inherit_the_older_core_pass
 tests/packaging/test_version_compatibility.py::test_telemetry_scope_names_the_released_version
