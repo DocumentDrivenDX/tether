@@ -75,6 +75,13 @@ class OpenAIAdapter:
             or parsed.fragment
         ):
             raise ValueError("invalid_base_url")
+        self._cleartext_remote = parsed.scheme == "http" and parsed.hostname not in {
+            "localhost",
+            "127.0.0.1",
+            "::1",
+        }
+        if self._cleartext_remote and application_credential is not None:
+            raise ValueError("insecure_base_url")
         if output_limit_field not in {"max_tokens", "max_completion_tokens"}:
             raise ValueError("unsupported_output_limit")
         if not tiers or any(not k or not v for k, v in tiers.items()):
@@ -115,6 +122,8 @@ class OpenAIAdapter:
             raise ModelUnavailable("identity_mode_conflict")
         if request.identity_mode == "application" and self._application_credential is None:
             raise ModelUnavailable("missing_application_credential")
+        if self._cleartext_remote and request.identity_mode != "anonymous":
+            raise ModelUnavailable("insecure_base_url")
 
     def estimator(self, *, profile: TokenizerProfile, vocabulary: bytes) -> OpenAIWireEstimator:
         return OpenAIWireEstimator(
