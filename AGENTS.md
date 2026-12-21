@@ -27,6 +27,13 @@ This repository is built to be public. Hard floors:
 - **Clean history.** This repository's history starts here. Do not import history, files, or
   documents by copy from another repository without reading and scrubbing them first.
 
+## Comment and suppression contract
+
+- Comments only for URL-backed external quirks, Rust `// SAFETY:` invariants, non-obvious
+  `@covers`/`ADR`/`CONTRACT`/`TD` references, public API docs for externally consumed libraries,
+  license headers, and build directives; every suppression carries a reason.
+- No history, bead IDs, review findings, dividers, commented-out code, or unlinked TODOs.
+
 ## Working in this repository
 
 - Follow the HELIX activation discipline: read `.helix.yml` and bind the catalog before any
