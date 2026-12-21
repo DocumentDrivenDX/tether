@@ -343,7 +343,7 @@ class StreamingWireValidator:
         if self.response_id is None or self.finish_reason is None:
             raise ModelUnavailable("invalid_response")
         tool_calls: list[dict[str, JsonValue]] = []
-        for call in self.calls.values():
+        for _, call in sorted(self.calls.items()):
             if any(not isinstance(call[key], str) for key in ("id", "name", "arguments")):
                 raise ModelUnavailable("invalid_response")
             call_id, name, arguments = str(call["id"]), str(call["name"]), str(call["arguments"])

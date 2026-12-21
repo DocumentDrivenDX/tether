@@ -246,8 +246,12 @@ class OpenAIAdapter:
         normalized = from_sdk_response(sdk_response, response.usage)
         if (
             normalized.content,
-            normalized.tool_calls,
+            sorted(normalized.tool_calls, key=lambda call: call.id),
             normalized.finish_reason,
-        ) != (response.content, response.tool_calls, response.finish_reason):
+        ) != (
+            response.content,
+            sorted(response.tool_calls, key=lambda call: call.id),
+            response.finish_reason,
+        ):
             raise ModelUnavailable("sdk_projection_changed")
         yield response

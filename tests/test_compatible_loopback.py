@@ -248,6 +248,56 @@ class FragmentedToolPeer:
             await writer.wait_closed()
 
 
+class OutOfOrderToolPeer:
+    def __init__(self) -> None:
+        self.request: tuple[str, dict[str, str], dict] | None = None
+
+    async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        try:
+            self.request = await read_request(reader)
+            frames = [
+                stream_event(
+                    {
+                        "role": "assistant",
+                        "tool_calls": [
+                            {
+                                "index": 1,
+                                "id": "fabricated-call-b",
+                                "type": "function",
+                                "function": {"name": "lookup", "arguments": '{"count":2}'},
+                            }
+                        ],
+                    }
+                ),
+                stream_event(
+                    {
+                        "tool_calls": [
+                            {
+                                "index": 0,
+                                "id": "fabricated-call-a",
+                                "type": "function",
+                                "function": {"name": "lookup", "arguments": '{"count":1}'},
+                            }
+                        ]
+                    },
+                    "tool_calls",
+                    created=2,
+                ),
+                b"data: [DONE]\n\n",
+            ]
+            payload = b"".join(frames)
+            writer.write(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: "
+                + str(len(payload)).encode()
+                + b"\r\nConnection: close\r\n\r\n"
+                + payload
+            )
+            await writer.drain()
+        finally:
+            writer.close()
+            await writer.wait_closed()
+
+
 class CancelledStreamPeer:
     def __init__(self) -> None:
         self.closed = asyncio.Event()
@@ -580,6 +630,39 @@ def test_real_loopback_fragmented_tool_arguments_finish_once(
             recorder = model_request.attempts
             assert isinstance(recorder, ListAttemptRecorder)
             assert len(recorder.started) == 1
+
+    asyncio.run(scenario())
+
+
+def test_real_loopback_stream_orders_tool_calls_by_provider_index(
+    model_request: ModelRequest, limits: ModelExecutionLimits, tool_spec: ToolSpec
+) -> None:
+    async def scenario() -> None:
+        peer = OutOfOrderToolPeer()
+        async with OwnedLoopback(peer.handle) as owned:
+            model = OpenAICompatModel(
+                base_url=f"http://127.0.0.1:{owned.port}/v1",
+                tiers={"demo": "fabricated-wire-model"},
+                limits=limits,
+                output_limit_field="max_tokens",
+            )
+            owned.model = model
+            request = model_request.model_copy(update={"tools": (tool_spec,)})
+
+            async def collect():
+                return [item async for item in model.stream(request)]
+
+            items = await owned.wait(collect())
+            assert len(items) == 1
+            response = items[0]
+            assert isinstance(response, ModelResponse)
+            assert response.finish_reason == "tool_calls"
+            assert [(call.id, call.name, call.arguments) for call in response.tool_calls] == [
+                ("fabricated-call-a", "lookup", {"count": 1}),
+                ("fabricated-call-b", "lookup", {"count": 2}),
+            ]
+            assert peer.request is not None
+            assert peer.request[2]["stream"] is True
 
     asyncio.run(scenario())
 
