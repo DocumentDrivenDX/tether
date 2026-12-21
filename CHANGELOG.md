@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `SqliteStore` creates its database and missing parent directories private to the owner, whatever the
+  umask. Opening an existing database removes group and other access from it and its `-wal`, `-shm` and
+  `-journal` files when this user owns them and they are not symlinks. This also applies to a database you
+  had deliberately shared with a group. Existing directories are not changed.
+
 ## 0.4.2
 
 See the [release notes](docs/releases/0.4.2.md), which also cover upgrading.
