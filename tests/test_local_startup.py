@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 
+import httpx2 as httpx
 import pytest
 from test_compatible_loopback import wire_response
 from textual.widgets import Input
@@ -14,10 +15,14 @@ from tui_event_waits import (
     wait_for_state_or_operation,
 )
 
+from tether.adapters.openai_compat import OpenAICompatModel
 from tether.cli import local
 from tether.cli.command import parser
 from tether.cli.local import LocalModelOptions, ServedModel, local_profile, options
+from tether.cli.profile import ReferenceModelProfile
+from tether.models import complete
 from tether.tui import DemoApp
+from tether.types import ModelUnavailable
 
 pytestmark = pytest.mark.anyio
 
@@ -64,6 +69,84 @@ def test_options_enable_current_workspace_and_validate_combinations(tmp_path, mo
 def test_anonymous_shortcut_requires_explicit_loopback_url(url, tmp_path):
     with pytest.raises(ValueError, match=r"HTTP|loopback"):
         LocalModelOptions(base_url=url, workspace=tmp_path)
+
+
+async def test_authenticated_cleartext_http_requires_loopback(
+    tmp_path, model_request, limits, monkeypatch
+):
+    token = tmp_path / "authorization.txt"
+    token.write_text(" ".join(("Bearer", "fabricated-token")), encoding="utf-8")
+    with pytest.raises(ValueError, match=r"loopback|HTTPS"):
+        LocalModelOptions(
+            base_url="http://192.168.1.10:8000/v1",
+            workspace=tmp_path,
+            authorization_file=token,
+        )
+    LocalModelOptions(
+        base_url="http://127.0.0.1:8000/v1", workspace=tmp_path, authorization_file=token
+    )
+    LocalModelOptions(
+        base_url="https://192.168.1.10:8000/v1", workspace=tmp_path, authorization_file=token
+    )
+    with pytest.raises(ValueError, match=r"loopback|HTTPS"):
+        ReferenceModelProfile(
+            id="fabricated",
+            base_url="http://192.168.1.10:8000/v1",
+            model_name="fabricated-wire-model",
+            authorization_file=token,
+            output_limit_field="max_tokens",
+            context_window_tokens=4096,
+            output_tokens=1024,
+            safety_margin_tokens=128,
+        )
+
+    def no_open(*_args, **_kwargs):
+        raise AssertionError("model discovery attempted cleartext egress")
+
+    monkeypatch.setattr(local, "build_opener", no_open)
+    with pytest.raises(ValueError, match=r"loopback|HTTPS"):
+        local.model_metadata("http://192.168.1.10:8000/v1", "Bearer fabricated-token")
+
+    class Credential:
+        async def authorization(self) -> str:
+            return " ".join(("Bearer", "fabricated-token"))
+
+    with pytest.raises(ValueError, match="insecure_base_url"):
+        OpenAICompatModel(
+            base_url="http://192.168.1.10:8000/v1",
+            tiers={"demo": "fabricated-wire-model"},
+            limits=limits,
+            output_limit_field="max_tokens",
+            application_credential=Credential(),
+        )
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(
+            200,
+            headers={"content-type": "application/json"},
+            content=wire_response(),
+        )
+
+    model = OpenAICompatModel(
+        base_url="http://192.168.1.10:8000/v1",
+        tiers={"demo": "fabricated-wire-model"},
+        limits=limits,
+        output_limit_field="max_tokens",
+        transport=httpx.MockTransport(handler),
+    )
+    try:
+        with pytest.raises(ModelUnavailable, match="insecure_base_url"):
+            await complete(
+                model,
+                model_request.model_copy(
+                    update={"identity_mode": "caller", "credential": Credential()}
+                ),
+            )
+    finally:
+        await model.aclose()
+    assert not seen
 
 
 async def test_discovery_profiles_and_explicit_overrides(tmp_path, monkeypatch):
