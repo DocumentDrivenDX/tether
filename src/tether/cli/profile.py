@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import ConfigDict, Field, JsonValue, model_validator
 
@@ -43,6 +44,14 @@ class ReferenceModelProfile(Payload):
             and self.databricks_profile is None
         ):
             raise ValueError("Caller mode requires an authorization file or Databricks profile")
+        if self.identity_mode == "caller":
+            parsed = urlsplit(self.base_url)
+            if parsed.scheme == "http" and parsed.hostname not in {
+                "localhost",
+                "127.0.0.1",
+                "::1",
+            }:
+                raise ValueError("Authenticated model profiles require HTTPS or a loopback URL")
         if (self.tokenizer_profile is None) != (self.vocabulary_path is None):
             raise ValueError("Supply both tokenizer_profile and vocabulary_path")
         return self

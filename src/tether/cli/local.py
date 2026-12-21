@@ -44,14 +44,13 @@ class LocalModelOptions(Payload):
             or parsed.fragment
         ):
             raise ValueError("Use an HTTP(S) API base URL without credentials, query or fragment")
-        if self.authorization_file is None and parsed.hostname not in {
-            "localhost",
-            "127.0.0.1",
-            "::1",
-        }:
+        loopback = parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        if self.authorization_file is None and not loopback:
             raise ValueError(
                 "Anonymous local mode requires a loopback URL; use --authorization-file"
             )
+        if parsed.scheme == "http" and not loopback:
+            raise ValueError("Authenticated cleartext HTTP requires a loopback URL; use HTTPS")
         return self
 
 
@@ -109,6 +108,13 @@ class NoRedirects(HTTPRedirectHandler):
 
 
 def model_metadata(base_url: str, authorization: str | None) -> list[ServedModel]:
+    parsed = urlsplit(base_url)
+    if (
+        authorization is not None
+        and parsed.scheme == "http"
+        and parsed.hostname not in {"localhost", "127.0.0.1", "::1"}
+    ):
+        raise ValueError("Authenticated model discovery requires HTTPS or a loopback URL")
     request = Request(base_url.rstrip("/") + "/models")  # noqa: S310 — options validate HTTP(S)
     if authorization is not None:
         request.add_header("Authorization", authorization)
