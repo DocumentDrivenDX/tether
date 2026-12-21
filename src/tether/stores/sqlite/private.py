@@ -2,6 +2,11 @@
 
 SQLite gives its -wal, -shm and -journal files the mode of the database, so the database
 must be private before the first connection.
+
+Only a newly created database is changed through a descriptor. The others are checked and then
+changed by path, without following a symlink. Someone who can write to the directory can swap
+in another file between the two steps. No descriptor is opened on an existing file, because
+closing it would drop this process's POSIX locks on that file.
 """
 
 from __future__ import annotations
@@ -14,10 +19,10 @@ from contextlib import contextmanager, suppress
 from pathlib import Path
 
 _SUFFIXES = ("", "-wal", "-shm", "-journal")
-# Held until the connection is configured, for two reasons. Closing any descriptor on a file
-# drops this process's POSIX locks on it, so the creating one must close before anyone here
-# connects. And SQLite creates -wal and -shm under the umask before fixing their mode, so a
-# second opener must not look at them in between.
+# Held until the connection has read the database, for two reasons. The creating descriptor
+# must close before anyone here connects, or closing it drops their locks. And SQLite creates
+# -wal and -shm under the umask before fixing their mode, so a second opener must not look at
+# them in between.
 _LOCK = threading.Lock()
 
 
@@ -45,7 +50,7 @@ def _make_parents(directory: Path) -> None:
             if not child.is_dir():
                 raise
         else:
-            child.chmod(0o700)  # the umask may have removed owner bits
+            child.chmod(0o700, follow_symlinks=False)  # the umask may have removed owner bits
 
 
 def _create(path: Path) -> None:
@@ -62,12 +67,13 @@ def _create(path: Path) -> None:
 
 
 def _tighten(path: Path) -> None:
-    """Remove access beyond owner read and write, by path: no descriptor is opened."""
-    with suppress(FileNotFoundError):  # another process may remove -wal and -shm
+    """Remove access beyond owner read and write."""
+    # Another process may remove -wal and -shm, or a symlink may have replaced the file.
+    with suppress(FileNotFoundError, NotImplementedError):
         found = path.lstat()
         # Only the owner can chmod; a file another user shares with this one stays as is.
         if not stat.S_ISREG(found.st_mode) or found.st_uid != os.geteuid():
             return
         mode = stat.S_IMODE(found.st_mode)
         if mode & 0o600 != mode:
-            path.chmod(mode & 0o600)
+            path.chmod(mode & 0o600, follow_symlinks=False)

@@ -2,10 +2,13 @@
 
 ## Unreleased
 
-- `SqliteStore` creates its database and missing parent directories private to the owner, whatever the
-  umask. Opening an existing database removes group and other access from it and its `-wal`, `-shm` and
+- `SqliteStore` creates its database and missing parent directories private to the owner. Opening an existing database removes group and other access from it and its `-wal`, `-shm` and
   `-journal` files when this user owns them and they are not symlinks. This also applies to a database you
-  had deliberately shared with a group. Existing directories are not changed.
+  had deliberately shared with a group. Existing directories are not changed. These changes assume that
+  nobody else can write to the directory: most are made by path, so a file swapped in during the open can
+  be changed instead. Concurrent first opens can still raise `RootBusy`, as before; retry the open. Under a
+  umask that removes owner read or write, concurrent opens from several processes can also fail with a
+  read-only or unavailable error.
 
 ## 0.4.2
 

@@ -86,6 +86,8 @@ def connect(
         connection = sqlite3.connect(path, timeout=busy_seconds, isolation_level=None)
         try:
             _configure(connection, write=write, synchronous=synchronous, max_pages=max_pages)
+            # A read makes SQLite create -wal and -shm now, while other openers are held.
+            connection.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
         except BaseException:
             connection.close()
             raise
