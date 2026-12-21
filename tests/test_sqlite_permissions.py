@@ -3,13 +3,14 @@
 import asyncio
 import os
 import stat
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 
 from tether.stores.sqlite import SqliteStore
-from tether.types.storage import SessionInit, StoreError
+from tether.types.storage import RootBusy, SessionInit, StoreError
 
 pytestmark = pytest.mark.anyio
 OWNER = "fabricated-owner"
@@ -116,12 +117,86 @@ async def test_a_symlinked_wal_target_is_not_chmodded(tmp_path):
     assert mode(target) == 0o644
 
 
-async def test_concurrent_first_opens_share_one_private_database(tmp_path):
-    path = tmp_path / "one" / "sessions.sqlite"
-    with umask(0o022):
+@pytest.mark.parametrize("value", [0o022, 0o277])
+@pytest.mark.parametrize("parent", [".", "one"])
+async def test_concurrent_first_opens_share_one_private_database(tmp_path, value, parent):
+    path = tmp_path / parent / "sessions.sqlite"
+    with umask(value):
         await asyncio.gather(*(use(path) for _ in range(4)))
     assert mode(path) == 0o600
+
+
+# Each child waits for a line so that both open together. RootBusy is retryable.
+_CHILD = """
+import asyncio, os, sys
+from pathlib import Path
+from test_sqlite_permissions import use_when_free
+os.umask(0o077)
+print("ready", flush=True)
+sys.stdin.readline()
+asyncio.run(use_when_free(Path(sys.argv[1])))
+"""
+
+
+async def use_when_free(path: Path) -> None:
+    async with asyncio.timeout(30):
+        while True:
+            try:
+                return await use(path)
+            except RootBusy:
+                await asyncio.sleep(0.01)
+
+
+async def test_two_processes_first_open_under_a_restrictive_umask(tmp_path):
+    path = tmp_path / "one" / "sessions.sqlite"
+    environment = {"PYTHONPATH": os.pathsep.join(sys.path)}
+    pipe = asyncio.subprocess.PIPE
+    children = [
+        await asyncio.create_subprocess_exec(
+            sys.executable, "-c", _CHILD, str(path), env=environment, stdin=pipe, stdout=pipe
+        )
+        for _ in range(2)
+    ]
+    try:
+        async with asyncio.timeout(60):
+            for child in children:
+                assert child.stdout is not None
+                assert await child.stdout.readline() == b"ready\n"
+            for child in children:
+                assert child.stdin is not None
+                child.stdin.write(b"go\n")
+            assert [await child.wait() for child in children] == [0, 0]
+    finally:
+        for child in children:
+            if child.returncode is None:
+                child.kill()
+                await child.wait()
+    assert mode(path) == 0o600
     assert mode(path.parent) == 0o700
+
+
+async def test_a_symlink_that_replaces_a_file_during_the_change_is_not_followed(
+    tmp_path, monkeypatch
+):
+    path = tmp_path / "sessions.sqlite"
+    await use(path)
+    path.chmod(0o644)
+    target = tmp_path / "unrelated"
+    target.touch()
+    target.chmod(0o644)
+    change = Path.chmod
+
+    def swap_then_change(self, *args, **kwargs):
+        if self == path:
+            self.unlink()
+            self.symlink_to(target)
+        change(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "chmod", swap_then_change)
+    store = await SqliteStore.open(path)
+    assert await store.aclose()
+    assert path.is_symlink()
+    assert mode(target) == 0o644
 
 
 async def test_a_directory_made_by_someone_else_meanwhile_is_left_alone(tmp_path, monkeypatch):
