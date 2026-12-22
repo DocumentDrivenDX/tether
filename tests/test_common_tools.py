@@ -722,3 +722,61 @@ async def test_workspace_selection_changes_identity_and_refuses_missing_director
     with pytest.raises(ValueError, match="workspace_directory_required"):
         async with open_demo(tmp_path / "journal", profile=profile):
             pytest.fail("Missing workspace must refuse before model setup")
+
+
+def _snippet_cell(text: str) -> str:
+    return f'<td class="result-snippet">{text}</td>'
+
+
+def test_search_snippet_of_skipped_result_is_not_attached(monkeypatch):
+    from tether.cli import web_tools
+
+    monkeypatch.setattr(socket, "getaddrinfo", _dns_rejecting_no_such_host)
+    html = (
+        '<a class="result__a" href="https://one.example/">One</a>'
+        + _snippet_cell("goodsnip")
+        + '<a class="result__a" href="https://no-such-host.invalid/">Dead</a>'
+        + _snippet_cell("badsnip")
+        + '<a class="result__a" href="https://two.example/">Two</a>'
+        + _snippet_cell("twosnip")
+    )
+    parser = web_tools.SearchResults()
+    parser.feed(html)
+    assert [(r["title"], r["snippet"]) for r in parser.results] == [
+        ("One", "goodsnip"),
+        ("Two", "twosnip"),
+    ]
+
+
+def test_search_snippet_of_skipped_first_result_is_dropped(monkeypatch):
+    from tether.cli import web_tools
+
+    monkeypatch.setattr(socket, "getaddrinfo", _dns_rejecting_no_such_host)
+    html = (
+        '<a class="result__a" href="https://no-such-host.invalid/">Dead</a>'
+        + _snippet_cell("badsnip")
+        + '<a class="result__a" href="https://one.example/">One</a>'
+        + _snippet_cell("goodsnip")
+    )
+    parser = web_tools.SearchResults()
+    parser.feed(html)
+    assert [(r["title"], r["snippet"]) for r in parser.results] == [("One", "goodsnip")]
+    only_dead = web_tools.SearchResults()
+    only_dead.feed(html[: html.index(_snippet_cell("badsnip")) + len(_snippet_cell("badsnip"))])
+    assert only_dead.results == []
+
+
+@pytest.mark.parametrize(
+    "address",
+    ["::ffff:10.0.0.1", "::ffff:127.0.0.1", "100.64.0.1", "224.0.0.1", "ff02::1", "0.0.0.0"],  # noqa: S104
+)
+def test_non_global_addresses_are_blocked(monkeypatch, address):
+    from tether.cli import web_tools
+
+    def resolve(host: str, port: int, *args: object, **kwargs: object) -> list[Any]:
+        del host, args, kwargs
+        return [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", (address, port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    with pytest.raises(ValueError, match="blocked_address"):
+        web_tools.validate_url("http://example.org/")

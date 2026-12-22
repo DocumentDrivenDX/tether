@@ -26,12 +26,9 @@ def validate_url(url: str) -> str:
         raise ValueError("unresolvable_host") from exc
     for info in infos:
         address = ipaddress.ip_address(str(info[4][0]).split("%", 1)[0])
-        if (
-            address.is_private
-            or address.is_loopback
-            or address.is_link_local
-            or address.is_reserved
-        ):
+        if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+            address = address.ipv4_mapped
+        if not address.is_global or address.is_multicast:
             raise ValueError("blocked_address")
     return url
 
@@ -109,6 +106,7 @@ class SearchResults(HTMLParser):
         self.results: list[dict[str, str]] = []
         self.field: str | None = None
         self.end_tag: str | None = None
+        self.skipping = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
@@ -121,10 +119,17 @@ class SearchResults(HTMLParser):
             except ValueError as exc:
                 if exc.args != ("unresolvable_host",):
                     raise
+                self.skipping = True
+                self.field = self.end_tag = None
                 return
+            self.skipping = False
             self.results.append({"title": "", "url": target, "snippet": ""})
             self.field, self.end_tag = "title", tag
-        elif {"result__snippet", "result-snippet"} & set(classes) and self.results:
+        elif (
+            {"result__snippet", "result-snippet"} & set(classes)
+            and self.results
+            and not self.skipping
+        ):
             self.field, self.end_tag = "snippet", tag
 
     def handle_endtag(self, tag: str) -> None:
