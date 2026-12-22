@@ -7,10 +7,13 @@ import json
 import os
 import shlex
 import signal
+import socket
 import sys
 from contextlib import suppress
 from http.client import HTTPMessage
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
+from threading import Thread
 from typing import Any
 from urllib.request import Request
 
@@ -384,9 +387,15 @@ async def test_bash_cleanup_kills_owned_group_before_waiting_for_owner_terminal(
             await _cleanup_bash_process(asyncio.create_task(asyncio.Event().wait()), launched)
 
 
+def _public_dns(host: str, port: int, *args: object, **kwargs: object) -> list[Any]:
+    del host, args, kwargs
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))]
+
+
 def test_page_and_search_extractors(monkeypatch, tmp_path, ctx):
     from tether.cli import web_tools
 
+    monkeypatch.setattr(socket, "getaddrinfo", _public_dns)
     html = (
         "<html><style>hidden</style><h1>Seedling</h1><script>hidden</script><p>Text &amp; more</p>"
     )
@@ -439,6 +448,8 @@ def test_fetch_bounds_and_media_refusal(monkeypatch):
 
     from tether.cli import web_tools
 
+    monkeypatch.setattr(socket, "getaddrinfo", _public_dns)
+
     class Response:
         headers = Message()
 
@@ -470,6 +481,121 @@ def test_fetch_bounds_and_media_refusal(monkeypatch):
     response.headers.replace_header("Content-Type", "application/octet-stream")
     with pytest.raises(ValueError, match="unsupported_page_content_type"):
         web_tools.fetch_text("https://example.org")
+
+
+class _RedirectServer(ThreadingHTTPServer):
+    def __init__(self, location: str) -> None:
+        self.location = location
+        self.paths: list[str] = []
+        super().__init__(("127.0.0.1", 0), _RedirectHandler)
+
+
+class _RedirectHandler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        server = self.server
+        if not isinstance(server, _RedirectServer):
+            return
+        server.paths.append(self.path)
+        if self.path == "/landing":
+            body = b"landed"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        self.send_response(302)
+        self.send_header("Location", server.location.format(port=server.server_port))
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def log_message(self, format: str, *args: object) -> None:
+        del format, args
+
+
+def _route_hosts(monkeypatch: pytest.MonkeyPatch, hosts: set[str]) -> None:
+    real_getaddrinfo = socket.getaddrinfo
+    real_create_connection = socket.create_connection
+
+    def getaddrinfo(host: str, port: int, *args: Any, **kwargs: Any) -> list[Any]:
+        if host in hosts:
+            return _public_dns(host, port)
+        return real_getaddrinfo(host, port, *args, **kwargs)
+
+    def create_connection(address: tuple[str, int], *args: Any, **kwargs: Any) -> Any:
+        host, port = address
+        if host in hosts:
+            address = ("127.0.0.1", port)
+        return real_create_connection(address, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    monkeypatch.setattr(socket, "create_connection", create_connection)
+
+
+def test_redirect_to_loopback_is_blocked(monkeypatch):
+    from tether.cli import web_tools
+
+    server = _RedirectServer("http://127.0.0.1:{port}/")
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        _route_hosts(monkeypatch, {"outer.example"})
+        with pytest.raises(ValueError, match="blocked_address"):
+            web_tools.fetch_text(f"http://outer.example:{server.server_port}/")
+        assert server.paths == ["/"]
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def test_redirect_to_public_host_follows(monkeypatch):
+    from tether.cli import web_tools
+
+    server = _RedirectServer("http://public.example:{port}/landing")
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        _route_hosts(monkeypatch, {"outer.example", "public.example"})
+        url, kind, text, truncated = web_tools.fetch_text(
+            f"http://outer.example:{server.server_port}/"
+        )
+        assert url == f"http://public.example:{server.server_port}/landing"
+        assert kind == "text/plain"
+        assert text == "landed"
+        assert not truncated
+        assert server.paths == ["/", "/landing"]
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def test_initial_url_loopback_is_blocked(monkeypatch):
+    from tether.cli import web_tools
+
+    def loopback(host: str, port: int, *args: object, **kwargs: object) -> list[Any]:
+        del host, args, kwargs
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", loopback)
+    with pytest.raises(ValueError, match="blocked_address"):
+        web_tools.fetch_text("http://example.org/")
+
+
+@pytest.mark.parametrize(
+    "address",
+    ["10.0.0.1", "127.0.0.1", "169.254.1.1", "240.0.0.1", "::1", "fe80::1"],
+    ids=["private", "loopback", "link-local", "reserved", "ipv6-loopback", "ipv6-link-local"],
+)
+def test_blocked_address_categories(monkeypatch, address):
+    def resolve(host: str, port: int, *args: object, **kwargs: object) -> list[Any]:
+        del host, args, kwargs
+        return [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", (address, port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    with pytest.raises(ValueError, match="blocked_address"):
+        validate_url("https://example.org/")
 
 
 @pytest.fixture
