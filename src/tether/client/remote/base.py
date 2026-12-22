@@ -70,6 +70,7 @@ class RemoteOperations:
         owns_http = http_client is None
         http = http_client or httpx.AsyncClient(
             base_url=settings.base_url.rstrip("/"),
+            trust_env=False,
             timeout=httpx.Timeout(
                 connect=settings.request_timeout_seconds,
                 read=settings.request_timeout_seconds,
@@ -131,17 +132,7 @@ class RemoteOperations:
         params: Any = None,
         json_body: Any = None,
     ) -> Any:
-        try:
-            response = await self._http.request(
-                method,
-                self._path(suffix),
-                params=params,
-                json=json_body,
-                headers=await self._headers(),
-                timeout=self._settings.request_timeout_seconds,
-            )
-        except httpx.TransportError:
-            raise RemoteTransportError("remote_transport_unavailable") from None
+        response = await self._send_response(method, suffix, params=params, json_body=json_body)
         if response.is_error:
             raise problem(response)
         if response.status_code == 204 or not response.content:
@@ -158,15 +149,36 @@ class RemoteOperations:
         return decode(model, value)
 
     async def _send_response(
-        self, method: str, suffix: str, *, json_body: Any = None
+        self, method: str, suffix: str, *, params: Any = None, json_body: Any = None
     ) -> httpx.Response:
+        limit = self._settings.max_response_bytes
         try:
-            return await self._http.request(
+            async with self._http.stream(
                 method,
                 self._path(suffix),
+                params=params,
                 json=json_body,
                 headers=await self._headers(),
                 timeout=self._settings.request_timeout_seconds,
-            )
+            ) as response:
+                declared = response.headers.get("content-length")
+                if declared is not None and declared.isdigit() and int(declared) > limit:
+                    raise RemoteTransportError("remote_response_too_large")
+                body = bytearray()
+                async for chunk in response.aiter_bytes():
+                    body += chunk
+                    if len(body) > limit:
+                        raise RemoteTransportError("remote_response_too_large")
+                headers = [
+                    (name, value)
+                    for name, value in response.headers.multi_items()
+                    if name.lower() not in {"content-encoding", "content-length"}
+                ]
+                return httpx.Response(
+                    response.status_code,
+                    headers=headers,
+                    content=bytes(body),
+                    request=response.request,
+                )
         except httpx.TransportError:
             raise RemoteTransportError("remote_transport_unavailable") from None

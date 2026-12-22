@@ -20,6 +20,7 @@ class RemoteClientSettings:
     max_sse_line_bytes: int = 1_048_576
     max_sse_event_bytes: int = 1_048_576
     event_idle_timeout_seconds: float = 45.0
+    max_response_bytes: int = 4_194_304
 
     def __post_init__(self) -> None:
         parsed = urlsplit(self.base_url)
@@ -60,3 +61,5 @@ class RemoteClientSettings:
             or self.event_idle_timeout_seconds <= 0
         ):
             raise ValueError("remote_event_idle_timeout_must_be_positive")
+        if type(self.max_response_bytes) is not int or self.max_response_bytes <= 0:
+            raise ValueError("remote_response_limit_must_be_positive")
