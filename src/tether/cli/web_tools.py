@@ -20,7 +20,11 @@ def validate_url(url: str) -> str:
     if parts.scheme not in {"http", "https"} or not parts.hostname or parts.username is not None:
         raise ValueError("http_url_required")
     port = parts.port or (443 if parts.scheme == "https" else 80)
-    for info in socket.getaddrinfo(parts.hostname, port):
+    try:
+        infos = socket.getaddrinfo(parts.hostname, port)
+    except OSError as exc:
+        raise ValueError("unresolvable_host") from exc
+    for info in infos:
         address = ipaddress.ip_address(str(info[4][0]).split("%", 1)[0])
         if (
             address.is_private
@@ -112,7 +116,12 @@ class SearchResults(HTMLParser):
         if tag == "a" and ({"result__a", "result-link"} & set(classes)):
             href = urljoin("https://duckduckgo.com", values.get("href") or "")
             target = parse_qs(urlsplit(href).query).get("uddg", [href])[0]
-            validate_url(target)
+            try:
+                validate_url(target)
+            except ValueError as exc:
+                if exc.args != ("unresolvable_host",):
+                    raise
+                return
             self.results.append({"title": "", "url": target, "snippet": ""})
             self.field, self.end_tag = "title", tag
         elif {"result__snippet", "result-snippet"} & set(classes) and self.results:

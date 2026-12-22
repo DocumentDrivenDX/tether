@@ -583,6 +583,43 @@ def test_initial_url_loopback_is_blocked(monkeypatch):
         web_tools.fetch_text("http://example.org/")
 
 
+def _dns_rejecting_no_such_host(host: str, port: int, *args: object, **kwargs: object) -> list[Any]:
+    if host == "no-such-host.invalid":
+        raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+    return _public_dns(host, port, *args, **kwargs)
+
+
+def test_search_skips_unresolvable_result(monkeypatch):
+    from tether.cli import web_tools
+
+    monkeypatch.setattr(socket, "getaddrinfo", _dns_rejecting_no_such_host)
+    html = (
+        '<a class="result__a" href="https://no-such-host.invalid/">Unresolvable</a>'
+        '<a class="result__a" href="https://example.org/">Good</a>'
+    )
+    monkeypatch.setattr(web_tools, "fetch_text", lambda url: (url, "text/html", html, False))
+    assert json.loads(search_web("seedling"))["results"] == [
+        {"title": "Good", "url": "https://example.org/", "snippet": ""}
+    ]
+
+
+def test_unresolvable_url_raises_value_error(monkeypatch):
+    from tether.cli import web_tools
+
+    monkeypatch.setattr(socket, "getaddrinfo", _dns_rejecting_no_such_host)
+    with pytest.raises(ValueError, match="unresolvable_host"):
+        web_tools.fetch_text("https://no-such-host.invalid/")
+    with pytest.raises(ValueError, match="unresolvable_host"):
+        Redirects().redirect_request(
+            Request("https://example.org"),
+            BytesIO(),
+            302,
+            "",
+            HTTPMessage(),
+            "https://no-such-host.invalid/",
+        )
+
+
 @pytest.mark.parametrize(
     "address",
     ["10.0.0.1", "127.0.0.1", "169.254.1.1", "240.0.0.1", "::1", "fe80::1"],
