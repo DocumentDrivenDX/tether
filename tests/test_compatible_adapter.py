@@ -352,8 +352,11 @@ def test_deadline_and_cancellation_stop_underlying_request(
     async def scenario() -> None:
         entered = asyncio.Event()
         closed = asyncio.Event()
+        blocking = False
 
         async def handler(_: httpx.Request) -> httpx.Response:
+            if not blocking:
+                return httpx.Response(200, json=wire_response())
             entered.set()
             try:
                 await asyncio.Event().wait()
@@ -363,16 +366,21 @@ def test_deadline_and_cancellation_stop_underlying_request(
 
         model = adapter(limits, handler)
         try:
+            await complete(model, model_request)
+            blocking = True
             with pytest.raises(ModelUnavailable, match="timeout"):
                 await complete(model, model_request.model_copy(update={"timeout_seconds": 0.01}))
+            await asyncio.wait_for(closed.wait(), timeout=5)
+            assert entered.is_set()
             assert closed.is_set()
             entered.clear()
             closed.clear()
             task = asyncio.create_task(complete(model, model_request))
-            await entered.wait()
+            await asyncio.wait_for(entered.wait(), timeout=5)
             task.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await task
+            await asyncio.wait_for(closed.wait(), timeout=5)
             assert closed.is_set()
         finally:
             await model.aclose()
