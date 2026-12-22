@@ -539,7 +539,7 @@ def test_live_worker_after_join_is_not_drained() -> None:
             with profile.tracer.start_as_current_span("tether.model_call"):
                 pass
             assert exporter.entered.wait(2)
-            report = await profile.aclose()
+            report = await _shutdown(profile)
             assert profile._done.is_set()
             assert not profile._export_thread.is_alive()
             assert report.outstanding
