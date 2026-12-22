@@ -34,6 +34,10 @@ check lint:
 test-inventory:
 	uv run --locked python scripts/collect_tests.py --update
 
+.PHONY: check-comments
+check-comments:
+	uv run --locked python skills/helix/scripts/check-comments.py --base "$(CHECK_BASE)"
+
 pr-check:
 	uv run --locked python scripts/quality.py --pr "$(CHECK_BASE)"
 

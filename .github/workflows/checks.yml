@@ -52,6 +52,10 @@ jobs:
             BASE_SHA=HEAD
           fi
           make pr-check CHECK_BASE="$BASE_SHA"
+      - name: Comment and suppression contract
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || format('origin/{0}', github.event.repository.default_branch) }}
+        run: make check-comments CHECK_BASE="$BASE_SHA"
 
   web:
     # web-check runs quality.check (including the entire Python suite) before browser and package checks.
