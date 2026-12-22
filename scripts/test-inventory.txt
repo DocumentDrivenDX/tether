@@ -1263,6 +1263,12 @@ tests/test_common_tools.py::test_invalid_urls_and_redirects_refuse[file-scheme]
 tests/test_common_tools.py::test_invalid_urls_and_redirects_refuse[ftp-scheme]
 tests/test_common_tools.py::test_invalid_urls_and_redirects_refuse[missing-host]
 tests/test_common_tools.py::test_invalid_urls_and_redirects_refuse[userinfo]
+tests/test_common_tools.py::test_non_global_addresses_are_blocked[0.0.0.0]
+tests/test_common_tools.py::test_non_global_addresses_are_blocked[100.64.0.1]
+tests/test_common_tools.py::test_non_global_addresses_are_blocked[224.0.0.1]
+tests/test_common_tools.py::test_non_global_addresses_are_blocked[::ffff:10.0.0.1]
+tests/test_common_tools.py::test_non_global_addresses_are_blocked[::ffff:127.0.0.1]
+tests/test_common_tools.py::test_non_global_addresses_are_blocked[ff02::1]
 tests/test_common_tools.py::test_owned_group_signal_does_not_require_a_permission_probe
 tests/test_common_tools.py::test_owned_group_signal_permission_failure_is_not_absence
 tests/test_common_tools.py::test_page_and_search_extractors
@@ -1271,6 +1277,8 @@ tests/test_common_tools.py::test_real_client_gates_common_write_with_scripted_mo
 tests/test_common_tools.py::test_redirect_to_loopback_is_blocked
 tests/test_common_tools.py::test_redirect_to_public_host_follows
 tests/test_common_tools.py::test_search_skips_unresolvable_result
+tests/test_common_tools.py::test_search_snippet_of_skipped_first_result_is_dropped
+tests/test_common_tools.py::test_search_snippet_of_skipped_result_is_not_attached
 tests/test_common_tools.py::test_tools_are_pinned_and_always_require_approval
 tests/test_common_tools.py::test_unresolvable_url_raises_value_error
 tests/test_common_tools.py::test_workspace_selection_changes_identity_and_refuses_missing_directory
