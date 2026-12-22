@@ -415,6 +415,58 @@ def test_page_and_search_extractors(monkeypatch, tmp_path, ctx):
     assert json.loads(load_page("https://example.org"))["truncated"]
 
 
+def test_search_results_skip_invalid_anchor(monkeypatch):
+    from tether.cli import web_tools
+
+    html = (
+        '<a class="result__a" href="javascript:alert(1)">Bad</a>'
+        '<a class="result__a" href="https://example.org/kept">Kept</a>'
+        '<a class="result__snippet">Fabricated snippet</a>'
+    )
+    monkeypatch.setattr(web_tools, "fetch_text", lambda url: (url, "text/html", html, False))
+    result = json.loads(search_web("seedling"))
+    assert result["results"] == [
+        {"title": "Kept", "url": "https://example.org/kept", "snippet": "Fabricated snippet"}
+    ]
+    assert result["notice"] is None
+
+
+def test_fetch_text_unknown_charset_falls_back_to_utf8():
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Thread
+
+    from tether.cli import web_tools
+
+    body = "Fabricated seedling café".encode()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=not-a-real-charset")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            del format, args
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        url, kind, text, truncated = web_tools.fetch_text(
+            f"http://127.0.0.1:{server.server_port}/page"
+        )
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+    assert url.endswith("/page")
+    assert kind == "text/plain"
+    assert text == "Fabricated seedling café"
+    assert not truncated
+
+
 @pytest.mark.parametrize(
     "url",
     [
