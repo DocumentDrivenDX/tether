@@ -768,7 +768,7 @@ def test_search_snippet_of_skipped_first_result_is_dropped(monkeypatch):
 
 @pytest.mark.parametrize(
     "address",
-    ["::ffff:10.0.0.1", "::ffff:127.0.0.1", "100.64.0.1", "224.0.0.1", "ff02::1", "0.0.0.0"],  # noqa: S104
+    ["::ffff:10.0.0.1", "::ffff:127.0.0.1", "100.64.0.1", "224.0.0.1", "ff02::1", "0.0.0.0"],  # noqa: S104 -- literal blocked-address cases
 )
 def test_non_global_addresses_are_blocked(monkeypatch, address):
     from tether.cli import web_tools
