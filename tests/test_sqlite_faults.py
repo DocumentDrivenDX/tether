@@ -202,6 +202,38 @@ async def test_sqlite_recover_clamps_future_clock_and_refuses_busy_worker(tmp_pa
         assert await store.aclose()
 
 
+async def test_sqlite_recover_skips_busy_session_and_recovers_others(tmp_path: Path):
+    path = tmp_path / "sessions.sqlite"
+    now = [datetime(2026, 1, 1, tzinfo=UTC)]
+    store = await SqliteStore.open(path, limits=_limits(lease_seconds=5.0), clock=lambda: now[0])
+    try:
+        busy_session = await store.create(OWNER, SessionInit(title="busy"))
+        free_session = await store.create(OWNER, SessionInit(title="free"))
+        async with (
+            store.turn(busy_session.id, OWNER, turn_id="busy-turn") as busy,
+            store.turn(free_session.id, OWNER, turn_id="free-turn") as free,
+        ):
+            await busy.append([NewEntry(kind="turn_started", turn_id="busy-turn")])
+            await free.append([NewEntry(kind="turn_started", turn_id="free-turn")])
+            now[0] = now[0] + timedelta(seconds=10)
+            worker = asyncio.get_running_loop().create_future()
+            store.workers.retain(busy_session.id, worker)
+            try:
+                recovered = await store.recover(now=now[0])
+            finally:
+                worker.set_result(None)
+                await asyncio.sleep(0)
+            assert [(turn.session_id, turn.turn_id) for turn in recovered] == [
+                (free_session.id, "free-turn")
+            ]
+            later = await store.recover(now=now[0])
+            assert [(turn.session_id, turn.turn_id) for turn in later] == [
+                (busy_session.id, "busy-turn")
+            ]
+    finally:
+        assert await store.aclose()
+
+
 async def test_queued_sqlite_write_does_not_execute_after_commit_unknown(tmp_path: Path):
     mapped = sqlite_errors.map_error(
         sqlite3.OperationalError("database is locked"), write=True, rolled_back=False
