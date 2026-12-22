@@ -41,12 +41,16 @@ def anyio_backend():
     return "asyncio"
 
 
+def _later() -> datetime:
+    return datetime.now(UTC) + timedelta(minutes=1)
+
+
 @asynccontextmanager
-async def reopen_harness(root_path: Path):
+async def reopen_harness(root_path: Path, *, clock=None):
     async with RetainedCleanup() as cleanup:
         root = await JsonlRoot.open(root_path)
         cleanup.add(root.aclose, root.wait_closed)
-        store = await JsonlSessionStore.open(root)
+        store = await JsonlSessionStore.open(root, **({} if clock is None else {"clock": clock}))
         cleanup.add(store.aclose, root.wait_closed)
         provider = await JsonlHistory.open(root)
         actor = Actor(id="fabricated-owner")
@@ -104,7 +108,7 @@ async def test_real_process_effect_is_not_replayed_after_jsonl_reopen(tmp_path):
         assert child.returncode is not None
         assert child.returncode < 0
 
-    async with reopen_harness(root_path) as (_root, h, cleanup):
+    async with reopen_harness(root_path, clock=_later) as (_root, h, cleanup):
         store, actor = h.store, h.actor
         spy = DemoTool()
         run = build(h, tool=spy, model=ScriptedModel([proposal(call_id="new"), final()]))
@@ -114,7 +118,7 @@ async def test_real_process_effect_is_not_replayed_after_jsonl_reopen(tmp_path):
             run.engine.wait_observers_closed,
         )
         with model_execution_timeouts() as timeout_values:
-            recovered = await store.recover(now=datetime.now(UTC) + timedelta(minutes=1))
+            recovered = await store.recover(now=_later())
             assert [(item.session_id, item.turn_id) for item in recovered] == [
                 (created["session_id"], "killed-turn")
             ]
@@ -159,7 +163,7 @@ async def test_real_process_safe_effect_reuses_invocation_after_jsonl_reopen(tmp
         assert child.returncode is not None
         assert child.returncode < 0
 
-    async with reopen_harness(root_path) as (_root, h, cleanup):
+    async with reopen_harness(root_path, clock=_later) as (_root, h, cleanup):
         store, actor = h.store, h.actor
         with model_execution_timeouts() as timeout_values:
             replay_tool = EffectTool(
@@ -176,7 +180,7 @@ async def test_real_process_safe_effect_reuses_invocation_after_jsonl_reopen(tmp
                 run.engine.wait_closed,
                 run.engine.wait_observers_closed,
             )
-            recovered = await store.recover(now=datetime.now(UTC) + timedelta(minutes=1))
+            recovered = await store.recover(now=_later())
             assert [(item.session_id, item.turn_id) for item in recovered] == [
                 (created["session_id"], "killed-turn")
             ]
