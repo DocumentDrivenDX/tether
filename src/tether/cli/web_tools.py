@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
+import socket
 from html.parser import HTMLParser
 from http.client import HTTPMessage
 from typing import IO
@@ -17,6 +19,17 @@ def validate_url(url: str) -> str:
     parts = urlsplit(url)
     if parts.scheme not in {"http", "https"} or not parts.hostname or parts.username is not None:
         raise ValueError("http_url_required")
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(parts.hostname, port)
+    except OSError as exc:
+        raise ValueError("unresolvable_host") from exc
+    for info in infos:
+        address = ipaddress.ip_address(str(info[4][0]).split("%", 1)[0])
+        if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+            address = address.ipv4_mapped
+        if not address.is_global or address.is_multicast:
+            raise ValueError("blocked_address")
     return url
 
 
@@ -93,6 +106,7 @@ class SearchResults(HTMLParser):
         self.results: list[dict[str, str]] = []
         self.field: str | None = None
         self.end_tag: str | None = None
+        self.skipping = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
@@ -100,10 +114,22 @@ class SearchResults(HTMLParser):
         if tag == "a" and ({"result__a", "result-link"} & set(classes)):
             href = urljoin("https://duckduckgo.com", values.get("href") or "")
             target = parse_qs(urlsplit(href).query).get("uddg", [href])[0]
-            validate_url(target)
+            try:
+                validate_url(target)
+            except ValueError as exc:
+                if exc.args != ("unresolvable_host",):
+                    raise
+                self.skipping = True
+                self.field = self.end_tag = None
+                return
+            self.skipping = False
             self.results.append({"title": "", "url": target, "snippet": ""})
             self.field, self.end_tag = "title", tag
-        elif {"result__snippet", "result-snippet"} & set(classes) and self.results:
+        elif (
+            {"result__snippet", "result-snippet"} & set(classes)
+            and self.results
+            and not self.skipping
+        ):
             self.field, self.end_tag = "snippet", tag
 
     def handle_endtag(self, tag: str) -> None:
