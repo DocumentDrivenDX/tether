@@ -1,5 +1,3 @@
-"""Composition of session collection, read, and metadata routes."""
-
 from fastapi import APIRouter
 
 from ..auth import AuthContext

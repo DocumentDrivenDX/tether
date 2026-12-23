@@ -1,5 +1,3 @@
-"""Deterministic JSON Schema registry for the public HTTP v1 wire contract."""
-
 from __future__ import annotations
 
 import json
@@ -122,7 +120,6 @@ def _collect(adapter: TypeAdapter[Any]) -> tuple[dict[str, Any], dict[str, Any]]
 
 
 def schema_registry() -> dict[str, Any]:
-    """Return named request, response, value, and event schemas."""
     schemas: dict[str, Any] = {
         "AcceptedTurn": TypeAdapter(AcceptedTurn),
         "AttachmentRef": TypeAdapter(AttachmentRef),
@@ -188,7 +185,6 @@ def assert_schema_matches(path: Path) -> None:
 
 
 def main() -> int:
-    """Regenerate or check the checked-in schema without network access."""
     import argparse
 
     parser = argparse.ArgumentParser(description="Generate or check Tether HTTP v1 schemas")

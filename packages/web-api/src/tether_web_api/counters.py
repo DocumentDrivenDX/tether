@@ -1,5 +1,3 @@
-"""Field-directed decimal-string conversion for v1 counters."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -17,7 +15,6 @@ def _resolve(schema: Mapping[str, Any], definitions: Mapping[str, Any]) -> Mappi
     return schema
 
 
-# This ordered matcher handles nullable, discriminated, and generic unions in JSON Schema.
 def _choice(schema: Mapping[str, Any], value: Any) -> Mapping[str, Any]:
     raw_variants = schema.get("oneOf", schema.get("anyOf"))
     if not isinstance(raw_variants, list):
@@ -75,7 +72,6 @@ def _matching_variant(variants: list[Mapping[str, Any]], value: Any) -> Mapping[
 def convert_counters(
     value: Any, schema_name: str, registry: Mapping[str, Any], *, to_wire: bool
 ) -> Any:
-    """Convert only schema-marked counter leaves, preserving application JSON values."""
     definitions = cast(Mapping[str, Any], registry.get("$defs", {}))
     return _convert(value, {"$ref": f"#/$defs/{schema_name}"}, definitions, to_wire)
 

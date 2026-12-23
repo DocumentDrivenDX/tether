@@ -1,5 +1,3 @@
-"""Bounded, reauthorized SSE delivery for ClientProtocol changes."""
-
 from __future__ import annotations
 
 import asyncio
@@ -76,10 +74,7 @@ async def _authorized_frame(
     *,
     fresh: bool,
 ) -> bytes | None:
-    # A fresh event was just yielded by the client's follow, which asked READ_SESSION for it
-    # at that moment (CONTRACT-003), and nothing was written since: that check is the
-    # write-time check, so the frame rechecks the caller's identity only. An event that
-    # arrived while a heartbeat was being checked or written is asked about again.
+    # CONTRACT-003
     if fresh:
         if await _current_client(auth, request, actor) is None:
             return None
@@ -125,10 +120,7 @@ async def _generate_stream(
     settings: ApiSettings,
     session_id: str | None,
 ) -> AsyncIterator[bytes]:
-    # No event is read ahead of the writer. The follow's per-event READ_SESSION check runs
-    # when the next frame is wanted, so a reader that stops reading holds no answered events
-    # and a revocation stops the very next frame (CONTRACT-006). Backpressure stays in the
-    # follower's own bounded queue (CONTRACT-003: Lagged, then ResyncRequired).
+    # CONTRACT-006
     pending: asyncio.Task[object] | None = None
     delivered = 0
     try:
@@ -161,7 +153,6 @@ async def _generate_stream(
     except asyncio.CancelledError:
         raise
     except Exception:
-        # Authority failures terminate delivery without exposing data or error detail.
         return
     finally:
         await _close_stream(pending, stream)

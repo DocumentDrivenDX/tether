@@ -1,5 +1,3 @@
-"""HTTP v1 request and response payloads. Core values stay transport neutral."""
-
 from __future__ import annotations
 
 from typing import Annotated, Literal, TypeAlias
@@ -144,7 +142,6 @@ class ProblemDetails(WireModel):
     locator: dict[str, str] | None = None
 
 
-# Named aliases let code generation retain useful exported names.
 PageSessionSummary: TypeAlias = Page[SessionSummary]
 
 

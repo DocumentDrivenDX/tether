@@ -1,5 +1,3 @@
-"""Session and payload read routes."""
-
 from __future__ import annotations
 
 from typing import Literal

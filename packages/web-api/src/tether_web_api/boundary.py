@@ -1,5 +1,3 @@
-"""Bound incoming HTTP bodies and reject cross-origin mutations before auth."""
-
 from __future__ import annotations
 
 import asyncio
@@ -115,8 +113,6 @@ async def _bounded_body(
             chunks.append(chunk)
         if not message.get("more_body", False):
             return b"".join(chunks), False, False
-        # ASGI receive implementations can yield empty frames without ever
-        # suspending. Cooperate so the absolute deadline and other tasks run.
         await asyncio.sleep(0)
 
 
@@ -134,8 +130,6 @@ def _early_rejection(scope: Scope, settings: ApiSettings) -> tuple[int, str] | N
 
 
 class RequestBoundary:
-    """ASGI guard that keeps parsing bounded and performs origin checks early."""
-
     def __init__(self, app: ASGIApp, settings: ApiSettings) -> None:
         self.app = app
         self.settings = settings

@@ -1,5 +1,3 @@
-"""Application-owned identity seams for API requests."""
-
 from __future__ import annotations
 
 import asyncio
@@ -21,8 +19,6 @@ class Authenticator(Protocol):
 
 
 class AuthContext:
-    """Resolve one current actor and its actor-bound public client."""
-
     def __init__(
         self, authenticator: Authenticator, clients: ClientProvider, timeout_seconds: float
     ) -> None:
