@@ -57,10 +57,14 @@ def fetch_text(url: str) -> tuple[str, str, str, bool]:
             raise ValueError("unsupported_page_content_type")
         data = response.read(MAX_WEB_BYTES + 1)
         charset = response.headers.get_content_charset() or "utf-8"
+        try:
+            text = data[:MAX_WEB_BYTES].decode(charset, errors="replace")
+        except LookupError:
+            text = data[:MAX_WEB_BYTES].decode("utf-8", errors="replace")
         return (
             response.geturl(),
             kind,
-            data[:MAX_WEB_BYTES].decode(charset, errors="replace"),
+            text,
             len(data) > MAX_WEB_BYTES,
         )
 
@@ -116,9 +120,7 @@ class SearchResults(HTMLParser):
             target = parse_qs(urlsplit(href).query).get("uddg", [href])[0]
             try:
                 validate_url(target)
-            except ValueError as exc:
-                if exc.args != ("unresolvable_host",):
-                    raise
+            except (ValueError, OSError):
                 self.skipping = True
                 self.field = self.end_tag = None
                 return
