@@ -1,5 +1,3 @@
-"""Deterministic built-ins select complete sources; final wire fit remains engine-owned."""
-
 from tether.types.context import ContextError, ContextInput, ContextPart, ContextPlan, SourceRange
 
 from .validation import validated_input, validated_plan

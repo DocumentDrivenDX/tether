@@ -1,5 +1,3 @@
-"""Client read bounds and authoritative versus provisional change values."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -36,8 +34,6 @@ class UnknownTurn(StoreError):
 
 
 class ClientCapabilities(Payload):
-    """Stable operation and tier support for one configured client."""
-
     methods: Mapping[str, Literal["supported", "unsupported"]]
     tiers: Mapping[Literal["live", "archive"], Literal["available", "unavailable"]]
 

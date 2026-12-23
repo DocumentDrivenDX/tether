@@ -1,5 +1,3 @@
-"""Literal loopback targets. Host names are refused before any resolver runs."""
-
 from __future__ import annotations
 
 import ipaddress
@@ -22,7 +20,6 @@ class LoopbackEndpoint:
 
 
 def parse_loopback(value: str) -> LoopbackEndpoint:
-    """Accept only http:// to 127.0.0.0/8 or ::1, and return that literal address."""
     try:
         parsed = urlsplit(value)
         port = parsed.port

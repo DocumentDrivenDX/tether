@@ -1,5 +1,3 @@
-"""Bounded owner-current resolution command, serialized with every mutation."""
-
 from uuid import uuid4
 
 from tether.engine import Engine

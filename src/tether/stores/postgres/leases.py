@@ -1,5 +1,3 @@
-"""Server-time row-generation fences under owner-head then session locks."""
-
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -182,7 +180,6 @@ class Leases(Journal):
         expected_frontier: int | None = None,
         renew: bool = False,
     ) -> Appended:
-        """Append under the lease; `renew` extends that lease in the same transaction."""
         values = tuple(value.model_copy(deep=True) for value in values)
         history = tuple(value.model_copy(deep=True) for value in history)
         if (
@@ -242,7 +239,6 @@ class Leases(Journal):
                 await self.publish(connection, frame, inserted)
             budget = self.growth(frame, inserted, prefix)
             if renew:
-                # Matches only this holder's unexpired lease, so it is the last fence.
                 await self.renew(connection, frame, token)
             else:
                 fence(frame, token, await self.clock(connection))

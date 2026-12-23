@@ -1,5 +1,3 @@
-"""The owner-bound UI read facade; no engine/store imports are needed by a UI."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

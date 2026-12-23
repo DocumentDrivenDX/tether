@@ -1,5 +1,3 @@
-"""Deterministic provider-free responses and explicit physical-attempt fixtures."""
-
 from collections.abc import AsyncIterator, Sequence
 
 from pydantic import JsonValue
@@ -20,8 +18,6 @@ from tether.types import (
 
 
 class ListAttemptRecorder:
-    """Volatile test double; does not claim journal durability or policy enforcement."""
-
     def __init__(self, tags: RequestTags) -> None:
         self.tags = tags.model_copy(deep=True)
         self.reserved: list[AttemptIdentity] = []

@@ -1,5 +1,3 @@
-"""Private SQLite schema. A later file version is refused; this package does not migrate it."""
-
 from __future__ import annotations
 
 import sqlite3

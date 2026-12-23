@@ -1,5 +1,3 @@
-"""Secondary tracing failures cannot capture, suppress or replace execution errors."""
-
 from __future__ import annotations
 
 import re
@@ -87,7 +85,6 @@ class GuardedTracer:
         try:
             return function()
         except BaseException:
-            # This channel cannot become execution control, including during primary cancellation.
             self.failed()
             return fallback
 
@@ -112,7 +109,6 @@ class GuardedTracer:
         finally:
             self._current.reset(token)
             if entered and manager is not None:
-                # Never give an observer the body's exception object or a suppression vote.
                 self.guard(lambda: manager.__exit__(None, None, None), None)
 
     def current_ids(self) -> TraceIds | None:

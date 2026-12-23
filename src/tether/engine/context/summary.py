@@ -1,5 +1,3 @@
-"""One tool-free auxiliary request with the existing policy, attempts and usage ledger."""
-
 from __future__ import annotations
 
 import asyncio

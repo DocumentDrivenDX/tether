@@ -1,5 +1,3 @@
-"""Preserve separate exchange authority while rebinding the paired message provider."""
-
 from tether.types.execution import MessageHistory
 from tether.types.history import HistoryProvider
 from tether.types.transactions import TurnMessages

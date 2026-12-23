@@ -1,5 +1,3 @@
-"""Bounded Tether-owned turn tasks, acceptance handles, and canonical request retries."""
-
 from __future__ import annotations
 
 import asyncio
@@ -223,7 +221,6 @@ class OwnedTurns:
     async def resume(
         self, actor: Actor, session_id: str, *, interrupted: str | None = None
     ) -> TurnHandle:
-        """Resume the current interruption, or only the named one when a turn id is given."""
         self.access.check()
         actor = copy_actor(actor)
         capabilities = self.access.store_for(actor).capabilities
@@ -258,10 +255,8 @@ class OwnedTurns:
             async with self.access.store_for(actor).turn(
                 session_id, actor.id, turn_id=job.start.turn_id
             ) as log:
-                # Compared under the lease: nothing else can end a turn until it is released.
                 if interrupted is not None and interrupted_turn(log.entries) != interrupted:
                     raise NotInterrupted("interruption_superseded")
-                # Only automatic recovery names the interruption it expects.
                 return await supervise(
                     self.engine.resume(
                         actor, log, accepted=job.accept, automatic=interrupted is not None

@@ -1,5 +1,3 @@
-"""Immutable content addresses stay distinct from the single journal result key."""
-
 import asyncio
 from typing import cast
 
@@ -32,10 +30,6 @@ async def cleared(
     *,
     workers: Workers | None = None,
 ) -> bool:
-    """Whether every guard accepts this output with a valid verdict inside its deadline.
-
-    With ``workers``, the wait ends at the deadline even for a guard that ignores cancellation.
-    """
     for guard in guards:
         item = GuardInput(
             tool=tool.name,
@@ -54,7 +48,6 @@ async def cleared(
                     else workers.call(gov.log.session.id, guard.check, item, session)
                 )
                 reply = cast(object, await pending)
-            # The clock catches a guard that blocked past the deadline before the timer could run.
             late = timer.expired() or loop.time() >= deadline
             if late or not isinstance(reply, GuardVerdict):
                 return False

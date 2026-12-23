@@ -1,5 +1,3 @@
-"""Lease-held turn. Session and entry properties read the last committed cache."""
-
 from __future__ import annotations
 
 import asyncio

@@ -1,5 +1,3 @@
-"""Per-attempt usage identities and deltas without transcript-sized state."""
-
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -97,8 +95,6 @@ def sum_usage(values: Iterable[TokenUsage]) -> TokenUsage:
 
 
 class UsageLedger:
-    """Incremental accepted-fact accounting shared by policy and reconstruction."""
-
     def __init__(self) -> None:
         self.values: dict[str, TokenUsage | None] = {}
         self.purposes: dict[str, str] = {}

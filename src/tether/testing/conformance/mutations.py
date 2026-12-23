@@ -1,5 +1,3 @@
-"""Optional receipt companion logical checks, with explicit external qualification gaps."""
-
 import asyncio
 from uuid import uuid4
 

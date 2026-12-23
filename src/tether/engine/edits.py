@@ -1,5 +1,3 @@
-"""Independent original, shown and executable argument bindings survive approval/restart."""
-
 import asyncio
 from copy import deepcopy
 from typing import cast

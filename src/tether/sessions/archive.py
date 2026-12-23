@@ -1,5 +1,3 @@
-"""Reference-complete archive bundles. Metadata-only export never claims restoration."""
-
 from __future__ import annotations
 
 from tether.engine.observers.facade import Observers

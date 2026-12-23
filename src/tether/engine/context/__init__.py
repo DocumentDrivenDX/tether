@@ -1,5 +1,3 @@
-"""Context configuration is explicit; FullContext is the default planner, never a model loop."""
-
 from tether.context import FullContext
 from tether.context.validation import copied
 from tether.types.context import ContextConfig, ContextError, ContextStrategy, TokenEstimator

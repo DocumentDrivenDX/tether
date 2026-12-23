@@ -1,5 +1,3 @@
-"""Version1 source-addressed context values and asynchronous planning/estimation ports."""
-
 from __future__ import annotations
 
 import re

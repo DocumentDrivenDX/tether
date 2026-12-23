@@ -1,5 +1,3 @@
-"""Canonical scoped journal rows; provider support is decided during later hydration."""
-
 from tether.stores.indexing import pending_confirmation
 from tether.types.canonical import canonical
 from tether.types.execution import Entry, PendingConfirmation

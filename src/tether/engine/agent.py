@@ -1,5 +1,3 @@
-"""Gated execution and journal-derived continuation; Agent exclusively owns iteration."""
-
 from __future__ import annotations
 
 import asyncio
@@ -71,8 +69,6 @@ from .workers import Workers
 
 
 class Engine:
-    """Agent facade whose cached runs are reconstructable from accepted journal/history."""
-
     def __init__(
         self,
         *,
@@ -251,7 +247,6 @@ class Engine:
         return self.observers.failures + self.observers.tracer.failures
 
     async def wait_observers_closed(self) -> None:
-        """Wait separately from physical cleanup; this never owns session storage."""
         await self.observers.delivery.wait_closed()
 
     async def run_turn(
@@ -440,7 +435,6 @@ class Engine:
         accepted: Callable[[], None] | None = None,
         automatic: bool = False,
     ) -> TurnResult:
-        """``automatic`` marks a resume no person asked for; it skips tools' target checks."""
         with self._operation(actor, log):
             gov = self._governance(copy_actor(actor), log, log.turn_id or str(uuid4()))
             return await resuming.execute(
@@ -468,7 +462,6 @@ class Engine:
             self._runs.pop(log.session.id, None)
 
     async def wait_closed(self) -> None:
-        """Wait for actual exits after aclose sealed submissions; caller may bound this wait."""
         self._bind_loop()
         if not self.workers.closed:
             raise RuntimeError("engine_not_closing")
@@ -477,7 +470,6 @@ class Engine:
             await asyncio.wait(tuple(self.workers.active))
 
     async def aclose_execution(self, *, deadline: float | None = None) -> bool:
-        """Seal execution; observer delivery cannot delay physical drain or store release."""
         self._bind_loop()
         seconds = self.limits.shutdown_timeout_seconds
         if deadline is not None:
@@ -490,7 +482,6 @@ class Engine:
         return await self.observers.delivery.aclose(deadline=deadline)
 
     async def aclose(self) -> bool:
-        """Bounded physical/observational waits sharing one absolute deadline."""
         self._bind_loop()
         deadline = asyncio.get_running_loop().time() + self.limits.shutdown_timeout_seconds
         try:

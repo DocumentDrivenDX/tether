@@ -1,5 +1,3 @@
-"""Default no-op telemetry: no I/O, retained records, ambient SDKs or invented ids."""
-
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 

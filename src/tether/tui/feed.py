@@ -1,5 +1,3 @@
-"""Presentation recovery for an injected, borrowed client feed."""
-
 from __future__ import annotations
 
 import asyncio
@@ -68,7 +66,6 @@ async def _deliver(change: Change, view: FeedPresentation) -> None:
 async def _follow_once(
     client: ClientProtocol, view: FeedPresentation, cursor: int | None
 ) -> tuple[bool, bool]:
-    """Return (needs_resnapshot, observed_change)."""
     if view.stopping():
         return False, False
     stream = client.follow(since=cursor)
@@ -82,9 +79,6 @@ async def _follow_once(
                 return True, observed_change
             observed_change = True
             await _deliver(change, view)
-            # Presentation callbacks may consume cancellation while a borrowed
-            # read completes. Do not advance the iterator after shutdown has
-            # claimed ownership of this follower.
             if view.stopping():
                 return False, observed_change
         if view.stopping():
@@ -102,7 +96,6 @@ async def follow_client(
     *,
     initial_cursor: int | None = None,
 ) -> None:
-    """Reload after explicit gaps; never retry a command or close the borrower."""
     cursor = initial_cursor
     restarts = 0
     try:

@@ -1,5 +1,3 @@
-"""Concrete host construction, isolated from the public client protocol."""
-
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
@@ -44,8 +42,6 @@ class LocalJsonlSettings:
 
 @dataclass(frozen=True)
 class SqliteSettings:
-    """Sessions in root/sessions.sqlite. A network file system is not supported."""
-
     root: Path
 
 
@@ -76,7 +72,6 @@ class ClientSettings:
     default_spec: str | None = None
     archive: ArchiveSource | None = None
     archive_sink: ArchiveSinkType | None = None
-    # Appended last so that positional construction keeps its meaning.
     resume_actor: ResumeActor | None = None
     recover_interval: float | None = None
 
@@ -91,7 +86,6 @@ class ClientPorts:
     context: ContextStrategy | None = None
     execution_limits: ExecutionLimits | None = None
     clock: Clock | None = None
-    # Appended last so that positional construction keeps its meaning.
     telemetry_limits: TelemetryLimits | None = None
 
 
@@ -141,8 +135,6 @@ async def _open_local(
 
 
 class ClientHost:
-    """Owns a composed client service and only the resources it opens."""
-
     _service: SessionService
     _closed: bool
 
@@ -243,7 +235,6 @@ class ClientHost:
 
     @property
     def audit_stats(self) -> DeliveryStats:
-        """Audit delivery counters; ``undelivered`` is final once ``wait_closed`` returns."""
         return self._service.engine.audit_stats
 
     async def __aenter__(self) -> Self:
@@ -255,7 +246,6 @@ class ClientHost:
         await self.aclose()
 
     async def wait_closed(self) -> bool:
-        """Wait for an initiated shutdown; cancelling this wait cannot cancel cleanup."""
         return await self._service.wait_closed()
 
     async def aclose(self) -> bool:

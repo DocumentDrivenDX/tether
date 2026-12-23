@@ -1,5 +1,3 @@
-"""Tracked foreground server processes with controlled output and an explicit environment."""
-
 import asyncio
 import signal
 from contextlib import suppress

@@ -1,5 +1,3 @@
-"""Reusable logical telemetry conformance, with explicit external-proof obligations."""
-
 from __future__ import annotations
 
 import asyncio
@@ -63,7 +61,6 @@ def _selection_answer(sink: SelectiveAuditSink, record: AuditRecord) -> bool:
             context=given.context, kind=given.kind, detail=given.detail
         )
     except Exception:
-        # Delivery would queue the record (fail open); a conforming sink answers instead.
         answer = None
         require(False, "audit_selection_answers")
     if inspect.isawaitable(answer):
@@ -76,8 +73,6 @@ def _selection_answer(sink: SelectiveAuditSink, record: AuditRecord) -> bool:
 
 
 async def _selection(sink: SelectiveAuditSink, records: tuple[AuditRecord, ...]) -> None:
-    # The protocol check only sees that the attribute exists; delivery ignores one that is
-    # not callable, so the sink would silently receive every record.
     require(callable(getattr(sink, "accepts_audit", None)), "audit_selection_callable")
     for record in records:
         first = _selection_answer(sink, record)

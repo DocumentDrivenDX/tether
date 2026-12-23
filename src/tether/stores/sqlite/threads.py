@@ -1,5 +1,3 @@
-"""One writer thread and a small reader pool. The event loop only waits for them."""
-
 from __future__ import annotations
 
 import asyncio
@@ -43,8 +41,6 @@ class Job:
 
 
 class SqliteThreads:
-    """Connections stay on the thread that opened them."""
-
     def __init__(
         self,
         path: Path,
@@ -155,7 +151,6 @@ class SqliteThreads:
         return not self.alive()
 
     async def abort_open(self) -> None:
-        """Stop and drain any threads started during a failed or cancelled open()."""
         self._closed = True
         self._poisoned.set()
         self._signal_stop()

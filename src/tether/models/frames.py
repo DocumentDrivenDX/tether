@@ -1,5 +1,3 @@
-"""Copied stream values and constant-memory text/claimed-attempt consistency."""
-
 import asyncio
 from collections.abc import AsyncIterator
 from hashlib import sha256

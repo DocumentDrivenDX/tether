@@ -1,5 +1,3 @@
-"""Execution facade for the slice 2 subset. Agent exclusively owns iteration."""
-
 from __future__ import annotations
 
 import asyncio
@@ -88,7 +86,6 @@ class Run:
         self.unseen: range = range(0)
 
     async def reach_frontier(self) -> None:
-        """Run a resume's one step before the model. What it appends never enters SDK history."""
         if self.frontier is None:
             return
         step, self.frontier = self.frontier, None

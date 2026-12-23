@@ -1,5 +1,3 @@
-"""Accepted, bounded history replacement selection and link admission."""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -162,7 +160,6 @@ async def bind(
     *,
     key: str,
 ) -> Entry:
-    """Verify equivalent ready content, then append one lease-fenced link fact."""
 
     actor = copy_actor(actor)
     access.check()

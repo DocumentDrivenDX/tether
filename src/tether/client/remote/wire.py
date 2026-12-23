@@ -1,5 +1,3 @@
-"""HTTP path, model, event, and problem transformations for remote clients."""
-
 from __future__ import annotations
 
 import asyncio

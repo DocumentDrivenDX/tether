@@ -1,5 +1,3 @@
-"""Journal-derived unresolved effects; a terminal unknown is still a barrier."""
-
 from collections.abc import Sequence
 
 from tether.types.execution import Entry

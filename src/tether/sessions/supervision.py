@@ -1,5 +1,3 @@
-"""Supervise one Agent task and finish in-flight fenced heartbeats before lease release."""
-
 from __future__ import annotations
 
 import asyncio

@@ -1,5 +1,3 @@
-"""Public failures from the optional HTTP transport."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -10,8 +8,6 @@ class RemoteTransportError(RuntimeError):
 
 
 class RemoteProblem(RuntimeError):
-    """A typed HTTP problem returned by the Tether API."""
-
     def __init__(
         self,
         status: int,

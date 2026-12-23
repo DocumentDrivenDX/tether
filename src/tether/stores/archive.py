@@ -1,5 +1,3 @@
-"""Bounded volatile authoritative archive; no durability or eviction claim."""
-
 import asyncio
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass

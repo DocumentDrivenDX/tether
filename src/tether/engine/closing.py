@@ -1,5 +1,3 @@
-"""Prepare incomplete groups before one accepted close transaction."""
-
 from tether.types.execution import EffectsUnresolved, ExecutionDenied, NewEntry
 
 from .effects import unresolved_effects

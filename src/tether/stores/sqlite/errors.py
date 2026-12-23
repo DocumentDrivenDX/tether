@@ -1,5 +1,3 @@
-"""SQLite failures become store errors. A commit that cannot be rolled back stays unknown."""
-
 from __future__ import annotations
 
 import sqlite3

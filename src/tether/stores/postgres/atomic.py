@@ -1,5 +1,3 @@
-"""Stable complete-batch identity and expected frontier inside the existing journal."""
-
 from collections.abc import Sequence
 
 from tether.types import JsonValue

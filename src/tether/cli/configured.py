@@ -1,5 +1,3 @@
-"""Opt-in compatible model composition for reference clients."""
-
 from __future__ import annotations
 
 import base64
@@ -26,7 +24,6 @@ async def configured_model(
     limits: ModelExecutionLimits,
     tool_names: tuple[str, ...],
 ) -> tuple[CompatibleModel, ContextConfig, TokenEstimator, Actor, AgentSpec]:
-    """Construct the selected optional adapter without importing its SDK in base mode."""
 
     try:
         from tether.client.compatible import (

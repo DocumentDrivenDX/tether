@@ -1,5 +1,3 @@
-"""Session-local preparation identity comes only from accepted immutable journal facts."""
-
 from tether.types.context import ContextError, ContextPreparation, ContextUse
 from tether.types.execution import Entry
 

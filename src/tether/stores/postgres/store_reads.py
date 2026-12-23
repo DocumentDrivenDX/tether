@@ -1,5 +1,3 @@
-"""Owner-checked public read ports over bounded indexed SQL operations."""
-
 from typing import Literal
 
 from tether.types.execution import Entry

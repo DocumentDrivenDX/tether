@@ -1,5 +1,3 @@
-"""Optional caller-authorized archive reads and explicit transfer composition."""
-
 from collections.abc import Awaitable, Callable
 from typing import TypeVar
 

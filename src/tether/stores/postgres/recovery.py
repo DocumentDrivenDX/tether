@@ -1,5 +1,3 @@
-"""Explicit maintenance acquisition identity with separately scoped row ownership."""
-
 import logging
 from datetime import datetime
 
@@ -14,10 +12,8 @@ from .root import DatabaseRoot
 from .rows import Connection
 
 _log = logging.getLogger(__name__)
-# Raised while handling one row, but about the database or the row's whole owner.
 _NOT_ONE_ROW = frozenset({("database_clock_integrity",), ("owner_head_integrity",)})
 _ROW_ERRORS = (StoreError, EntryConflict, ValueError, errors.IntegrityError)
-# A key is the stored (owner, id) bytes, so a pass can move past one that does not decode.
 Key = tuple[bytes, bytes]
 
 
@@ -35,14 +31,12 @@ class Recovery:
         *,
         fitting: bool = False,
     ) -> tuple[tuple[Key, ...], int]:
-        """Return the keys inside both bounds, and how many rows the query saw."""
         where = sql.SQL("") if self.owner is None else sql.SQL(" AND owner=%s")
         params: tuple[object, ...] = () if self.owner is None else (self.owner.encode(),)
         if after is not None:
             where += sql.SQL(" AND (owner,id)>(%s,%s)")
             params += after
         if fitting:
-            # A key over the byte bound could never be read; leave it out of small passes.
             where += sql.SQL(" AND octet_length(owner)+octet_length(id)<=%s")
             params += (self.root.limits.max_batch_bytes,)
         cursor = await connection.execute(
@@ -69,7 +63,6 @@ class Recovery:
     async def _recover_row(
         self, connection: Connection, key: Key, at: datetime, room: int
     ) -> tuple[RecoveredTurn | None, int]:
-        """Recover one row in a savepoint; a size over `room` means it was rolled back."""
         recovered, size = None, 0
         try:
             async with connection.transaction():
@@ -91,11 +84,6 @@ class Recovery:
     async def recover_batch(
         self, *, now: datetime, after: Key | None, limit: int
     ) -> tuple[tuple[RecoveredTurn, ...], Key | None]:
-        """Recover a bounded prefix past `after`, leaving busy sessions for a later pass.
-
-        A failure that belongs to one row is logged and that row is left unchanged.
-        The returned cursor is None once the end is reached, so the next pass starts over.
-        """
         if now.tzinfo is None:
             raise ValueError("invalid_recovery_datetime")
         maximum = min(limit, self.root.limits.page_limit)

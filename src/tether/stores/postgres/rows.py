@@ -1,5 +1,3 @@
-"""Internal locked SQL primitives; not a qualified public SessionStore yet."""
-
 from dataclasses import dataclass
 from datetime import UTC, datetime
 

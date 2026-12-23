@@ -1,5 +1,3 @@
-"""Indexed authoritative JSONL history over the shared single-writer root."""
-
 from __future__ import annotations
 
 import asyncio

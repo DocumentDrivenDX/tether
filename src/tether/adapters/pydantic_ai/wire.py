@@ -1,5 +1,3 @@
-"""Bounded compatible-response validation before native SDK parsing."""
-
 import json
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
@@ -114,7 +112,6 @@ def wire_call(value: dict[str, JsonValue], limits: ModelExecutionLimits) -> Tool
 
 
 def observed_usage(data: bytes) -> TokenUsage | None:
-    """Retain valid typed usage even when the bounded response output is invalid."""
     try:
         value: JsonValue = json.loads(data, object_pairs_hook=json_object)
         canonical(value)
@@ -129,8 +126,6 @@ def validate_stream_usage(value: JsonValue) -> None:
     ):
         usage_from_wire(value)
         return
-    # Input usage may precede output usage; never invent counters for a partial.
-    # The terminal still passes usage_from_wire and requires both counts.
     try:
         for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
             count = value.get(key)
@@ -141,12 +136,6 @@ def validate_stream_usage(value: JsonValue) -> None:
 
 
 class StreamingWireValidator:
-    """Validate bounded OpenAI-compatible SSE frames before the SDK sees them.
-
-    The strict profile forwards the original bytes unchanged. An explicitly selected dialect
-    profile forwards only normalized, re-validated strict-shape frames.
-    """
-
     def __init__(
         self,
         tools: tuple[ToolSpec, ...],
@@ -174,7 +163,6 @@ class StreamingWireValidator:
         self.result: ModelResponse | None = None
 
     def feed(self, chunk: bytes) -> bytes:
-        """Consume raw bytes; return the bytes the SDK may parse."""
         if self.done and chunk.strip():
             raise ModelUnavailable("invalid_response")
         self.bytes_seen += len(chunk)

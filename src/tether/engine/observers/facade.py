@@ -1,5 +1,3 @@
-"""One optional observational owner shared by an Engine and its session clients."""
-
 from __future__ import annotations
 
 import asyncio
@@ -178,5 +176,4 @@ class Observers:
                 if packet is not None:
                     self.delivery.submit(packet)
             except BaseException:
-                # Admission cannot change a known accepted result or caller cancellation.
                 self.failed()

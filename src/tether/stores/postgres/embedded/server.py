@@ -1,5 +1,3 @@
-"""Retained optional server ownership; caller cancellation never detaches physical work."""
-
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager

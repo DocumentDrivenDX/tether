@@ -1,5 +1,3 @@
-"""A tool's read-only check of its target, on an explicit resume. It never dispatches."""
-
 import asyncio
 import contextlib
 from collections.abc import Callable
@@ -35,7 +33,6 @@ NOTICE = "resolution notice: "
 async def check_targets(
     gov: Governance, registry: Registry, workers: Workers, guards: tuple[ResultGuard, ...]
 ) -> None:
-    """Ask about the newest unknown effects. Anything short of clear evidence changes nothing."""
     settlements = unresolved_settlements(gov.log.entries)
     asked = 0
     for invocation_id, intent in reversed(unresolved_invocations(gov.log.entries).items()):
@@ -49,7 +46,7 @@ async def check_targets(
             continue
         try:
             args = await _arguments(gov, workers, pinned.original, invocation_id, intent)
-            asked += 1  # Only an effect whose check is called counts against the limit.
+            asked += 1
             answer = await _ask(gov, workers, pinned.original, method, args, invocation_id)
             decision = await _decision(gov, workers, guards, pinned.original, invocation_id, answer)
         except (ExecutionDenied, ValueError, TypeError, TimeoutError):
@@ -58,7 +55,7 @@ async def check_targets(
             task = asyncio.current_task()
             if task is None or task.cancelling():
                 raise
-            continue  # The check or a guard cancelled itself; nobody cancelled this resume.
+            continue
         if decision is not None:
             with contextlib.suppress(ExecutionDenied):
                 await resolve(gov, decision[0], evidence="reconciler", notice=decision[1])
@@ -72,7 +69,6 @@ async def _decision(
     invocation_id: str,
     answer: object,
 ) -> tuple[Resolution, str | None] | None:
-    """The resolution and notice that clear, guarded evidence supports."""
     if not isinstance(answer, (Completed, NotCompleted)):
         return None
     outcome, output = _evidence(answer, gov.limits.max_result_bytes, invocation_id)
@@ -85,7 +81,6 @@ async def _decision(
 def _evidence(
     answer: Completed | NotCompleted, limit: int, invocation_id: str
 ) -> tuple[Literal["completed", "not_completed"], ToolOutput | None]:
-    """Validate and bound the whole answer before any part of it can settle anything."""
     value = answer.model_dump(mode="json", warnings="error")
     if len(canonical(value)) > limit or value["invocation_id"] != invocation_id:
         raise ExecutionDenied("reconcile_evidence")
@@ -103,7 +98,6 @@ def _evidence(
 async def _arguments(
     gov: Governance, workers: Workers, tool: Tool, invocation_id: str, intent: Entry
 ) -> object:
-    """The arguments the intent was committed with, from the original source and any edit."""
     sid = gov.log.session.id
     if digest(definition(tool)) != intent.facts.get("tool_digest"):
         raise ExecutionDenied("definition_changed")
@@ -132,7 +126,6 @@ async def _ask(
     args: object,
     invocation_id: str,
 ) -> object:
-    """Call the check with mediated reads that end when the wait for it ends."""
     sid, ended = gov.log.session.id, False
 
     def live() -> None:

@@ -1,5 +1,3 @@
-"""Exclusive managed data ownership. Run filesystem operations only as retained offloads."""
-
 import json
 import os
 import shutil

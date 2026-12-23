@@ -1,5 +1,3 @@
-"""Opt-in deterministic summarization proposals; only Engine may execute them."""
-
 from dataclasses import dataclass
 
 from tether.types.context import ContextError, ContextInput, ContextPart, ContextPlan, SourceRange

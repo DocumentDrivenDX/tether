@@ -1,5 +1,3 @@
-"""Reconstruct bounded accepted turn outcomes from journal facts and original sources."""
-
 from __future__ import annotations
 
 import asyncio
@@ -39,7 +37,6 @@ async def read_outcome(
 async def read_client_outcome(
     access: SessionAccess, engine: Engine, actor: Actor, session_id: str, turn_id: str
 ) -> TurnResult | None:
-    """Read a turn result without requiring a process-local acceptance handle."""
     return await access.metadata(
         actor,
         session_id,

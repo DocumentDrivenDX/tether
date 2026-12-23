@@ -1,5 +1,3 @@
-"""Trusted tool-owned semantic transforms; JSON subset comparisons confer no authority."""
-
 from typing import Protocol
 
 from tether.types import JsonValue, Payload

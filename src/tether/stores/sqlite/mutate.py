@@ -1,5 +1,3 @@
-"""One transaction writes a step's new entries, summary and change together."""
-
 from __future__ import annotations
 
 import sqlite3

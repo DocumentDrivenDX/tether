@@ -1,5 +1,3 @@
-"""Owner-bound operation commands share the session service's task lifetime."""
-
 from collections.abc import Mapping
 
 from tether.sessions.service import SessionService

@@ -1,5 +1,3 @@
-"""Bounded preparation under accepted input, current read policy and actual ownership."""
-
 import asyncio
 from functools import partial
 

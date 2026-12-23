@@ -1,5 +1,3 @@
-"""Explicit offline vocabulary; no registry, cache, environment or download lookup."""
-
 from __future__ import annotations
 
 import base64

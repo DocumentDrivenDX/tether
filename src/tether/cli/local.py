@@ -1,5 +1,3 @@
-"""Explicit one-command local model selection; no environment or tokenizer downloads."""
-
 from __future__ import annotations
 
 import argparse
@@ -219,7 +217,6 @@ async def databricks_profile(selected: LocalModelOptions) -> ReferenceModelProfi
         raise ValueError(
             "Selected model was not discovered among accessible system.ai chat services"
         )
-    # Discovery supplies names/API compatibility, not verified context limits.
     resolved = selected.model_copy(update={"base_url": host + "/ai-gateway/mlflow/v1"})
     profile = profile_from_models(resolved, [ServedModel(id=name) for name in names])
     return profile.model_copy(

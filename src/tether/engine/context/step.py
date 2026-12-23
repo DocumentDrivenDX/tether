@@ -1,5 +1,3 @@
-"""One bounded preparation; accepted context use is checked before every physical attempt."""
-
 from __future__ import annotations
 
 import asyncio
@@ -39,7 +37,6 @@ from .sources import Snapshot, capture, charge
 
 
 def request_digest(request: ModelRequest) -> str:
-    # Trace propagation is added by the observation scope after preparation; it is not prompt input.
     return digest(request.model_dump(mode="json", exclude={"traceparent"}))
 
 
@@ -343,7 +340,6 @@ class ContextStep:
             raise ContextError("context_incompatible")
 
     def check(self) -> None:
-        """Final nonawaiting admission after all policy/recorder/journal awaits."""
         self._deadline()
         if self.request is None or self.accepted is None or self.original is None:
             raise ContextError("context_invalid")

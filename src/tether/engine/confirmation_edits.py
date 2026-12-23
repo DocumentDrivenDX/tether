@@ -1,5 +1,3 @@
-"""One atomic edited-value/approval decision batch, prepared before continuation."""
-
 from tether.types.execution import AgentSpec, Answer, ExecutionDenied, NewEntry, PendingConfirmation
 
 from .confirmations import approval_entries

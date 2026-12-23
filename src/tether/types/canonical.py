@@ -1,5 +1,3 @@
-"""Shared canonical JSON for immutable content and execution bindings."""
-
 import hashlib
 import json
 from collections.abc import Sequence

@@ -1,5 +1,3 @@
-"""Explicit, secret-free configuration for the optional reference model profile."""
-
 from __future__ import annotations
 
 import asyncio
@@ -63,7 +61,6 @@ class ReferenceModelProfile(Payload):
             values.pop("workspace")
         if self.databricks_profile is None:
             values.pop("databricks_profile")
-        # Preserve the previous caller-profile identity when only new defaults are omitted.
         if self.identity_mode == "caller":
             values.pop("identity_mode")
         if self.context_source == "configured":
@@ -75,8 +72,6 @@ class ReferenceModelProfile(Payload):
 
 
 class FileAuthorization:
-    """Read an operator-owned authorization file afresh for each physical attempt."""
-
     def __init__(self, path: Path) -> None:
         self.path = path
 
@@ -100,7 +95,6 @@ async def read_bounded(path: Path, limit: int) -> bytes:
 
 
 async def load_profile(path: Path) -> ReferenceModelProfile:
-    """Read a bounded public profile; its authorization value stays in the environment."""
 
     try:
         data = await read_bounded(path, 65536)

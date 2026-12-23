@@ -1,5 +1,3 @@
-"""Optional multi-process session file. A network file system is not supported."""
-
 from __future__ import annotations
 
 import asyncio
@@ -45,8 +43,6 @@ def utc_now() -> datetime:
 
 
 class SqliteStore(SqliteReads):
-    """Live store for one SQLite file shared by processes on this computer."""
-
     _before_commit: Callable[[], None] | None
 
     def __init__(
@@ -61,7 +57,6 @@ class SqliteStore(SqliteReads):
         self._paired_close: Callable[[], Awaitable[bool]] | None = None
 
     def pair_close(self, closer: Callable[[], Awaitable[bool]]) -> None:
-        """Close a paired history root with this store."""
         self._paired_close = closer
 
     @classmethod
@@ -128,7 +123,6 @@ class SqliteStore(SqliteReads):
         return self._drained
 
     async def wait_closed(self) -> bool:
-        """Wait for all SQLite threads, paired history, and retained workers to finish."""
         self.workers.check_loop()
         self._closed = True
         self.workers.closed = True

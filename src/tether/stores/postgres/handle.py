@@ -1,5 +1,3 @@
-"""A lease-bound last-known journal prefix; uncertainty seals further writes."""
-
 from __future__ import annotations
 
 import asyncio
@@ -148,8 +146,6 @@ class TurnHandle:
             staged, accepted = await self._store.root.prepare(
                 self._token.session_id, lambda: self._stage(result)
             )
-            # The commit gave the lease a full window that began after `started`. Only staging that
-            # outlasts the window needs the server to say whether the lease still holds.
             elapsed = asyncio.get_running_loop().time() - started
             if elapsed >= self._store.root.limits.lease_seconds:
                 await self._store.heartbeat(self._token)

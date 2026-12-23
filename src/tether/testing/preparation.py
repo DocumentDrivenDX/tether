@@ -1,5 +1,3 @@
-"""Finite preparation dummy and public companion conformance checks."""
-
 from tether.testing.conformance.types import require
 from tether.types.preparation import Preparation, PreparationRequest, PreparationResult
 

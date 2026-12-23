@@ -1,5 +1,3 @@
-"""Fabricated, volatile execution doubles. No lease, restart or durability claim."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

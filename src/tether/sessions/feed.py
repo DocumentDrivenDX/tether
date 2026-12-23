@@ -1,5 +1,3 @@
-"""Per-follower bounded replay workers, independent of the Agent's execution path."""
-
 from __future__ import annotations
 
 import asyncio
@@ -188,7 +186,6 @@ class Followers:
             asyncio.Queue(self.access.limits.follower_queue_size)
         )
         live = LiveBuffer(self.access.limits.follower_queue_size, self.access.limits.max_read_bytes)
-        # No await between claiming capacity and registering the producer.
         if len(self.tasks) >= self.access.limits.max_followers:
             raise ReadLimit("follower_limit")
         task = asyncio.create_task(self._produce(actor, session_id, position, queue, live))
@@ -218,11 +215,6 @@ class Followers:
         item: object,
         value: Change,
     ) -> None:
-        """Ask READ_SESSION again for one delivery, before it is yielded.
-
-        The feed is asked, then the event's own session unless that is the same question,
-        as it is for every event of a followed session. No answer is carried to another
-        delivery, and a refusal raises before the event leaves."""
         self.access.check()
         await self.access.authorize(actor, resource, session_id=session_id)
         target: str | None = None
@@ -268,8 +260,6 @@ class Followers:
 
 
 class LiveBuffer:
-    """Finite live-only queue; it cannot backpressure stored changes or the Engine."""
-
     def __init__(self, capacity: int, max_event_bytes: int) -> None:
         self.capacity, self.max_event_bytes = capacity, max_event_bytes
         self.values: deque[ReplyText | ReplyReset | Lagged] = deque()
@@ -364,7 +354,6 @@ class LiveBuffer:
             self.ready.set()
 
     def retire(self, identity: AttemptIdentity) -> None:
-        """Forget suppression markers after the engine seals this attempt's publisher."""
         self.blocked.discard(identity.attempt_id)
         self.closed_attempts.discard(identity.attempt_id)
 

@@ -1,5 +1,3 @@
-"""Fabricated count-only semantic restriction, not a generic JSON safety algorithm."""
-
 from tether.testing.conformance.types import require
 from tether.types import JsonValue
 from tether.types.approval_edits import ApprovalEditRequest, ArgumentTransform

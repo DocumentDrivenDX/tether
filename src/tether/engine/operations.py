@@ -1,5 +1,3 @@
-"""Shielded operation ownership spans raw executor return and adopted awaitable exit."""
-
 from __future__ import annotations
 
 import asyncio
@@ -36,7 +34,6 @@ class Operation(Generic[T]):
 
     def _cancel_child(self) -> None:
         if self.child is not None and not self.child.done():
-            # Failed cancellation cannot release actual ownership or mask the waiter.
             with suppress(BaseException):
                 self.child.cancel()
 

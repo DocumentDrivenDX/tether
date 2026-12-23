@@ -1,5 +1,3 @@
-"""Opaque source cursors wrapped in owner/query/tier-bound Client identities."""
-
 import base64
 
 from tether.types import Payload

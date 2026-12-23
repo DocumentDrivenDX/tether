@@ -1,5 +1,3 @@
-"""One-way metadata projection; original authorized messages remain authoritative."""
-
 from tether.types import Message
 from tether.types.canonical import canonical
 
@@ -7,7 +5,6 @@ ATTACHMENT_CODEC = "tether-attachment-metadata-v1"
 
 
 def model_view(message: Message) -> Message:
-    """Render refs as untrusted text. Never fetch bytes or parse text into refs."""
     if not message.attachments:
         return message.model_copy(deep=True)
     metadata = canonical([a.model_dump(mode="json") for a in message.attachments]).decode("utf-8")

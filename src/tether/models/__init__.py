@@ -1,5 +1,3 @@
-"""Model-port helpers shared by callers and contract test doubles."""
-
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -26,7 +24,6 @@ def valid_item(item: object) -> bool:
 async def checked_stream(
     port: ModelPort, request: ModelRequest, *, max_text_bytes: int | None = None
 ) -> AsyncIterator[StreamItem]:
-    """Verify stream framing, including data after a terminal response."""
     final = False
     frames = StreamFrames(request, max_text_bytes)
     async with managed(port.stream(request)) as stream:

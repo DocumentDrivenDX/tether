@@ -1,5 +1,3 @@
-"""Explicit test resources and metadata-only qualification reports."""
-
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass

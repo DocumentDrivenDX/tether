@@ -1,5 +1,3 @@
-"""Fail-closed semantic limits shared by Agent and native model integrations."""
-
 from tether.models.canonical import canonical
 from tether.types import ModelExecutionLimits, ModelResponse, ModelUnavailable, ToolSpec
 

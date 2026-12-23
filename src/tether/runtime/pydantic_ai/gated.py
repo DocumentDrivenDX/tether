@@ -1,5 +1,3 @@
-"""Fixed serial Agent composition; Tether callbacks own every execution permission."""
-
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
@@ -28,8 +26,6 @@ from .messages import to_sdk_messages
 
 
 class GatedAgent:
-    """Run-local derived SDK state. Never a transcript, approval, or commit authority."""
-
     def __init__(
         self,
         model: ModelPort,
@@ -77,7 +73,6 @@ class GatedAgent:
         )
 
     async def run(self, *, continuing: bool = False) -> bool:
-        """Return whether Agent stopped for deferred calls; no owned model/tool loop."""
         results = (
             DeferredToolResults(approvals={key: True for key in self._deferred})
             if continuing

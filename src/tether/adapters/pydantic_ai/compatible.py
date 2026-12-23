@@ -1,5 +1,3 @@
-"""Explicit streaming compatible profile using the native Pydantic AI model."""
-
 from __future__ import annotations
 
 import asyncio
@@ -48,8 +46,6 @@ def retry_delay(header: str | None, cap: float, attempt: int) -> float:
 
 
 class OpenAIAdapter:
-    """Text/function-tool subset only. SDK retries and redirects are disabled."""
-
     provider = "openai-compatible"
 
     def __init__(

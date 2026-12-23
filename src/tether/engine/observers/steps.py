@@ -1,5 +1,3 @@
-"""Fixed metadata for mediated retrieval and registered provider hook waits."""
-
 from __future__ import annotations
 
 import asyncio

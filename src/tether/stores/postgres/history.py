@@ -1,5 +1,3 @@
-"""Immutable canonical-byte history, independently committed before journal references."""
-
 from collections.abc import Sequence
 from typing import Literal
 

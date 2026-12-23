@@ -1,5 +1,3 @@
-"""Public archive port checks using a self-contained fabricated immutable bundle."""
-
 import asyncio
 from collections.abc import Awaitable
 from datetime import UTC, datetime
@@ -32,7 +30,6 @@ from .types import ArchiveFactory, ArchiveFixture, ConformanceFailure, SuiteRepo
 
 
 def sample_archive() -> ArchivedSession:
-    """Fresh fabricated source closure; no application transcript or private provider is read."""
     sid, owner = uuid4().hex, "fabricated-conformance-owner"
     at = datetime(2026, 1, 1, tzinfo=UTC)
     record = HistoryRecord(kind="message", message=Message(role="user", content="Fabricated."))
@@ -180,7 +177,6 @@ async def reads(h: ArchiveFixture, sample: ArchivedSession) -> None:
 
 
 async def archive_suite(factory: ArchiveFactory, *, timeout_seconds: float = 30) -> SuiteReport:
-    """Factories preload source-only fixtures; supplied sinks are qualified independently."""
     if not 0 < timeout_seconds < float("inf"):
         raise ValueError("conformance_timeout_invalid")
     sample = sample_archive()

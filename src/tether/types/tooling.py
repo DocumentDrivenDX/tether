@@ -1,5 +1,3 @@
-"""Pinned definitions and one-pass Pydantic argument normalization."""
-
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -54,7 +52,6 @@ def normalize(tool: Tool, raw: dict[str, JsonValue], max_bytes: int) -> Normaliz
             raise ValueError("argument_limit")
         value = tool.input_model.model_validate_json(canonical(raw))
         plain: dict[str, Any] = value.model_dump(mode="python", round_trip=True)
-        # Non-JSON executable values need an explicit lossless codec; none is selected yet.
         encoded = canonical(plain)
         if encoded != canonical(executable_json(value)):
             raise ValueError("lossy_argument_serialization")
@@ -66,7 +63,6 @@ def normalize(tool: Tool, raw: dict[str, JsonValue], max_bytes: int) -> Normaliz
 
 
 def executable_json(value: object) -> JsonValue:
-    """Read validated field values without serializers that could change approval meaning."""
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     if isinstance(value, BaseModel):

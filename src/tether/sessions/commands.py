@@ -1,5 +1,3 @@
-"""Client tool commands share bounded task ownership, leases and request retries."""
-
 from uuid import uuid4
 
 from tether.types.canonical import canonical

@@ -1,5 +1,3 @@
-"""Logical context port checks with explicit profile-oracle and executor obligations."""
-
 from __future__ import annotations
 
 import asyncio

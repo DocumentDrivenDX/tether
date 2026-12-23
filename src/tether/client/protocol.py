@@ -1,5 +1,3 @@
-"""Transport-neutral public client protocol and values."""
-
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Mapping, Sequence
@@ -35,8 +33,6 @@ from tether.types.storage import (
 
 
 class ClientReadProtocol(Protocol):
-    """Transport-neutral reads, including the resumable change feed."""
-
     async def list(
         self,
         query: SessionQuery | None = None,
@@ -81,8 +77,6 @@ class ClientReadProtocol(Protocol):
 
 
 class ClientWriteProtocol(Protocol):
-    """Transport-neutral session commands and accepted-turn outcomes."""
-
     @property
     def capabilities(self) -> ClientCapabilities: ...
 

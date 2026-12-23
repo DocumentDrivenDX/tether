@@ -1,5 +1,3 @@
-"""Indexed pending/effect metadata and persisted feed checks, with fabricated immutable refs."""
-
 import asyncio
 
 from tether.types.canonical import digest

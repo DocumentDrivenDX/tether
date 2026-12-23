@@ -1,5 +1,3 @@
-"""Current caller authorization and bounded, verified source disclosure."""
-
 from __future__ import annotations
 
 import asyncio

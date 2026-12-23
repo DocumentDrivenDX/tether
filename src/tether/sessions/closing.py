@@ -1,5 +1,3 @@
-"""Owner-authorized lease-serialized close with idempotent closed reads."""
-
 from uuid import uuid4
 
 from tether.engine import Engine

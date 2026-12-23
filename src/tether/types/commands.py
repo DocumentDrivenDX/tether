@@ -1,5 +1,3 @@
-"""Immutable request envelopes for caller-origin operations; no model provenance."""
-
 from typing import Literal
 
 from pydantic import Field

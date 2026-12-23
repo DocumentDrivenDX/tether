@@ -1,5 +1,3 @@
-"""Journal-only indexes. Rebuilding these must reproduce every committed projection."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace

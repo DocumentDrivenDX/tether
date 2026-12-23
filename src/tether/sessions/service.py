@@ -1,5 +1,3 @@
-"""Async composition lifetime; resources and identity never come from the environment."""
-
 from __future__ import annotations
 
 import asyncio
@@ -149,7 +147,6 @@ class SessionService:
             task.exception()
 
     async def wait_closed(self) -> bool:
-        """Await an initiated physical drain without transferring its ownership."""
         self.access.check_loop()
         if not self.closed:
             raise RuntimeError("tether_not_closing")

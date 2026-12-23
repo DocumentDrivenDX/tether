@@ -1,5 +1,3 @@
-"""Bounded history and physical-attempt reads from committed session addresses."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

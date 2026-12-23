@@ -1,5 +1,3 @@
-"""Reusable public-port checks; reports distinguish logical cases from full profile evidence."""
-
 from .archive import archive_suite as archive_suite
 from .context import ContextStrategyFactory as ContextStrategyFactory
 from .context import TokenEstimatorFactory as TokenEstimatorFactory

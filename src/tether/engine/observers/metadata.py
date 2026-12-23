@@ -1,5 +1,3 @@
-"""Closed, typed accepted-fact registry; content and opaque extensions never pass through."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -97,7 +95,6 @@ KINDS = {
     "x.effects.resolved": "x.effects.resolved",
     "x.effects.replayed": "x.effects.replayed",
 }
-# One gate for several stored messages names how many it covers and their journal range.
 COVERAGE = ("message_count", "first_position", "last_position")
 FIELDS = {
     "x.context.failed": ("reason",),

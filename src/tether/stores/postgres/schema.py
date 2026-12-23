@@ -1,5 +1,3 @@
-"""Explicit exportable migrations; ordinary root construction only verifies them."""
-
 import hashlib
 import re
 from typing import LiteralString, cast
@@ -94,12 +92,6 @@ async def inspect(
     revision: int = REVISION,
     durability_profile: PostgresDurabilityProfile = NATIVE_POSTGRES_PROFILE,
 ) -> UUID:
-    """Check tables, revision, identity and durability settings in one round trip.
-
-    Every transaction runs this, so it is one statement. The metadata row travels as JSON: the
-    statement then names none of its columns, and a changed column is reported by the catalog
-    comparison, which comes first.
-    """
     names = [table.name for table in (*BASE_TABLES, *EXECUTION_TABLES)]
     try:
         cursor = await connection.execute(

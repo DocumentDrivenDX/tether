@@ -1,5 +1,3 @@
-"""One bounded ModelPort response, shared by Agent and governed auxiliary requests."""
-
 import asyncio
 
 from tether.models import checked_stream, managed
@@ -16,8 +14,6 @@ from .validation import validate_response
 
 
 class IncompleteModelResponse(Exception):
-    """A known accepted non-executable terminal; never an SDK or provider retry signal."""
-
     def __init__(self, reason: str) -> None:
         self.reason = reason
         super().__init__(reason)

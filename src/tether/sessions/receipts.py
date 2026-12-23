@@ -1,5 +1,3 @@
-"""Validate one content-bearing store result before metadata-only observation."""
-
 from typing import TypeVar
 
 from tether.types.canonical import canonical

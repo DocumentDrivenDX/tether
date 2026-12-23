@@ -1,5 +1,3 @@
-"""Shared request and accepted-turn primitives for the remote client."""
-
 from __future__ import annotations
 
 import asyncio
@@ -44,8 +42,6 @@ class AcceptedTurn:
 
 
 class RemoteOperations:
-    """Shared request, credentials, and lifecycle state for remote views."""
-
     def __init__(
         self,
         settings: RemoteClientSettings,

@@ -1,5 +1,3 @@
-"""Indexed caller-scoped reads; all semantic writers serialize on the owner head."""
-
 from typing import Literal
 
 from psycopg import sql

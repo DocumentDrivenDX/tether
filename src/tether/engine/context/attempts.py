@@ -1,5 +1,3 @@
-"""Custom attempt recorders retain accounting semantics, never an Engine context bypass."""
-
 from typing import Protocol
 
 from tether.types import (

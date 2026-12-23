@@ -1,5 +1,3 @@
-"""Reads run on the reader pool and see the last committed transaction."""
-
 from __future__ import annotations
 
 import asyncio

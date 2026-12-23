@@ -1,5 +1,3 @@
-"""Pure explicit caller scopes; database ownership never follows model attribution."""
-
 from tether.types.execution import Actor, ExecutionDenied, copy_actor
 from tether.types.lifetime import WorkerLifetime
 from tether.types.storage import StoreCapabilities, StoreError

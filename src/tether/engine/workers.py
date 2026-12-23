@@ -1,5 +1,3 @@
-"""Separate physical executor permits from actual retained operation completion."""
-
 from __future__ import annotations
 
 import asyncio
@@ -134,8 +132,6 @@ def observed_async(
     async def invoke(*args: object) -> T:
         with observe.body(False):
             value = function(*args)
-            # The selected function is async; await its initial body only. Operation
-            # owns any further awaitable returned by that body independently.
             result = await cast(Awaitable[T], value)
             observe.returned(inspect.isawaitable(result))
             return result

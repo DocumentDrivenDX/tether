@@ -1,5 +1,3 @@
-"""Scalar lifecycle observations distinguish waiting, body exit and owned completion."""
-
 from __future__ import annotations
 
 import asyncio

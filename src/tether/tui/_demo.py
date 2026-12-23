@@ -1,5 +1,3 @@
-"""Composition and resource ownership for the local terminal demo."""
-
 from __future__ import annotations
 
 from pathlib import Path

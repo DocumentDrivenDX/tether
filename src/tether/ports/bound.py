@@ -1,5 +1,3 @@
-"""Non-owning explicit caller scopes for owner-oriented storage adapters."""
-
 from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 from typing import Literal

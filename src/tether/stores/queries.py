@@ -1,5 +1,3 @@
-"""Metadata-only keyset queries; cursors carry position, never authority."""
-
 from __future__ import annotations
 
 import base64
@@ -91,8 +89,6 @@ def page(
             reverse=descending,
         )
     except OverflowError:
-        # Preserve the original canonical-string ordering when UTC conversion
-        # cannot represent an extreme local datetime.
         selected = sorted(
             selected_values,
             key=lambda summary: position(summary, query),

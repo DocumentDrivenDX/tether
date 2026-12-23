@@ -1,5 +1,3 @@
-"""Explicit specification changes publish only after every prior call group settles."""
-
 from collections.abc import Callable
 
 from tether.types.canonical import digest

@@ -1,5 +1,3 @@
-"""Bounded standard-library web helpers for the trusted reference tools."""
-
 from __future__ import annotations
 
 import ipaddress
@@ -47,7 +45,6 @@ class Redirects(HTTPRedirectHandler):
 
 
 def fetch_text(url: str) -> tuple[str, str, str, bool]:
-    # Both initial URLs and redirect targets are restricted to HTTP(S).
     request = Request(  # noqa: S310 — validate_url enforces the scheme
         validate_url(url), headers={"User-Agent": "Tether-reference/1.0"}
     )

@@ -1,5 +1,3 @@
-"""Known journal decisions precede independent participant actions and survive restart."""
-
 import asyncio
 from collections.abc import Sequence
 from functools import partial
@@ -152,7 +150,6 @@ async def shared(
     if not isinstance(gov.log, SettlementLog):
         raise ExecutionDenied("settlement_shared_unsupported")
     expected = "rolled_back" if withheld else "committed"
-    # The adapter publishes decision, application change and result under one fence.
     try:
         await gov.commit(
             [*entries, pending, status_entry(gov, binding, expected)],
