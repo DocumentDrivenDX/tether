@@ -1,5 +1,3 @@
-"""Deployment factory selected by ``TETHER_APP_RUNTIME=reference_runtime:create``."""
-
 from __future__ import annotations
 
 import os
@@ -35,7 +33,6 @@ _SETTING_NAMES = (
 
 
 def create() -> RuntimeBindings:
-    """Map an explicit non-secret allowlist into carrier composition values."""
     values = {name: os.environ[name] for name in _SETTING_NAMES if name in os.environ}  # noqa: TID251
     settings, api_settings, ui_settings = deployment_settings(values)
     infrastructure_actor, source = lakebase_source(values)

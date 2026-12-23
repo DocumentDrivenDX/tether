@@ -1,5 +1,3 @@
-"""Deterministic tests for the opt-in shared-session qualification scenario."""
-
 from __future__ import annotations
 
 import asyncio

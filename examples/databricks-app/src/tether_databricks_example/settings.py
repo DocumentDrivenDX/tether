@@ -1,5 +1,3 @@
-"""Allowlisted non-secret deployment settings for the reference app."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -20,7 +18,6 @@ from .postgres import LakebaseConnectionSource, LakebaseSettings, app_service_wo
 def deployment_settings(
     values: Mapping[str, str],
 ) -> tuple[DatabricksAppSettings, ApiSettings, UiSettings]:
-    """Parse only public settings; secrets remain in explicit credential providers."""
     required = (
         "DATABRICKS_APP_PORT",
         "DATABRICKS_HOST",
@@ -68,7 +65,6 @@ def deployment_settings(
 
 
 def lakebase_source(values: Mapping[str, str]) -> tuple[Actor, LakebaseConnectionSource]:
-    """Create explicit app identity and request-scoped OAuth source values."""
     required = (
         "DATABRICKS_HOST",
         "TETHER_PG_ENDPOINT",

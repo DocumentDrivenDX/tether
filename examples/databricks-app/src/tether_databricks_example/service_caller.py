@@ -1,5 +1,3 @@
-"""Explicit service-principal caller authentication for qualification only."""
-
 from __future__ import annotations
 
 import asyncio
@@ -9,8 +7,6 @@ from tether_databricks import ServiceCallerIdentity
 
 
 class DatabricksServiceCallerAuthenticator:
-    """Verify a request token against an explicit Databricks service principal."""
-
     def __init__(
         self,
         *,
