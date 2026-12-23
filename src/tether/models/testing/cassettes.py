@@ -1,5 +1,3 @@
-"""Fabricated-only JSONL recording and verified deterministic replay."""
-
 from __future__ import annotations
 
 import asyncio

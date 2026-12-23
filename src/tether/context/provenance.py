@@ -1,5 +1,3 @@
-"""Linear ordered provenance checks never infer source identity from redacted text."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

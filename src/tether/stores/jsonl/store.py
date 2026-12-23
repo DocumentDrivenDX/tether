@@ -1,5 +1,3 @@
-"""Atomic JSONL journal batches, materialized projections and process-scoped leases."""
-
 from __future__ import annotations
 
 import asyncio
@@ -289,8 +287,6 @@ class JsonlSessionStore(SessionReads):
         try:
             yield handle
         except CommitUnknown:
-            # History and journal may share one poisoned writer. Preserve uncertainty;
-            # lease cleanup cannot publish another fact or prove the old cache current.
             self._mark_failed()
             raise
         finally:

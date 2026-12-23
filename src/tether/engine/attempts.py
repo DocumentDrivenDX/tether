@@ -1,5 +1,3 @@
-"""Current-policy, fenced intent for every physical model attempt."""
-
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
@@ -105,7 +103,6 @@ class JournalAttemptRecorder:
         self.live_offsets[identity.attempt_id] = 0
 
     async def disclose_delta(self, identity: AttemptIdentity | None, text: str) -> None:
-        """Disclose only text bound to an accepted physical start and current read policy."""
         if not text or self.live_text is None or identity is None:
             return
         value = self.started.get(identity.attempt_id)

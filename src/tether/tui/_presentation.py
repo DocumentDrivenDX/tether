@@ -1,5 +1,3 @@
-"""Textual reference UI for the offline, single-owner local demo profile."""
-
 from __future__ import annotations
 
 import asyncio
@@ -39,8 +37,6 @@ from .terminal import terminal_notice
 
 
 class SessionApp(App[None]):
-    """Textual presentation that borrows an embedded or remote client."""
-
     TITLE = "Tether · client"
     BINDINGS: ClassVar = [("ctrl+n", "new_session", "New session")]
     CSS = """
@@ -124,8 +120,6 @@ class SessionApp(App[None]):
     async def action_new_session(self) -> None:
         if self.client is None:
             return
-        # Clear the old draft before switching: text typed once the new session
-        # is selected belongs to it and must survive the refresh below.
         field = self.query_one("#message", Input)
         field.value = ""
         session = await self.client.create(
@@ -171,7 +165,6 @@ class SessionApp(App[None]):
         listing = next((node for node in self.query(ListView) if node.id == "sessions"), None)
         if listing is None:
             return
-        # Keep mounted rows selectable while the follower refreshes the list.
         rows = {row.name: row for row in listing.children}
         for item in page.items:
             text = f"{item.title or item.id} · {item.status}"
@@ -418,8 +411,6 @@ class SessionApp(App[None]):
 
 
 class ClientApp(SessionApp):
-    """Textual client UI that borrows an embedded or remote client."""
-
     def __init__(self, client: ClientProtocol, *, session_id: str | None = None) -> None:
         super().__init__(client, session_id=session_id)
 

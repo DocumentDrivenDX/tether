@@ -1,5 +1,3 @@
-"""Bounded turn-local content, enlisted only with its accepting journal batch."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

@@ -1,5 +1,3 @@
-"""Non-secret database namespace ownership, retained through actual worker exit."""
-
 import asyncio
 from dataclasses import dataclass, field
 from threading import RLock
@@ -9,8 +7,6 @@ from tether.types.lifetime import WorkerLifetime
 
 
 class RootWorkers(WorkerLifetime):
-    """Root-local submission gate over the namespace's concrete actual-worker registry."""
-
     def __init__(self, shared: WorkerLifetime) -> None:
         super().__init__()
         self.shared = shared

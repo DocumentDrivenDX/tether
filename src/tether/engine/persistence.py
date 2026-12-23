@@ -1,5 +1,3 @@
-"""Settle owned persistence before cancellation can release turn ownership."""
-
 from __future__ import annotations
 
 import asyncio
@@ -12,8 +10,6 @@ T = TypeVar("T")
 
 
 async def settled(operation: Awaitable[T], *, cancel_after: bool = True) -> T:
-    # Real persistence failures retain authority over cancellation. CommitUnknown
-    # keeps the backend's reopen/refusal guard; success includes local publication.
     value, cancelled = await settle_completion(operation)
     if cancelled and cancel_after:
         raise asyncio.CancelledError

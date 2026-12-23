@@ -1,5 +1,3 @@
-"""Shared immutable exchange/source verification, independent of storage transport."""
-
 from tether.types import Message, ModelResponse
 from tether.types.canonical import digest
 from tether.types.history import ExchangeBinding, HistoryRecord

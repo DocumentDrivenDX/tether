@@ -1,5 +1,3 @@
-"""Application-selected tool-free purposes; scheduling remains application owned."""
-
 from pydantic import Field
 
 from tether.types import ModelExecutionLimits, Payload

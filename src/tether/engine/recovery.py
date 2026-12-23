@@ -1,5 +1,3 @@
-"""Pure journal recovery planning; no history hydration or tool/model dispatch."""
-
 from collections.abc import Mapping, Sequence
 
 from tether.types.canonical import digest

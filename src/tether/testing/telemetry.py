@@ -1,5 +1,3 @@
-"""Bounded recording doubles; explicit fabricated ids do not prove real ingestion."""
-
 from __future__ import annotations
 
 import math
@@ -81,11 +79,6 @@ class ListAuditSink:
 
 
 class SelectingAuditSink(ListAuditSink):
-    """Bounded capture that declines, before queueing, what `accept` refuses.
-
-    A `SelectiveAuditSink` double. `accept` answers from the record's values only; the sink
-    counts its answers in `accepted` and `declined`."""
-
     def __init__(
         self,
         *,

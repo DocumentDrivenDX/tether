@@ -1,5 +1,3 @@
-"""Explicit offline model/context factories for fabricated reference and conformance cases."""
-
 from collections.abc import Sequence
 from typing import Literal, TypedDict
 
@@ -32,7 +30,6 @@ def replay_model(cassette: str, *, mode: Literal["sequence", "keyed"] = "sequenc
 
 
 def fabricated_model_context() -> FabricatedContext:
-    """Fixture budgets only; this never qualifies a live model's wire capacity."""
     context = fabricated_context()
     return {"context_config": context["context_config"], "estimator": context["estimator"]}
 

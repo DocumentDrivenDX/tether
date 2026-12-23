@@ -1,5 +1,3 @@
-"""Internal preparation state consumed by the summary modules without import cycles."""
-
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 

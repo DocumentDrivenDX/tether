@@ -1,5 +1,3 @@
-"""Final aggregate permission checks before returning hydrated payloads."""
-
 from __future__ import annotations
 
 from tether.types.client import CallDetail, HistoryPage

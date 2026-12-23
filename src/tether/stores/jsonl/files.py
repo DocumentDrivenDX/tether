@@ -1,5 +1,3 @@
-"""Canonical checksummed batches and durable acknowledged-prefix witnesses."""
-
 from __future__ import annotations
 
 import os

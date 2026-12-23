@@ -1,5 +1,3 @@
-"""Indexed unresolved-effect metadata; original intent facts remain authoritative."""
-
 from itertools import pairwise
 
 from psycopg import sql

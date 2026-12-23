@@ -1,5 +1,3 @@
-"""Persisted owner-sequence polling; filtering never skips unobserved owner changes."""
-
 import asyncio
 from collections.abc import AsyncGenerator, Callable, Sequence
 

@@ -1,5 +1,3 @@
-"""Compare cached columns without returning untrusted variable-width metadata."""
-
 from collections.abc import Sequence
 
 from psycopg import AsyncConnection, sql
@@ -31,7 +29,6 @@ async def verify(
     owner: bytes,
     summaries: Sequence[SessionSummary],
 ) -> None:
-    # Bounded parameter groups remain below the protocol limit for any configured page size.
     for start in range(0, len(summaries), 128):
         batch = summaries[start : start + 128]
         cursor = await connection.execute(

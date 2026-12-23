@@ -1,5 +1,3 @@
-"""Optional archive boundaries; original execution and history remain independent."""
-
 from collections.abc import Mapping, Sequence
 from typing import Literal, Protocol, Self
 

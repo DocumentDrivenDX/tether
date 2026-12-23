@@ -1,5 +1,3 @@
-"""Loopback OTLP tracer. Closed span fields only; the endpoint is literal loopback."""
-
 from __future__ import annotations
 
 import asyncio
@@ -256,8 +254,6 @@ class _SpanContext:
 
 
 class LocalOtlpProfile:
-    """One non-global provider. A caller exporter replaces the loopback client."""
-
     def __init__(
         self,
         *,

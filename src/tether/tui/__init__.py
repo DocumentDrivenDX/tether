@@ -1,5 +1,3 @@
-"""Textual client UI and lazy compatibility exports for the local demo."""
-
 from typing import TYPE_CHECKING
 
 from ._presentation import ClientApp as ClientApp

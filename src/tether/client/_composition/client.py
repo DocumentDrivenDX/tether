@@ -1,5 +1,3 @@
-"""Owner-bound Client facade."""
-
 from collections.abc import AsyncIterator, Mapping, Sequence
 from typing import Literal
 
@@ -215,8 +213,6 @@ class Client(ClientTurnOperations, OperationClient, ClientReads):
 
 
 class BoundClient(Client):
-    """Internal implementation constructed with an owner-bound service."""
-
     def __init__(self, service: SessionService, actor: Actor) -> None:
         ClientReads.__init__(self, service.access, actor, service.archives)
         self._service = service

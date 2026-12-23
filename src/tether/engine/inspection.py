@@ -1,5 +1,3 @@
-"""Read-only pending validation shared by inspection and deferred reconstruction."""
-
 from __future__ import annotations
 
 import asyncio

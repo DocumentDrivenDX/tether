@@ -1,5 +1,3 @@
-"""Multi-process JSONL history with per-operation POSIX file locks."""
-
 from __future__ import annotations
 
 import asyncio
@@ -32,8 +30,6 @@ T = TypeVar("T")
 
 
 class SharedJsonlHistory:
-    """Append-only JSONL history shared across processes on one local filesystem."""
-
     id = "jsonl"
 
     def __init__(self, path: Path, limits: StorageLimits) -> None:

@@ -1,5 +1,3 @@
-"""Versioned derivative SDK codecs; expected bindings come from the caller's journal."""
-
 from importlib.metadata import version
 
 from pydantic import Field, JsonValue, ValidationError

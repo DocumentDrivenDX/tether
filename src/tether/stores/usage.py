@@ -1,5 +1,3 @@
-"""Compatibility exports for the shared per-attempt accounting reducer."""
-
 from tether.types.usage import (
     UsageChange,
     add_usage,

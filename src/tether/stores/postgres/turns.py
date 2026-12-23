@@ -1,5 +1,3 @@
-"""Known lease acquisition and retained metadata cleanup share one exception scope."""
-
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager, suppress
@@ -29,7 +27,6 @@ async def lease(store: Capture, session_id: str, turn_id: str) -> AsyncGenerator
     try:
         yield token
     except BaseException:
-        # Cleanup is observed; refusal leaves expiry recovery and the original failure.
         with suppress(BaseException):
             await finish(store, token)
         raise

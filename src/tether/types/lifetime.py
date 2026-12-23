@@ -1,5 +1,3 @@
-"""Process-local actual-worker ownership, scoped to a storage namespace."""
-
 import asyncio
 from collections.abc import Awaitable, Callable
 from contextvars import Context
@@ -7,8 +5,6 @@ from typing import TypeVar
 
 
 class WorkerLifetime:
-    """Concrete ownership handle shared by leased logs; never durable evidence."""
-
     def __init__(self, on_idle: Callable[[], None] | None = None) -> None:
         self.active: dict[asyncio.Future[object], str] = {}
         self.closed = False
@@ -60,7 +56,6 @@ T = TypeVar("T")
 
 
 async def settle_completion(operation: Awaitable[T]) -> tuple[T, bool]:
-    """Return physical completion plus any deferred waiter cancellation."""
     task = asyncio.ensure_future(operation)
     cancelled = False
     while not task.done():

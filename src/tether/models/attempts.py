@@ -1,5 +1,3 @@
-"""Common scope validation for reserved physical attempt identities."""
-
 from tether.types import AttemptIdentity, ModelAttemptDenied, ModelRequest
 
 

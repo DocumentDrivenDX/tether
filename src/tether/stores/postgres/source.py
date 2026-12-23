@@ -1,5 +1,3 @@
-"""Applications supply idle async connections and own credential/pool/RLS policy."""
-
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 

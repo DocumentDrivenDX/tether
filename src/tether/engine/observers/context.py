@@ -1,5 +1,3 @@
-"""Closed context metadata contains no original, summary, marker or tool content."""
-
 from tether.types import JsonValue
 from tether.types.context import CompactionRecord, ContextUse
 from tether.types.execution import Entry

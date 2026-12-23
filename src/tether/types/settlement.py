@@ -1,5 +1,3 @@
-"""Durable settlement identity and independent-backend reconciliation ports."""
-
 from collections.abc import Sequence
 from typing import Literal, Protocol, runtime_checkable
 

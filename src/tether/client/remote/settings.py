@@ -1,5 +1,3 @@
-"""Settings for an HTTP-backed public client."""
-
 from __future__ import annotations
 
 import math
@@ -11,8 +9,6 @@ from tether.client.protocol import CredentialProvider
 
 @dataclass(frozen=True)
 class RemoteClientSettings:
-    """Origin, API prefix, credential source, and request bounds for a remote client."""
-
     base_url: str
     credential_provider: CredentialProvider
     api_prefix: str = "/api/v1"

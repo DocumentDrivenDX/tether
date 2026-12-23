@@ -1,5 +1,3 @@
-"""The existing governed ports used by auxiliary calls; no independent Agent runner."""
-
 from collections.abc import Callable
 from dataclasses import dataclass
 

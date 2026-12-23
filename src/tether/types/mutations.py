@@ -1,5 +1,3 @@
-"""Optional atomic metadata receipts; content-bearing results never become audit packets."""
-
 from __future__ import annotations
 
 from typing import Annotated, Literal, Protocol, Self, runtime_checkable

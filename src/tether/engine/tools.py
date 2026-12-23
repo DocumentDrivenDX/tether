@@ -1,5 +1,3 @@
-"""Ordered tool gates. No SDK type or tool scheduling enters this module."""
-
 from __future__ import annotations
 
 import asyncio
@@ -312,7 +310,6 @@ class ToolExecutor:
             invocation_id=inv.id,
             intent_position=existing_intent.index if existing_intent is not None else None,
         )
-        # Nothing may catch or normalize a failed intent append into dispatch permission.
         try:
             async with asyncio.timeout(
                 tool.timeout_seconds or self.gov.limits.tool_timeout_seconds
@@ -330,7 +327,7 @@ class ToolExecutor:
                 else ToolOutput(text=value)
             )
         except asyncio.CancelledError:
-            raise  # The accepted effectful intent remains unresolved.
+            raise
         except Exception:
             reason = "outcome_unknown" if tool.effect == "effectful" else "tool_error"
             return await self.result(

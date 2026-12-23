@@ -1,5 +1,3 @@
-"""Bounded, currently authorized original snapshots; no SDK history is authoritative."""
-
 from dataclasses import dataclass
 
 from tether.context.provenance import SourceProjection

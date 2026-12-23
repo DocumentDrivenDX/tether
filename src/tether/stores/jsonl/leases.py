@@ -1,5 +1,3 @@
-"""Generation fencing is checked inside the file writer before any journal bytes."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

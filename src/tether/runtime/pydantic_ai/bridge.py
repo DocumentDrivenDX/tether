@@ -1,5 +1,3 @@
-"""Agent's generic Model delegates only through the Tether model boundary."""
-
 from __future__ import annotations
 
 import asyncio
@@ -35,8 +33,6 @@ PrepareModel = Callable[[ModelRequest], Awaitable[ModelRequest]]
 
 
 class PortModel(Model):
-    """One run-local bridge; mandatory preparation owns current read/context/policy gates."""
-
     def __init__(
         self,
         port: ModelPort,
@@ -137,8 +133,6 @@ class PortModel(Model):
 
 @dataclass(frozen=True)
 class AgentModelResult:
-    """Observed response only. SDK projections do not establish durable acceptance."""
-
     response: ModelResponse
     messages: tuple[ModelMessage, ...]
 
@@ -151,7 +145,6 @@ async def run_agent(
     prepare: PrepareModel,
     authorize_history: Callable[[], Awaitable[None]],
 ) -> AgentModelResult:
-    """Slice 1: text or deferred proposals; no function may dispatch before slice 2 gates."""
     await authorize_history()
     request = copy_request(request)
 

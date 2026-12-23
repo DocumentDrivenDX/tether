@@ -1,5 +1,3 @@
-"""Volatile conformance store using the same projection/lease implementation."""
-
 from __future__ import annotations
 
 import asyncio

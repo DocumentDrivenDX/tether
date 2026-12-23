@@ -1,5 +1,3 @@
-"""A lease is a row: the holder presents its token, and the heartbeat is the expiry time."""
-
 from __future__ import annotations
 
 import sqlite3

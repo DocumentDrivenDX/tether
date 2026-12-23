@@ -1,5 +1,3 @@
-"""Bounded canonical journal capture; reconstruction runs after database resources exit."""
-
 from dataclasses import dataclass
 
 from psycopg import sql

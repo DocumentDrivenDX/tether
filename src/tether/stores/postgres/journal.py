@@ -1,5 +1,3 @@
-"""Internal transactional entry/index/projection primitives under owner/session locks."""
-
 from collections.abc import Sequence
 from datetime import datetime
 

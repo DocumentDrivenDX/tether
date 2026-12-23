@@ -1,5 +1,3 @@
-"""Explicit remote terminal composition; no credential or endpoint discovery."""
-
 from __future__ import annotations
 
 import argparse

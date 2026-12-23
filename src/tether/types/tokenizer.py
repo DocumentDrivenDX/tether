@@ -1,5 +1,3 @@
-"""Provider-neutral configuration for an explicitly supplied tokenizer vocabulary."""
-
 from typing import Annotated
 
 from pydantic import Field, model_validator

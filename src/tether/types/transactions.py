@@ -1,5 +1,3 @@
-"""Optional additive companions for turn-scoped authoritative history."""
-
 from typing import Protocol, runtime_checkable
 
 from tether.types.execution import MessageHistory, TurnLog

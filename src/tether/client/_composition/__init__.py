@@ -1,5 +1,3 @@
-"""Private composition root for the public client host."""
-
 from .client import Client as Client
 from .host import (
     ClientHost as ClientHost,

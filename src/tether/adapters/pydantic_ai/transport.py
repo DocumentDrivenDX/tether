@@ -1,5 +1,3 @@
-"""Mediated native SDK transport: reserve, render, start, egress, observe."""
-
 from __future__ import annotations
 
 import json
@@ -34,7 +32,6 @@ from .wire import (
 
 
 def attributed(error: ModelUnavailable, receipt: ResponseReceipt) -> ModelUnavailable:
-    """The same failure, carrying the gateway's request id and receipt it already sent."""
     if error.receipt is not None and error.request_id is not None:
         return error
     return ModelUnavailable(
@@ -81,7 +78,6 @@ class CapturedStream(httpx.AsyncByteStream):
             await self.response.aclose()
 
     def _record_failure(self, error: Exception) -> None:
-        """Keep the first failure, carrying the request id and receipt already observed."""
         stored = self.transport.local_error
         if stored is None:
             if isinstance(error, ModelUnavailable):
@@ -114,8 +110,6 @@ class CapturedStream(httpx.AsyncByteStream):
 
 
 class AttemptTransport(httpx.AsyncBaseTransport):
-    """One request-local transport. Its caller owns the underlying pooled transport."""
-
     def __init__(
         self,
         inner: httpx.AsyncBaseTransport,
@@ -387,7 +381,6 @@ def wire_observation(status: int, data: bytes) -> JsonValue:
 
 
 def synthetic_stream(response: ModelResponse, model: str) -> bytes:
-    """Adapt a server that ignored stream=true to a single validated SDK frame."""
     identifier = (
         response.receipt.response_id
         if response.receipt is not None and response.receipt.response_id

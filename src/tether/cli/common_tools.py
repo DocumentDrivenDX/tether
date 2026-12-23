@@ -1,5 +1,3 @@
-"""Opt-in reference tools. Synchronous I/O is offloaded by the engine's worker owner."""
-
 from __future__ import annotations
 
 import asyncio
@@ -58,7 +56,6 @@ class CommonTool:
 
     def __init__(self, workspace: Path) -> None:
         self.workspace = workspace
-        # The workspace participates in the pinned tool definition / approval binding.
         self.traits: dict[str, JsonValue] = {"workspace": str(workspace)}
 
     def asks_first(self, ctx: ToolContext, args: BaseModel) -> bool:
@@ -133,18 +130,13 @@ GROUP_EXIT_SECONDS = 5.0
 
 
 async def await_group_exit(pgid: int, *, seconds: float = GROUP_EXIT_SECONDS) -> None:
-    """Return once no process remains in the killed group.
-
-    SIGKILL delivery is asynchronous, and an orphaned descendant is reaped by
-    init rather than by us, so the shell's exit does not prove the group exited.
-    """
     loop = asyncio.get_running_loop()
     deadline = loop.time() + seconds
     while True:
         try:
             os.killpg(pgid, 0)
         except (ProcessLookupError, PermissionError):
-            return  # gone, or the id now belongs to another user's group
+            return
         if loop.time() >= deadline:
             raise RuntimeError("process_group_exit_unconfirmed")
         await asyncio.sleep(0.01)
@@ -156,7 +148,6 @@ async def _reap(process: asyncio.subprocess.Process) -> None:
 
 
 async def stop_process(process: asyncio.subprocess.Process) -> None:
-    # Kill descendants even if the shell exited while they retain its output pipe.
     with suppress(ProcessLookupError):
         os.killpg(process.pid, signal.SIGSTOP)
         os.killpg(process.pid, signal.SIGKILL)
@@ -230,7 +221,6 @@ class PageTool(CommonTool):
 
 
 def common_tools(workspace: Path) -> tuple[Tool, ...]:
-    """Workspace must already be an absolute, resolved directory."""
     return tuple(
         tool(workspace) for tool in (BashTool, ReadFileTool, WriteFileTool, SearchTool, PageTool)
     )

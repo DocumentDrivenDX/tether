@@ -1,14 +1,3 @@
-"""Owner-only modes for the session file and the directories made to hold it.
-
-SQLite gives its -wal, -shm and -journal files the mode of the database, so the database
-must be private before the first connection.
-
-Only a newly created database is changed through a descriptor. The others are checked and then
-changed by path, without following a symlink. Someone who can write to the directory can swap
-in another file between the two steps. No descriptor is opened on an existing file, because
-closing it would drop this process's POSIX locks on that file.
-"""
-
 from __future__ import annotations
 
 import os
@@ -24,7 +13,6 @@ _LOCK = threading.Lock()
 
 @contextmanager
 def opening(path: Path) -> Generator[None]:
-    """Make ``path`` private, then hold other openers in this process while the caller connects."""
     with _LOCK:
         _make_parents(path.parent)
         _create(path)
@@ -62,7 +50,6 @@ def _create(path: Path) -> None:
 
 
 def _tighten(path: Path) -> None:
-    """Remove access beyond owner read and write."""
     with suppress(FileNotFoundError, NotImplementedError):
         found = path.lstat()
         if not stat.S_ISREG(found.st_mode) or found.st_uid != os.geteuid():

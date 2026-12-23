@@ -1,5 +1,3 @@
-"""Optional explicit CLI-profile credential and model discovery composition."""
-
 from __future__ import annotations
 
 from collections.abc import Generator
@@ -19,8 +17,6 @@ class DatabricksCliSettings:
 
 
 class DatabricksCliProfile:
-    """Use only the named CLI profile; never persist its returned credential."""
-
     def __init__(self, settings: DatabricksCliSettings) -> None:
         from tether.adapters.databricks import CliProfile
 
@@ -37,13 +33,6 @@ class DatabricksCliProfile:
 
 
 def service_caller_auth() -> Auth:
-    """Opt into the carrier's explicitly configured service-caller projection.
-
-    The remote client resolves Authorization afresh per request. Apps consumes
-    that header at ingress; this additional header lets the carrier verify the
-    same caller credential against its trusted forwarded principal. It is never
-    an infrastructure credential or a replacement for server-side verification.
-    """
     from httpx import Auth, Request, Response
 
     class Projection(Auth):

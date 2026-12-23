@@ -1,5 +1,3 @@
-"""Deterministic, non-executable markers preserve visible and filtered source coverage."""
-
 from collections.abc import Mapping
 
 from tether.types import Message
@@ -26,7 +24,6 @@ def merged_parts(context: ContextInput, plan: ContextPlan) -> tuple[ContextPart,
 def validated_merged(
     context: ContextInput, plan: ContextPlan, parts: tuple[ContextPart, ...]
 ) -> tuple[ContextPart, ...]:
-    """Validate the engine-owned filtered markers separately from the strategy plan."""
     context, plan = validated_input(context), validated_plan(context, plan)
     parts = tuple(copied(ContextPart, part) for part in parts)
     expected = tuple(

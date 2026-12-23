@@ -1,5 +1,3 @@
-"""Session journal/profile values; storage exceptions never become provider errors."""
-
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -234,8 +232,6 @@ class JournalFiles(Protocol):
 
 
 class StoredProjection(Payload):
-    """Internal canonical execution projection; journal entries remain authoritative."""
-
     state: SessionState
     init: SessionInit
     specs: dict[str, SpecRef] = Field(default_factory=dict)
@@ -301,7 +297,6 @@ class SessionArchive(Payload):
     state: SessionState
     init: SessionInit
     entries: tuple[Entry, ...]
-    # Content is kept separately; full restore must verify closure before importing facts.
 
 
 class DiskBatch(Payload):

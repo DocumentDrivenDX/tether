@@ -1,9 +1,3 @@
-"""Offline local profile used by the reference clients.
-
-The scripted conversation and tool write only fabricated values. No provider or
-credential is discovered from the process environment.
-"""
-
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator

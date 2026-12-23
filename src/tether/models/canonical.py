@@ -1,5 +1,3 @@
-"""Versioned canonical JSON and credential-free request snapshots."""
-
 from pydantic import JsonValue
 
 from tether.types import ModelRequest

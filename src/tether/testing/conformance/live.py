@@ -1,5 +1,3 @@
-"""Shared logical SessionStore checks; adapters own resource and fault qualification."""
-
 import asyncio
 from uuid import uuid4
 
@@ -100,7 +98,6 @@ async def metadata(h: LiveStoreFixture, ref: str) -> str:
 async def live_store_suite(
     factory: LiveStoreFactory, *, timeout_seconds: float = 30
 ) -> SuiteReport:
-    """Await in a test; factory owns isolated resources and reopens the same durable namespace."""
     if not 0 < timeout_seconds < float("inf"):
         raise ValueError("conformance_timeout_invalid")
     ref = "fabricated-conformance-" + uuid4().hex

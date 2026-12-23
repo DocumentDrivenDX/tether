@@ -1,9 +1,3 @@
-"""One HTTP/1.1 POST to an already validated address.
-
-The socket timeout is the time left on a single deadline. The response body
-is never read: the client stops at the header block and closes.
-"""
-
 from __future__ import annotations
 
 import socket

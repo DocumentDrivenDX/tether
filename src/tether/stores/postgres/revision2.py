@@ -1,5 +1,3 @@
-"""Explicit indexed execution-store schema; canonical envelopes carry native values."""
-
 from .profiles import Table
 
 DDL = (

@@ -1,5 +1,3 @@
-"""Adapter-owned named SQL operations; a generic tool never receives a connection."""
-
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from types import MappingProxyType
 from typing import Literal, Protocol, runtime_checkable

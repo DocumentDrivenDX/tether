@@ -1,5 +1,3 @@
-"""Provider-neutral slice 2 execution values; journal/content remain separate."""
-
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping, Sequence
@@ -270,8 +268,6 @@ class Policy(Protocol):
 
 
 class TurnLog(Protocol):
-    """Accepted entries and the optional lease-bound logical turn identity."""
-
     @property
     def turn_id(self) -> str | None: ...
 
@@ -288,8 +284,6 @@ class TurnLog(Protocol):
 
 
 class MessageHistory(Protocol):
-    """Message-only subset of HistoryProvider, extended with exchanges in slice 3."""
-
     async def put(
         self, *, actor: Actor, session_id: str, key: str, message: Message
     ) -> HistoryRef: ...

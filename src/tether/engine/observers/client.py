@@ -1,5 +1,3 @@
-"""Client metadata observations have no journal, disclosure or mutation authority."""
-
 from __future__ import annotations
 
 import asyncio

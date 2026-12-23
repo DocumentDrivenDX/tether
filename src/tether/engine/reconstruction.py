@@ -1,5 +1,3 @@
-"""Rebuild executable runner inputs from accepted facts and current authorized sources."""
-
 from __future__ import annotations
 
 import asyncio

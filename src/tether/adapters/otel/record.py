@@ -1,9 +1,3 @@
-"""Rebuild the exported span from closed names, statuses, attributes, and resource fields.
-
-The sets match the engine's observer vocabulary. They live here because this
-layer cannot import the engine. Anything outside them is omitted and counted.
-"""
-
 from __future__ import annotations
 
 import re

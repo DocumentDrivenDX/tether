@@ -1,5 +1,3 @@
-"""Owner-scoped projection reads shared by volatile and local durable stores."""
-
 from __future__ import annotations
 
 import asyncio
@@ -41,7 +39,6 @@ class SessionReads:
         self._change_event = asyncio.Event()
 
     def _wake_change_readers(self) -> None:
-        """Rotate and signal the current generation while publishing under lock."""
         previous = self._change_event
         self._change_event = asyncio.Event()
         previous.set()

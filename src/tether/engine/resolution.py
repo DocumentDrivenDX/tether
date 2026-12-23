@@ -1,5 +1,3 @@
-"""Manual decisions settle evidence; they never execute or manufacture success."""
-
 from collections.abc import Sequence
 from typing import Literal
 
@@ -70,7 +68,6 @@ def bound_source(gov: Governance, invocation_id: str, intent: Entry) -> Entry:
 
 
 def source_kind(source: Entry) -> Literal["message", "tool_result"]:
-    """A direct command's results stay out of the model transcript."""
     return "tool_result" if source.kind == "tool_command" else "message"
 
 
@@ -175,7 +172,6 @@ async def unknown_result(gov: Governance, invocation_id: str, intent: Entry) -> 
 
 async def notice_entry(gov: Governance, intent: Entry, inv: str, notice: str) -> NewEntry:
     message = Message(role="assistant", content=notice)
-    # A notice whose decision never landed must not collide with a later, different one.
     ref = await gov.history.put(
         actor=gov.actor,
         session_id=gov.log.session.id,
@@ -198,7 +194,6 @@ async def resolve(
     evidence: Literal["operator", "reconciler"] = "operator",
     notice: str | None = None,
 ) -> None:
-    """The one path that settles an unknown effect. Only the engine passes evidence or a notice."""
     if value.invocation_id in unresolved_settlements(gov.log.entries):
         raise ExecutionDenied("settlement_reconciliation_required")
     decisions = await authorize(gov, value.invocation_id)

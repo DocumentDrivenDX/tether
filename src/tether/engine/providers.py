@@ -1,5 +1,3 @@
-"""Narrow-only extension hooks and their bounded no-op default."""
-
 from __future__ import annotations
 
 import asyncio

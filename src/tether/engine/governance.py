@@ -1,5 +1,3 @@
-"""Current policy decisions and metadata-only append helpers."""
-
 from __future__ import annotations
 
 import asyncio
@@ -46,14 +44,11 @@ def utc_now() -> datetime:
 
 
 class AllowAll:
-    """Explicit permissive dummy; ownership and engine invariants still apply."""
-
     async def authorize(self, request: AuthzRequest) -> Decision:
         return Decision(allowed=True, reason="allowed")
 
 
 def coverage(sources: Sequence[Entry]) -> dict[str, JsonValue]:
-    """What one gate for several messages stands for: how many, and their journal range."""
     if not sources:
         return {}
     positions = [source.index for source in sources]
@@ -268,11 +263,6 @@ class Governance:
         *,
         accept: Callable[[Entry, Message], None] | None = None,
     ) -> tuple[Message, ...]:
-        """Load several stored messages under one gate, committed before the first read.
-
-        The gate stands for this load only. `accept` sees each verified message as it arrives, so
-        a caller can stop at its own bound; any failure refuses the whole load.
-        """
         refs = [(source, _reference(source.history_ref)) for source in sources]
         if not refs:
             return ()
@@ -294,7 +284,6 @@ class Governance:
     async def _load(
         self, entries: Sequence[Entry], ref: HistoryRef, source_index: int | None
     ) -> Message:
-        """Read one reachable message and check its digest. The caller has passed the gate."""
         sources = matching_sources(entries, ref, source_index=source_index)
         if len(sources) != 1:
             raise ExecutionDenied("unreachable_source")

@@ -1,5 +1,3 @@
-"""Caller-origin operations use the existing tool gates and journal authority."""
-
 import asyncio
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractContextManager

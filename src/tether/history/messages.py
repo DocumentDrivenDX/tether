@@ -1,5 +1,3 @@
-"""Message view over the full content port; execution facts grant reachability elsewhere."""
-
 from tether.types import Message
 from tether.types.execution import Actor, ExecutionDenied, HistoryRef, MessageHistory, TurnLog
 from tether.types.history import HistoryProvider, HistoryRecord

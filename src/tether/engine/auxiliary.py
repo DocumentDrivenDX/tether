@@ -1,5 +1,3 @@
-"""Tool-free bounded auxiliary calls reuse current gates, attempts and usage."""
-
 import asyncio
 from collections.abc import Callable
 from uuid import uuid4

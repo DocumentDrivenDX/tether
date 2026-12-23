@@ -1,5 +1,3 @@
-"""Caller-bound SQL session-store composition; acquisition and maintenance are explicit."""
-
 from collections.abc import AsyncGenerator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import datetime
@@ -87,7 +85,6 @@ class PostgresSessionStore(StoreReads):
     async def recover_batch(
         self, *, now: datetime, after: tuple[bytes, bytes] | None, limit: int
     ) -> tuple[tuple[RecoveredTurn, ...], tuple[bytes, bytes] | None]:
-        """Maintenance recovery in small passes; `recover` stays all-or-nothing."""
         self._check()
         if self._actor is not None or self._maintenance is None:
             raise Unsupported("maintenance_authority_required")

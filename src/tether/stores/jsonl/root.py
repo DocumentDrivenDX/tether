@@ -1,5 +1,3 @@
-"""One OS-owned local writer shared by journal and history adapters (POSIX only)."""
-
 from __future__ import annotations
 
 import asyncio
@@ -29,8 +27,6 @@ FileName = Literal["journal", "history"]
 
 
 class JsonlRoot:
-    """Explicit root lifetime; close before another process/instance may open this root."""
-
     def __init__(self, path: Path, limits: StorageLimits) -> None:
         self._loop = asyncio.get_running_loop()
         self.path, self.limits = path, limits
@@ -184,7 +180,6 @@ class JsonlRoot:
         return True
 
     async def wait_closed(self) -> bool:
-        """Wait for initiated physical closure without owning the admitted futures."""
         self._check_loop()
         if not self._closed:
             raise RuntimeError("jsonl_root_not_closing")

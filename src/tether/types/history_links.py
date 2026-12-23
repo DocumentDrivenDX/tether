@@ -1,5 +1,3 @@
-"""Pure accepted-journal selection of equivalent history replacements."""
-
 from tether.types.canonical import canonical
 from tether.types.execution import Entry, HistoryRef
 from tether.types.history import HistoryLink
@@ -14,7 +12,6 @@ def select(
     through_index: int,
     max_hops: int,
 ) -> HistoryRef:
-    """Choose the newest reachable accepted replacement at one pinned journal head."""
 
     current = original
     active: dict[bytes, HistoryLink] = {}

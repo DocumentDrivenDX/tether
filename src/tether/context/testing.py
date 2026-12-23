@@ -1,5 +1,3 @@
-"""Bounded deterministic dummies; estimates and source content are fabricated test evidence."""
-
 from collections import deque
 from collections.abc import Sequence
 from typing import TypedDict
@@ -97,7 +95,6 @@ class FabricatedContext(TypedDict):
 
 
 def fabricated_context() -> FabricatedContext:
-    """Explicit composition for fabricated demo/fixture tiers; never wire-qualified estimates."""
     return {
         "context_config": ContextConfig(
             limits={

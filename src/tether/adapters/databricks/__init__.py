@@ -1,9 +1,3 @@
-"""Explicit Databricks CLI-profile authentication and bounded model discovery.
-
-The compatible model adapter still owns inference. This connector never runs a
-model, reads a credential file itself, or returns credentials in its metadata.
-"""
-
 from __future__ import annotations
 
 import asyncio

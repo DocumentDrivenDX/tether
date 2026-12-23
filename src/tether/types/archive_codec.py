@@ -1,5 +1,3 @@
-"""Pure content-closure validation shared by live transfer and archive adapters."""
-
 from collections.abc import Iterator
 
 from tether.types import JsonValue

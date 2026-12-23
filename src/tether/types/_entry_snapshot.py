@@ -1,9 +1,3 @@
-"""Private fixed-prefix view over store-owned journal entries.
-
-Native stores pass their private append-only entry prefix. The snapshot retains
-only those references privately and copies every value crossing its boundary.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
@@ -21,13 +15,9 @@ def _ref_copy(ref: HistoryRef) -> HistoryRef:
 
 
 class EntrySnapshot(Sequence[Entry]):
-    """A stable accepted prefix with copy-on-access semantics."""
-
     __slots__ = ("_by_index", "_dense_indices", "_links_by_message", "_raw")
 
     def __init__(self, entries: Sequence[Entry]) -> None:
-        # The backing sequence is an append-only native store-owned prefix. A tuple
-        # fixes the head without deep-copying every accepted fact at each read.
         self._raw = tuple(entries)
         self._by_index: dict[int, tuple[Entry, ...]] | None = None
         self._dense_indices: bool | None = None
@@ -53,8 +43,6 @@ class EntrySnapshot(Sequence[Entry]):
 
     def __contains__(self, candidate: object) -> bool:
         if type(candidate) is Entry:
-            # Detach before equality: a caller-defined Entry subclass must never
-            # receive a raw accepted object from the store.
             safe = candidate.model_copy(deep=True)
             if type(safe.index) is int and self._has_dense_indices():
                 if safe.index < 0 or safe.index >= len(self._raw):
@@ -130,7 +118,6 @@ class EntrySnapshot(Sequence[Entry]):
 def matching_sources(
     entries: Sequence[Entry], ref: HistoryRef, *, source_index: int | None = None
 ) -> tuple[Entry, ...]:
-    """Return every matching source, preserving duplicate detection and order."""
 
     if isinstance(entries, EntrySnapshot):
         return entries.matching_sources(ref, source_index)
@@ -146,7 +133,6 @@ def matching_sources(
 
 
 def current_history_links(entries: Sequence[Entry], source_index: int) -> tuple[Entry, ...]:
-    """Return matching history-link rows as detached values in journal order."""
 
     if isinstance(entries, EntrySnapshot):
         return entries.current_history_links(source_index)

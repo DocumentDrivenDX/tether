@@ -1,5 +1,3 @@
-"""Load and store one session's projection inside the caller's transaction."""
-
 from __future__ import annotations
 
 import sqlite3

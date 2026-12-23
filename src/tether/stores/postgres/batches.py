@@ -1,5 +1,3 @@
-"""Atomic receipts retain original positions, including entries without journal keys."""
-
 from collections.abc import Sequence
 from datetime import datetime
 

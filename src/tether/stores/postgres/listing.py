@@ -1,5 +1,3 @@
-"""Owner-scoped metadata keyset queries; no transcript or history hydration."""
-
 from datetime import UTC, datetime
 
 from psycopg import sql

@@ -1,5 +1,3 @@
-"""Bounded borrowed database transactions and explicit root admission/lifetime."""
-
 import asyncio
 from collections.abc import Awaitable, Callable
 from contextvars import copy_context
@@ -133,7 +131,6 @@ class DatabaseRoot:
         )
 
     async def prepare(self, session_id: str, operation: Callable[[], T]) -> T:
-        """Retain actual pure reconstruction work through caller cancellation and shutdown."""
 
         async def prepare() -> T:
             if self.workers.closed:
@@ -154,13 +151,10 @@ class DatabaseRoot:
             self._namespace.release(self)
 
     async def wait_closed(self) -> bool:
-        """Await admitted I/O and actual workers; cancelling this wait owns neither."""
         self.check_loop()
         if not self._io.closed:
             raise RuntimeError("database_root_not_closing")
         while active := set(self._io.active) | set(self.workers.active):
-            # asyncio.wait never cancels the supplied futures when its waiter is
-            # cancelled. Other roots may share workers, so recheck after each drain.
             await asyncio.wait(active)
         self._release()
         return True

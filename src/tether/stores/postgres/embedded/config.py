@@ -1,5 +1,3 @@
-"""Explicit local server configuration; runtime paths never come from environment settings."""
-
 from pathlib import Path
 
 from tether.types import Payload, PositiveInt, PositiveSeconds

@@ -1,5 +1,3 @@
-"""Complete immutable registry generations and bounded atomic publication."""
-
 import asyncio
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
@@ -79,7 +77,6 @@ class Registry:
             if tool.name in selected:
                 raise ValueError("provider_conflict")
             tool_spec(tool)
-            # Trusted executable implementations stay bound; declaration values are copied.
             from typing import cast
 
             selected[tool.name] = PinnedTool(
@@ -165,7 +162,6 @@ class RegistryPublisher:
         try:
             unresolved = unresolved_effects(log.entries)
         except BaseException:
-            # Failed storage inspection cannot mask a primary unknown/cancelled operation.
             unresolved = True
         if unresolved:
             self._effects.setdefault(session_id, generation)

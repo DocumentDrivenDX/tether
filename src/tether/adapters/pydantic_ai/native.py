@@ -1,5 +1,3 @@
-"""Shared public native SDK composition for egress and offline wire projection."""
-
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -57,7 +55,6 @@ async def request_native_stream(
     transport: httpx.AsyncBaseTransport,
     supports_parallel_tool_calls: bool = True,
 ) -> AsyncGenerator[StreamedResponse, None]:
-    """Open Pydantic AI's native streaming request over the mediated transport."""
     async with (
         httpx.AsyncClient(
             transport=transport,

@@ -1,5 +1,3 @@
-"""Recovery preparation only; Agent executes every eligible invocation."""
-
 import asyncio
 from collections.abc import Callable, Mapping
 from functools import partial
@@ -273,7 +271,6 @@ async def execute(
         (entry for entry in reversed(gov.log.entries) if entry.kind == "turn_started"), None
     )
     spec = pinned_spec(gov.log.entries, specs)
-    # Only an explicit resume asks tools about their targets; an automatic one never does.
     check = None if automatic else partial(check_targets, gov, registry, workers, guards)
     gov.spec_id, gov.spec_version = spec.id, spec.version
     if latest is not None and latest.facts.get("origin") == "client":

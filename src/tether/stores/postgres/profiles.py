@@ -1,5 +1,3 @@
-"""Bounded catalog validation of required logged columns and uniqueness semantics."""
-
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import cast
@@ -45,7 +43,6 @@ async def verify_tables(
 
 
 def match_tables(rows: Sequence[tuple[object, ...]], tables: tuple[Table, ...]) -> None:
-    """Compare catalog rows with the required tables; rows for other tables are not judged."""
     found = {row[0]: row for row in rows}
     for table in tables:
         row = found.get(table.name)

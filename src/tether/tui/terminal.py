@@ -1,5 +1,3 @@
-"""Bounded reconstruction of the selected session's latest terminal notice."""
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -30,7 +28,6 @@ async def terminal_notice(
     *,
     current: Callable[[], bool] | None = None,
 ) -> str | None:
-    """Read a stop label from a bounded, snapshot-pinned journal prefix."""
     if snapshot.through_index < 0 or not _is_current(current):
         return None
     return await _scan_entries(client, session_id, snapshot, current)

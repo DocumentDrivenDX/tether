@@ -1,5 +1,3 @@
-"""Approximate complete-native-JSON BPE estimate, with explicit framing allowances."""
-
 from __future__ import annotations
 
 import asyncio
@@ -21,8 +19,6 @@ from .tokenizer import TokenizerProfile, local_encoding
 
 
 class WireCapture(httpx.AsyncBaseTransport):
-    """Private in-process serializer terminal. It cannot open a socket or reserve attempts."""
-
     def __init__(self, maximum: int) -> None:
         self.maximum = maximum
         self.body: bytes | None = None
@@ -52,8 +48,6 @@ class WireCapture(httpx.AsyncBaseTransport):
 
 
 class OpenAIWireEstimator:
-    """Whole JSON includes literal settings overhead; quality is always approximate."""
-
     def __init__(
         self,
         *,
@@ -107,7 +101,6 @@ class OpenAIWireEstimator:
         return self._semaphore
 
     async def estimate(self, request: ModelRequest) -> TokenEstimate:
-        # No physical identity/credential requirements apply to offline projection.
         semaphore = self._admit()
         try:
             value = snapshot(request)
@@ -163,7 +156,6 @@ class OpenAIWireEstimator:
 
 
 async def retained_count(future: asyncio.Future[TokenEstimate]) -> TokenEstimate:
-    """The enclosing callback owns actual CPU work even after its waiter is abandoned."""
     cancelled = False
     while True:
         try:

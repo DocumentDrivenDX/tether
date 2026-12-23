@@ -16,8 +16,6 @@ Purpose = Literal["answer", "summary", "correction", "auxiliary"]
 
 
 class Payload(BaseModel):
-    """Frozen fields; JSON containers are copied at trust boundaries."""
-
     model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
 
 
@@ -174,8 +172,6 @@ class ModelExecutionLimits(Payload):
 
 
 class ModelUnavailable(Exception):
-    """A short metadata-only failure. Never retain an underlying exception."""
-
     def __init__(
         self, reason: str, request_id: str | None = None, receipt: ResponseReceipt | None = None
     ) -> None:

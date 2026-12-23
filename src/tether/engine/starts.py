@@ -1,5 +1,3 @@
-"""Prepare content before atomic supersession/input acceptance, without dispatch."""
-
 from __future__ import annotations
 
 from tether.types import Message

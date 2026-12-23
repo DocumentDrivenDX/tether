@@ -1,5 +1,3 @@
-"""Pure bounded session metadata transitions, shared by RAM and SQL projections."""
-
 from dataclasses import dataclass, field
 from datetime import datetime
 

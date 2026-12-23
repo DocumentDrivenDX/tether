@@ -1,5 +1,3 @@
-"""Explicit optional compatible-model construction without exposing adapter internals."""
-
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
 from typing import Literal
@@ -23,8 +21,6 @@ class CompatibleModelSettings:
 
 
 class CompatibleModel:
-    """Own the explicitly selected adapter; callers own this resource's lifetime."""
-
     provider = "openai-compatible"
 
     def __init__(self, settings: CompatibleModelSettings) -> None:

@@ -1,5 +1,3 @@
-"""Read operations for the optional HTTP client."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -23,8 +21,6 @@ from .wire import append_param, datetime_value, decode, segment
 
 
 class RemoteReads(RemoteOperations):
-    """Read methods implementing the transport-neutral client contract."""
-
     async def list(
         self,
         query: SessionQuery | None = None,

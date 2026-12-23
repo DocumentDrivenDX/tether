@@ -1,5 +1,3 @@
-"""Choose a discovered model before opening its session composition."""
-
 from typing import cast
 
 from textual.app import ComposeResult

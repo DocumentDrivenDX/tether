@@ -1,5 +1,3 @@
-"""One text/function-tool codec. Unsupported media/reasoning is explicit."""
-
 from __future__ import annotations
 
 import json
@@ -43,7 +41,7 @@ def json_object(pairs: list[tuple[str, JsonValue]]) -> dict[str, JsonValue]:
 
 def arguments(value: object) -> dict[str, JsonValue]:
     if isinstance(value, str) and not value.strip(" \t\r\n"):
-        return {}  # Some servers send a call without arguments as an empty string.
+        return {}
     try:
         parsed = (
             json.loads(value, object_pairs_hook=json_object) if isinstance(value, str) else value

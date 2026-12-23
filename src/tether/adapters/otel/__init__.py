@@ -1,5 +1,3 @@
-"""Optional loopback OpenTelemetry tracer. Importing this package requires the otel extra."""
-
 from tether.adapters.otel.profile import (
     LocalOtlpProfile,
     ShutdownReport,

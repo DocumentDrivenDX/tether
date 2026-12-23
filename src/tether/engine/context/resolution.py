@@ -1,5 +1,3 @@
-"""Resolve a single validated plan; fresh summaries use actual accepted journal positions."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -24,7 +22,6 @@ async def resolve(
     texts: dict[int, str] = {}
     generated: list[ContextSummary] = []
     used = 0
-    # Reserve the complete allowance before the first auxiliary call.
     validated_plan(context, plan, summary_allowance=step.config.max_summary_calls_per_step)
     for position, part in enumerate(plan.parts):
         if part.kind == "summarize":
@@ -41,8 +38,6 @@ async def resolve(
         selected.append(summary)
         texts[summary.index] = text
         parts.append(part)
-    # This private materialization view advances only after actual accepted summary commits.
-    # The strategy's original source watermark and the eventual use record do not change.
     context = copied(
         ContextInput,
         context.model_copy(

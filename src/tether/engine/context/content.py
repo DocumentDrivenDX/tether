@@ -1,5 +1,3 @@
-"""Bounded current reads of accepted summary content, separate from original messages."""
-
 from __future__ import annotations
 
 from functools import partial
@@ -105,7 +103,6 @@ async def persist(step: ContextState, text: str, key: str) -> HistoryRef:
         ),
     )
     ref = stored_ref(ref)
-    # Verify the provider returned a scoped ref to exactly the accepted content.
     if (
         ref.codec != "tether-history-v1"
         or ref.kind != "summary"

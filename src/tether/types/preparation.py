@@ -1,5 +1,3 @@
-"""Post-admission preparation cannot replace an accepted request."""
-
 from typing import Literal, Protocol
 
 from pydantic import Field

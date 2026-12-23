@@ -1,5 +1,3 @@
-"""Prepare informational approval content before the atomic decision/resume commit."""
-
 from __future__ import annotations
 
 from tether.types import Message

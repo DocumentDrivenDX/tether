@@ -1,5 +1,3 @@
-"""Finite volatile settlement double; process durability requires an application adapter."""
-
 from typing import Literal
 
 from tether.testing.conformance.types import require

@@ -1,5 +1,3 @@
-"""HTTP implementation of the public client protocol (requires the `remote` extra)."""
-
 from __future__ import annotations
 
 import asyncio
@@ -38,8 +36,6 @@ from .wire import sse_events as _sse_events
 
 
 class _RemoteWrites(RemoteOperations):
-    """Mutation and accepted-turn methods implementing the client contract."""
-
     async def create(
         self,
         *,
@@ -195,8 +191,6 @@ class _RemoteWrites(RemoteOperations):
 
 
 class _RemoteFeed(RemoteOperations):
-    """Reconnecting change-feed implementation."""
-
     async def follow(
         self, *, session_id: str | None = None, since: int | None = None
     ) -> AsyncIterator[Change]:
@@ -250,6 +244,4 @@ class _RemoteFeed(RemoteOperations):
 
 
 class RemoteClient(RemoteReads, _RemoteWrites, _RemoteFeed):
-    """Actor-bound HTTP client; it never owns a Tether host or server resource."""
-
     pass

@@ -1,5 +1,3 @@
-"""Stable embedded-client API; concrete engine composition stays private."""
-
 from tether.ports import (
     AttemptRecorder,
     AuditSink,

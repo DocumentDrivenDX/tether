@@ -1,5 +1,3 @@
-"""Accepted summary provenance and current source compatibility, never cached authority."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

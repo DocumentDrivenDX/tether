@@ -49,8 +49,6 @@ class HistoryValue(Payload):
 
 
 class HistoryLink(Payload):
-    """An accepted semantic-equivalent replacement for one committed entry ref."""
-
     schema_version: Literal[1] = 1
     message_index: int = Field(ge=0)
     previous: HistoryRef

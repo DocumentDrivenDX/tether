@@ -1,5 +1,3 @@
-"""Finite audit admission/delivery with a permit retained through actual sink exit."""
-
 from __future__ import annotations
 
 import asyncio
@@ -24,8 +22,6 @@ class AuditDelivery:
         self.sink = sink if sink is not None else NoopAuditSink()
         self.limits = limits.model_copy(deep=True)
         self._disabled = sink is None
-        # Resolved once: a sink that declares `accepts_audit` (SelectiveAuditSink) skips the
-        # records it would discard before they take a pending slot.
         select = getattr(sink, "accepts_audit", None) if sink is not None else None
         self._select: Callable[..., object] | None = select if callable(select) else None
         self._lock = Lock()
@@ -77,7 +73,6 @@ class AuditDelivery:
             )
 
     def _undelivered(self) -> int:
-        # A sink that raises did receive its record; that stays in "failed" only.
         lost = self._cancelled + self._counts["dropped_closed"]
         return lost + (self._pending + (self._active is not None) if self._sealed else 0)
 
@@ -123,15 +118,13 @@ class AuditDelivery:
         if self._select is None:
             return True
         try:
-            # The sink sees the submitted record's values, never the queued packet, and runs in
-            # a clean context: it cannot read or set the submitting turn's context variables.
             answer = Context().run(
                 self._select, context=record.context, kind=record.kind, detail=record.detail
             )
         except Exception:
             answer = None
         if inspect.iscoroutine(answer):
-            answer.close()  # an `async def accepts_audit` answers nothing; never awaited
+            answer.close()
         if type(answer) is not bool:
             self._count("selection_failed")
             return True
@@ -256,8 +249,6 @@ class AuditDelivery:
             return self._pending == 0 and self._active is None and self._runner is None
 
     def _retain_until_drained(self) -> None:
-        # asyncio tracks tasks weakly. One loop-owned timer keeps this owner alive
-        # through cancellation-resistant emissions, including after bounded close.
         if self._drained():
             if self._retainer is not None:
                 self._retainer.cancel()

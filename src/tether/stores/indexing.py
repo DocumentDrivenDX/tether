@@ -1,5 +1,3 @@
-"""Pure source identities, lookup groups and pending metadata from committed facts."""
-
 from datetime import datetime
 
 from tether.types.canonical import digest

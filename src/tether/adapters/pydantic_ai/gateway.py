@@ -40,7 +40,6 @@ def _count(value: JsonValue) -> TypeGuard[int]:
 
 
 def filter_results(value: JsonValue) -> bool:
-    """Validate one category map; return whether any category reports filtering."""
     if not isinstance(value, dict):
         raise _unsupported()
     filtered = False
@@ -57,7 +56,6 @@ def filter_results(value: JsonValue) -> bool:
 
 
 def filter_error(value: JsonValue) -> None:
-    """A gateway report that its filter did not evaluate a chunk; shape-checked and dropped."""
     error = value.get("error") if isinstance(value, dict) else None
     if (
         not isinstance(value, dict)
@@ -70,7 +68,6 @@ def filter_error(value: JsonValue) -> None:
 
 
 def reasoning_parts(value: list[JsonValue]) -> None:
-    """Reasoning-summary parts are validated and dropped; they never become answer text."""
     for part in value:
         if not isinstance(part, dict) or set(part) != {"type", "summary"}:
             raise _unsupported()
@@ -150,8 +147,6 @@ def gateway_usage(value: JsonValue) -> JsonValue:
 
 
 class GatewayStreamDialect:
-    """Normalize one stream's gateway chunks to the strict chunk shape, or refuse."""
-
     def __init__(self) -> None:
         self.seen = False
         self.output_filtered = False

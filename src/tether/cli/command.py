@@ -1,5 +1,3 @@
-"""Local, fabricated reference command line over the public Client API."""
-
 from __future__ import annotations
 
 import argparse

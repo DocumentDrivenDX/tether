@@ -1,5 +1,3 @@
-"""Explicit PostgreSQL durability profiles qualified by the caller."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -8,8 +6,6 @@ from typing import Literal
 
 @dataclass(frozen=True)
 class PostgresDurabilityProfile:
-    """A named server profile; managed profiles are bound to one endpoint ID."""
-
     name: Literal["native", "databricks-lakebase-pg18"] = "native"
     endpoint_id: str | None = None
 

@@ -1,5 +1,3 @@
-"""Bounded owner-authorized metadata commands; the store serializes mutations."""
-
 from tether.types.canonical import canonical
 from tether.types.client import ReadLimit
 from tether.types.execution import Actor, ExecutionDenied, copy_actor
