@@ -1,5 +1,3 @@
-"""Bounded, truthful shutdown contracts and a composable close owner."""
-
 from __future__ import annotations
 
 import asyncio
@@ -20,12 +18,7 @@ class CarrierLifecycle(Protocol):
 
 
 class ResourceLifecycle:
-    """Close an ordered chain of owned resources within the caller's deadline.
-
-    A timed-out close task remains retained and is never canceled by this helper.
-    False or an exception retains that resource and every later dependency.
-    A later explicit close retries remaining resources, preserving earlier closes.
-    """
+    """Close owned resources in order; timed-out closes stay retained."""
 
     def __init__(self, closers: Mapping[str, Callable[[], Awaitable[bool | None]]]) -> None:
         if any(not name or not name.isascii() for name in closers):

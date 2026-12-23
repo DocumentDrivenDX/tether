@@ -1,5 +1,3 @@
-"""Optional client PostgreSQL resources preserve caller ownership and actor scope."""
-
 import pytest
 from postgres_support import database as database
 from postgres_support import postgres_server as postgres_server

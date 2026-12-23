@@ -1,5 +1,3 @@
-"""Explicit, non-secret Databricks Apps configuration values."""
-
 from __future__ import annotations
 
 import json
@@ -17,12 +15,10 @@ TrustedIngress = Literal["databricks-apps", "local"]
 
 
 class CarrierConfigurationError(ValueError):
-    """A required platform or resource setting is absent or invalid."""
+    pass
 
 
 class DatabaseProfileRef(Payload):
-    """Non-secret identity of an externally configured database profile."""
-
     source_id: str = Field(min_length=1, max_length=128)
     schema_name: str = Field(alias="schema", min_length=1, max_length=63)
     role_mode: Literal["caller", "service", "rls"]
@@ -99,7 +95,6 @@ class DatabricksAppSettings(Payload):
         *,
         trusted_ingress: TrustedIngress,
     ) -> DatabricksAppSettings:
-        """Map explicitly supplied environment-like values without reading process state."""
         allowed = {
             "DATABRICKS_APP_HOST",
             "DATABRICKS_APP_PORT",

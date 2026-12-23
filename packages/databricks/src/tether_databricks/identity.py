@@ -1,5 +1,3 @@
-"""Fail-closed request identity projection for Databricks Apps ingress."""
-
 from __future__ import annotations
 
 import logging
@@ -26,16 +24,12 @@ class ActorPreparer(Protocol):
 
 @dataclass(frozen=True)
 class ServiceCallerIdentity:
-    """An embedder-verified service identity and its dedicated Tether owner id."""
-
     actor_id: str
     principal: str
     forwarded_email: str | None = None
 
 
 class ServiceCallerAuthenticator(Protocol):
-    """Validate one bearer and map its verified principal to a dedicated actor id."""
-
     async def __call__(self, bearer_token: str, /) -> ServiceCallerIdentity | None: ...
 
 
@@ -55,8 +49,6 @@ class _RequestCredential(Credential):
 
 
 class DatabricksIdentityResolver:
-    """Bind the configured ingress identity to one current request's actor."""
-
     def __init__(
         self,
         *,

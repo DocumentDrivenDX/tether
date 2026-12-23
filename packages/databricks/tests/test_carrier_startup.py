@@ -1,5 +1,3 @@
-"""Injected child startup exits and cancellation retain carrier cleanup ownership."""
-
 from __future__ import annotations
 
 import asyncio
@@ -136,8 +134,6 @@ async def test_startup_failure_closes_owned_dependencies(failed_child, exit_kind
 
 
 async def _dispose_children(app):
-    # The refusing/canceled child may retain shutdown work; dispose only this
-    # test's owned task after verifying resource cleanup and the fixed response.
     for lifespan in app._lifespans:
         if lifespan.task is not None and not lifespan.task.done():
             lifespan.task.cancel()

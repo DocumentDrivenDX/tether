@@ -1,5 +1,3 @@
-"""The socket observer settles its request when setup reaches terminal state."""
-
 from __future__ import annotations
 
 import asyncio

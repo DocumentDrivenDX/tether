@@ -1,5 +1,3 @@
-"""Real signal, connection drain and held physical work share one deadline."""
-
 from __future__ import annotations
 
 import asyncio
@@ -238,11 +236,9 @@ async def _next_output_event(
             if next_line in done:
                 return next_line.result()
             if output_reader in done:
-                # Reader completion follows its queued EOF/error event.
                 next_line.cancel()
                 await asyncio.gather(next_line, return_exceptions=True)
                 return await queue.get()
-            # Process completion does not imply all buffered stdout was read.
         finally:
             if not next_line.done():
                 next_line.cancel()
@@ -451,7 +447,6 @@ async def test_signal_report_names_retained_worker_before_total_deadline(
         await _wait_for_output(
             output, b"FABRICATED_SERVER_READY", process_terminal, output_reader, observed
         )
-        # State markers, not a request timer, decide when this test advances.
         async with httpx.AsyncClient(timeout=None, trust_env=False) as client:  # noqa: S113
             response = await _connect_when_listening(
                 client,
