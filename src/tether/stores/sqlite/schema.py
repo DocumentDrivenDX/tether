@@ -8,6 +8,8 @@ from typing import Literal
 
 from tether.types.storage import IntegrityError, StoreError
 
+from .private import opening
+
 SCHEMA_VERSION = 1
 _TABLES = frozenset({"schema_meta", "sessions", "entries", "changes", "leases"})
 _TABLE_COLUMNS: dict[str, tuple[tuple[str, int], ...]] = {
@@ -78,15 +80,16 @@ def connect(
     busy_seconds: float,
     max_pages: int | None,
 ) -> sqlite3.Connection:
-    if path.exists() and not path.is_file():
-        raise StoreError("sqlite_path_is_directory")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path, timeout=busy_seconds, isolation_level=None)
-    try:
-        _configure(connection, write=write, synchronous=synchronous, max_pages=max_pages)
-    except BaseException:
-        connection.close()
-        raise
+    with opening(path):
+        if path.exists() and not path.is_file():
+            raise StoreError("sqlite_path_is_directory")
+        connection = sqlite3.connect(path, timeout=busy_seconds, isolation_level=None)
+        try:
+            _configure(connection, write=write, synchronous=synchronous, max_pages=max_pages)
+            connection.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+        except BaseException:
+            connection.close()
+            raise
     return connection
 
 

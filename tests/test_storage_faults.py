@@ -322,3 +322,29 @@ async def test_startup_work_limit_does_not_silently_truncate_accepted_data(tmp_p
     root = await JsonlRoot.open(tmp_path)
     assert [v.value async for v in root.scan("journal")] == [{"first": True}, {"second": True}]
     await root.aclose()
+
+
+async def test_jsonl_recover_clamps_future_now_refuses_naive_and_skips_busy_worker():
+    now = [datetime(2026, 1, 1, tzinfo=UTC)]
+    files = MemoryFiles()
+    store = await JsonlSessionStore.open(files, clock=lambda: now[0])
+    summary = await store.create("owner", SessionInit(ref="fabricated"))
+    async with store.turn(summary.id, "owner", turn_id="active") as log:
+        await log.append([NewEntry(kind="turn_started", turn_id="active")])
+        with pytest.raises(ValueError, match="invalid_recovery_datetime"):
+            await store.recover(now=datetime(2026, 1, 1))
+        assert await store.recover(now=now[0] + timedelta(hours=1)) == ()
+        now[0] += timedelta(seconds=31)
+        worker = asyncio.get_running_loop().create_future()
+        store.workers.retain(summary.id, worker)
+        try:
+            assert await store.recover(now=now[0]) == ()
+            entries = (await store.entries(summary.id, "owner", start=0, limit=50)).items
+            assert not any(e.kind == "turn_ended" for e in entries)
+        finally:
+            worker.set_result(None)
+            await asyncio.sleep(0)
+        recovered = await store.recover(now=now[0])
+        assert [(r.session_id, r.turn_id) for r in recovered] == [(summary.id, "active")]
+        entries = (await store.entries(summary.id, "owner", start=0, limit=50)).items
+        assert any(e.kind == "turn_ended" for e in entries)

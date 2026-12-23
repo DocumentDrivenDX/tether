@@ -155,13 +155,17 @@ def recover_all(
         "SELECT session_id, owner, token, expires_at FROM leases ORDER BY session_id"
     ).fetchall()
     found: list[RecoveredTurn] = []
+    candidates = 0
+    skipped = 0
     for session_id, owner, token, expires in rows:
         if not isinstance(session_id, str) or not isinstance(owner, str):
             continue
         if parse_time(expires) > at:
             continue
+        candidates += 1
         if session_id in busy:
-            raise WorkerOutstanding("worker_outstanding")
+            skipped += 1
+            continue
         index = load_index(connection, session_id, owner)
         turn_id = index.summary.active_turn_id
         if turn_id is not None:
@@ -172,6 +176,8 @@ def recover_all(
             )
         if turn_id is not None:
             found.append(RecoveredTurn(session_id=session_id, turn_id=turn_id, resumable=True))
+    if candidates and skipped == candidates:
+        raise WorkerOutstanding("worker_outstanding")
     return tuple(found)
 
 

@@ -351,6 +351,8 @@ class JsonlSessionStore(SessionReads):
         lease = self.leases.active.get(session_id)
         if lease is None or lease.expires_at > now:
             return None
+        if self.files.workers.busy(session_id):
+            return None
         data = self.index[session_id]
         recovered = None
         if data.summary.active_turn_id:
@@ -383,9 +385,12 @@ class JsonlSessionStore(SessionReads):
 
     async def recover(self, *, now: datetime) -> tuple[RecoveredTurn, ...]:
         self._limit(1)
+        if now.tzinfo is None:
+            raise ValueError("invalid_recovery_datetime")
         async with self.lock:
+            at = min(now, self.clock())
             result = [
-                await self._recover_one(session_id, now) for session_id in tuple(self.leases.active)
+                await self._recover_one(session_id, at) for session_id in tuple(self.leases.active)
             ]
             return tuple(item for item in result if item is not None)
 
