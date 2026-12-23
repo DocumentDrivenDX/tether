@@ -1,5 +1,3 @@
-"""Published-artifact refusal requires a genuine exact-cohort solver conflict."""
-
 import asyncio
 
 import pytest
@@ -62,8 +60,6 @@ def test_only_expected_old_core_constraint_refusal_is_evidence(
         assert calls[3][-1].endswith(
             "#sha256=d275bfe8ec54b893077277aee4cddd4a59ff20c9bc2f800a13e32b2de6a61c99"
         )
-        # Inspect installed metadata with the trusted parent, never a potentially
-        # executable .pth or startup module from the unqualified distribution.
         assert all("-c" not in call for call in calls)
     else:
         with pytest.raises(ValueError, match="expected_old_core_version_conflict"):

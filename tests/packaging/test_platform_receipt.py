@@ -1,5 +1,3 @@
-"""A three-case claim, stale profile or late report cannot qualify Apps."""
-
 import asyncio
 import copy
 import json

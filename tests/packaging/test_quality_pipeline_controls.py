@@ -1,5 +1,3 @@
-"""Stage failures cannot be converted into a completed aggregate receipt."""
-
 import asyncio
 import json
 from unittest.mock import AsyncMock

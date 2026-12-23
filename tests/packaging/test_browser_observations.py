@@ -1,5 +1,3 @@
-"""Machine browser evidence exposes exact outcomes without private report metadata."""
-
 import json
 
 import pytest

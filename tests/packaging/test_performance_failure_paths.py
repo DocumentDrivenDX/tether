@@ -1,5 +1,3 @@
-"""Reference performance runner failure classification, workload execution and publication."""
-
 from __future__ import annotations
 
 import asyncio

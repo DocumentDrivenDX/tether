@@ -1,5 +1,3 @@
-"""Private capture retention is explicit and never reuses existing user files."""
-
 from pathlib import Path
 
 import pytest

@@ -1,5 +1,3 @@
-"""Reference performance cannot silently use missing or small smoke budgets."""
-
 import asyncio
 import hashlib
 import json

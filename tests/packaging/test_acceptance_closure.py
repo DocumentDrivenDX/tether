@@ -1,5 +1,3 @@
-"""Release closure rejects paper mappings, stale inputs and skipped required cases."""
-
 import hashlib
 import json
 
