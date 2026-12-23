@@ -1,5 +1,3 @@
-"""Dependency order survives incomplete closes, failures and waiter cancellation."""
-
 import asyncio
 
 import pytest

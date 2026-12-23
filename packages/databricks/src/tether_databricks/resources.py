@@ -1,5 +1,3 @@
-"""Declared platform resources with an explicit, caller-owned acquisition seam."""
-
 from __future__ import annotations
 
 import asyncio
@@ -12,8 +10,6 @@ from tether.client import Payload
 
 
 class ResourceRef(Payload):
-    """A non-secret resource name and the scopes requested for it."""
-
     name: str = Field(min_length=1, max_length=128)
     kind: str = Field(min_length=1, max_length=64)
     scopes: tuple[str, ...] = ()
@@ -27,8 +23,6 @@ class ResourceRef(Payload):
 
 
 class ResourceLease(Protocol):
-    """A resource value whose ownership and cleanup are explicit."""
-
     @property
     def owned(self) -> bool: ...
 
@@ -87,7 +81,6 @@ class DatabricksResources:
         return lease
 
     async def aclose(self) -> tuple[str, ...]:
-        """Close owned leases and report failures without touching borrowed values."""
         async with self._close_lock:
             async with self._lock:
                 self._closed = True

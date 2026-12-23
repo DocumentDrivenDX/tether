@@ -1,5 +1,3 @@
-"""One-host API and UI composition with explicit identity and lifecycle seams."""
-
 from __future__ import annotations
 
 import asyncio
@@ -112,12 +110,7 @@ class CarrierASGI:
         self._lifespans: tuple[_Lifespan, ...] = ()
 
     def limit_shutdown_deadline(self, deadline: float) -> None:
-        """Tighten shutdown to an absolute time on the owning event-loop clock.
-
-        A launcher can include connection draining in its signal allowance.
-        Call before ASGI shutdown begins. Repeated calls never extend a
-        previously declared deadline.
-        """
+        """Tighten shutdown to an absolute deadline; repeated calls never extend it."""
         if self._shutdown_started:
             raise RuntimeError("carrier_shutdown_started")
         if not math.isfinite(deadline):
@@ -187,9 +180,6 @@ class CarrierASGI:
                 outstanding.append(name)
         if self._close_task is None:
             remaining = max(0.001, deadline - loop.time())
-            # The injected lifecycle needs time to return its named resource
-            # report before the outer watchdog expires. Equal nested relative
-            # deadlines race because the inner timer starts on the next turn.
             report_headroom = min(0.05, remaining / 10)
             self._close_task = asyncio.create_task(
                 self._lifecycle.close(timeout_seconds=remaining - report_headroom),

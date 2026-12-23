@@ -1,5 +1,3 @@
-"""Carrier behavior tests use fabricated actors, bindings and ASGI apps."""
-
 from __future__ import annotations
 
 import asyncio
