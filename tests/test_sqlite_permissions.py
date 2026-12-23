@@ -110,7 +110,7 @@ async def test_a_symlinked_wal_target_is_not_chmodded(tmp_path):
     target.touch()
     target.chmod(0o644)
     wal = path.with_name(path.name + "-wal")
-    wal.unlink(missing_ok=True)  # it can outlive the close
+    wal.unlink(missing_ok=True)
     wal.symlink_to(target)
     with pytest.raises(StoreError):
         await SqliteStore.open(path)
@@ -126,7 +126,6 @@ async def test_concurrent_first_opens_share_one_private_database(tmp_path, value
     assert mode(path) == 0o600
 
 
-# Each child waits for a line so that both open together. RootBusy is retryable.
 _CHILD = """
 import asyncio, os, sys
 from pathlib import Path

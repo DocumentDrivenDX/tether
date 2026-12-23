@@ -19,10 +19,6 @@ from contextlib import contextmanager, suppress
 from pathlib import Path
 
 _SUFFIXES = ("", "-wal", "-shm", "-journal")
-# Held until the connection has read the database, for two reasons. The creating descriptor
-# must close before anyone here connects, or closing it drops their locks. And SQLite creates
-# -wal and -shm under the umask before fixing their mode, so a second opener must not look at
-# them in between.
 _LOCK = threading.Lock()
 
 
@@ -50,11 +46,10 @@ def _make_parents(directory: Path) -> None:
             if not child.is_dir():
                 raise
         else:
-            child.chmod(0o700, follow_symlinks=False)  # the umask may have removed owner bits
+            child.chmod(0o700, follow_symlinks=False)
 
 
 def _create(path: Path) -> None:
-    # A dangling link must not leave SQLite to create its target under the umask.
     target = os.path.realpath(path)
     try:
         descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
@@ -68,10 +63,8 @@ def _create(path: Path) -> None:
 
 def _tighten(path: Path) -> None:
     """Remove access beyond owner read and write."""
-    # Another process may remove -wal and -shm, or a symlink may have replaced the file.
     with suppress(FileNotFoundError, NotImplementedError):
         found = path.lstat()
-        # Only the owner can chmod; a file another user shares with this one stays as is.
         if not stat.S_ISREG(found.st_mode) or found.st_uid != os.geteuid():
             return
         mode = stat.S_IMODE(found.st_mode)

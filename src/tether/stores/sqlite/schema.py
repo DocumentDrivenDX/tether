@@ -80,13 +80,12 @@ def connect(
     busy_seconds: float,
     max_pages: int | None,
 ) -> sqlite3.Connection:
-    with opening(path):  # first: a parent another thread is still making cannot be searched
+    with opening(path):
         if path.exists() and not path.is_file():
             raise StoreError("sqlite_path_is_directory")
         connection = sqlite3.connect(path, timeout=busy_seconds, isolation_level=None)
         try:
             _configure(connection, write=write, synchronous=synchronous, max_pages=max_pages)
-            # A read makes SQLite create -wal and -shm now, while other openers are held.
             connection.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
         except BaseException:
             connection.close()
