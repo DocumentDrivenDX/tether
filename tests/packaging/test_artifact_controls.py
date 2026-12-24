@@ -1,5 +1,3 @@
-"""Artifact closure controls reject drift and source checkout escapes."""
-
 import asyncio
 import json
 import sys
@@ -107,7 +105,6 @@ def test_probe_rejects_checkout_import_even_when_module_imports(tmp_path):
 
 def test_probe_fails_unexpected_dependency(tmp_path):
     script = installed_probe((), (), ("pip",))
-    # The current tool environment may omit pip: use a known installed distribution.
     script = script.replace("('pip',)", "('pydantic',)")
     result = asyncio.run(run_command([sys.executable, "-I", "-c", script], cwd=tmp_path))
     assert result.returncode != 0

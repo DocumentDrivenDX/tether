@@ -1,9 +1,3 @@
-"""Real POSIX terminal children exercise probe I/O and deterministic refusal.
-
-The child is a tiny fabricated terminal program, not the Tether installed demo;
-the separate installed matrix remains responsible for that product journey.
-"""
-
 from __future__ import annotations
 
 import asyncio

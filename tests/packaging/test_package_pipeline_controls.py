@@ -1,9 +1,3 @@
-"""Artifact orchestration refuses incomplete builds and preserves isolated inputs.
-
-Command doubles exercise controller policy only; they are not installed-package
-acceptance evidence. Archive comparisons below use actual fabricated ZIP files.
-"""
-
 from __future__ import annotations
 
 import asyncio

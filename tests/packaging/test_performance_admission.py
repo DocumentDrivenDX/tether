@@ -1,5 +1,3 @@
-"""Offline controls for performance admission and its fail-closed boundaries."""
-
 from __future__ import annotations
 
 import asyncio

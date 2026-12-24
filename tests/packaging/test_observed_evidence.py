@@ -1,5 +1,3 @@
-"""Observed evidence cannot confuse inventory, skips, duplicates or stale sources."""
-
 import json
 from copy import deepcopy
 

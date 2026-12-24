@@ -1,5 +1,3 @@
-"""Acceptance-closure parsers refuse malformed plans, paths, receipts and case inputs."""
-
 from __future__ import annotations
 
 import json

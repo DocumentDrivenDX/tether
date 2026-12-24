@@ -1,5 +1,3 @@
-"""Budgets are measured, profile-bound and cannot accept absent/invalid evidence."""
-
 import copy
 import hashlib
 import json

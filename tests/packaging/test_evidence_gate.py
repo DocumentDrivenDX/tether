@@ -1,5 +1,3 @@
-"""The lightweight PR exemption needs a complete, nonempty file listing."""
-
 import asyncio
 from pathlib import Path
 from textwrap import dedent
@@ -22,7 +20,6 @@ def test_light_exemption_requires_successful_nonempty_listing(pages, code, expec
     workflow = Path(".github/workflows/checks.yml").read_text()
     start = workflow.index("          light=")
     end = workflow.index("          h=$(git ls-files", start)
-    # Exit 2 represents reaching the ordinary evidence check.
     script = (
         'gh() { printf "%s" "$pages"; return "$code"; }\n'
         "pages=$1 code=$2 GITHUB_REPOSITORY=example PR=1\n"

@@ -1,5 +1,3 @@
-"""An unchanged aggregate can be reused only with every required observed stage."""
-
 import asyncio
 import hashlib
 import json

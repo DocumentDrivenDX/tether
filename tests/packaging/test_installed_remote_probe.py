@@ -1,5 +1,3 @@
-"""Installed API observation follows exact process, stream and request state."""
-
 from __future__ import annotations
 
 import asyncio

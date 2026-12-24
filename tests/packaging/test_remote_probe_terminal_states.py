@@ -1,5 +1,3 @@
-"""Remote-probe terminal classification, remote-command watch and cleanup ownership."""
-
 from __future__ import annotations
 
 import asyncio
@@ -23,7 +21,7 @@ async def _finished(value: Any = None, *, error: BaseException | None = None) ->
     future: Any = asyncio.get_running_loop().create_future()
     if error is not None:
         future.set_exception(error)
-        future.exception()  # mark retrieved
+        future.exception()
     else:
         future.set_result(value)
     return future

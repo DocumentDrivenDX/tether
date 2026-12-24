@@ -1,5 +1,3 @@
-"""Installed dependency edges include selected extras and reject missing closures."""
-
 import pytest
 from web_sbom import InstalledMetadata, installed_sbom
 

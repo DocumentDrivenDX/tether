@@ -1,9 +1,3 @@
-"""Independent-consumer controller checks actual copied files and observed XML.
-
-The process double supplies fabricated metadata and reports; these tests prove
-refusal/packaging policy, not installation or runtime conformance.
-"""
-
 from __future__ import annotations
 
 import asyncio
