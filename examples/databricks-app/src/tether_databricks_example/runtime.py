@@ -1,5 +1,3 @@
-"""Explicit construction of one shared Tether host for a Databricks app."""
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -33,8 +31,6 @@ from tether.client.postgres import (
 
 @dataclass(frozen=True)
 class RuntimeBindings:
-    """All deployment-specific authorities are supplied by the embedding app."""
-
     settings: DatabricksAppSettings
     client_settings: Callable[[ProvidedStorage], ClientSettings]
     infrastructure_actor: Actor
@@ -57,8 +53,6 @@ class _HostClients:
 
 
 class BorrowedSourceLease:
-    """An example resource lease for an embedder-owned connection source."""
-
     owned = False
 
     def __init__(self, value: object) -> None:
@@ -71,8 +65,6 @@ class BorrowedSourceLease:
 def resource_provider_for_source(
     settings: DatabricksAppSettings, source: ConnectionSource
 ) -> DatabricksResources:
-    """Bind a caller-owned OAuth connection source to the declared DB resource."""
-
     async def acquire(ref: ResourceRef) -> BorrowedSourceLease:
         if ref not in settings.resource_bindings:
             raise PermissionError("resource_not_declared")
@@ -126,7 +118,6 @@ async def build_reference_app(
     api_factory: ApiFactory,
     ui_factory: UiFactory,
 ) -> CarrierASGI:
-    """Open only supplied durable resources and compose the public API/UI factories."""
     opened: dict[str, object | None] = {"postgres": None, "host": None}
 
     async def close_host() -> bool:
@@ -146,8 +137,6 @@ async def build_reference_app(
     async def close_platform_resources() -> bool:
         return not await bindings.resource_provider.aclose()
 
-    # Register the dependency chain before acquisition: even a failed open can
-    # leave an acquired platform lease that must outlive its database users.
     lifecycle = ResourceLifecycle(
         {
             "client_host": close_host,

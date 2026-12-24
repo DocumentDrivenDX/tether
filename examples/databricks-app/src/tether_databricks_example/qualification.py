@@ -1,5 +1,3 @@
-"""Deterministic model and explicit budgets for deployment qualification only."""
-
 from __future__ import annotations
 
 import asyncio
@@ -25,8 +23,6 @@ from tether.client.testing import scripted_model
 
 
 class QualificationModel:
-    """Return fixed text; optional bounded hold is for restart qualification."""
-
     provider = "fabricated-qualification"
 
     def __init__(self, *, hold_seconds: float = 0) -> None:
@@ -77,7 +73,6 @@ class QualificationEstimator:
 def qualification_client_settings(
     storage: ProvidedStorage, *, hold_seconds: float = 0
 ) -> ClientSettings:
-    """A deterministic model profile for qualification, never an app default."""
     return ClientSettings(
         model=QualificationModel(hold_seconds=hold_seconds),
         storage=storage,

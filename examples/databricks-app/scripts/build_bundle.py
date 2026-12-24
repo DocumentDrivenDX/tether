@@ -1,5 +1,3 @@
-"""Build a self-contained bundle directory with the Tether Python wheels."""
-
 from __future__ import annotations
 
 import argparse

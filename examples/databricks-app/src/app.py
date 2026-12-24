@@ -1,10 +1,3 @@
-"""Databricks Apps launcher for an explicitly supplied runtime factory.
-
-Set TETHER_APP_RUNTIME to ``module:function``. The function returns
-``RuntimeBindings`` assembled from deployment settings and credential providers;
-this file never reads or prints credential values.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -26,8 +19,6 @@ from tether_databricks_example.runtime import RuntimeBindings, build_reference_a
 
 
 class _ShutdownSignal:
-    """Own launcher signals and measure from receipt, without logging context."""
-
     def __init__(self, on_signal: Callable[[float], None] | None = None) -> None:
         self._loop = asyncio.get_running_loop()
         self._event = asyncio.Event()
@@ -74,7 +65,6 @@ def _factory(path: str) -> Callable[[], RuntimeBindings]:
 
 
 async def main() -> None:
-    # The deployed app entrypoint is the explicit environment boundary.
     factory_path = os.environ.get("TETHER_APP_RUNTIME")  # noqa: TID251
     if not factory_path:
         raise RuntimeError("TETHER_APP_RUNTIME_required")
@@ -92,8 +82,6 @@ async def main() -> None:
     )
     config = Config()
     config.bind = [f"{bindings.settings.host}:{bindings.settings.port}"]
-    # Hypercorn drains connections BEFORE ASGI lifespan shutdown. Giving both
-    # phases the full budget would exceed Apps' signal allowance with live SSE.
     config.graceful_timeout = network_budget
     config.shutdown_timeout = total_budget - network_budget
     runtime_versions = _runtime_versions()
@@ -105,7 +93,6 @@ async def main() -> None:
         await serve(cast(ASGIFramework, app), config, shutdown_trigger=shutdown.wait)
     finally:
         shutdown.close()
-        # Metadata-only evidence of the carrier's bounded ASGI shutdown path.
         report = getattr(app, "shutdown_report", None)
         if report is not None:
             print(

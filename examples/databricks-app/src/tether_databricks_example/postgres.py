@@ -1,5 +1,3 @@
-"""Per-connection Lakebase OAuth for the runnable Apps example only."""
-
 from __future__ import annotations
 
 import asyncio
@@ -51,26 +49,12 @@ class LakebaseSettings:
 
 
 def app_service_workspace_client() -> WorkspacePostgresClient:
-    """Select the Databricks Apps service principal through the official SDK."""
     from databricks.sdk import WorkspaceClient
 
-    # Apps injects its service-principal OAuth environment. This client is only
-    # used by the explicit infrastructure Actor, never as a user fallback.
-    # Select only the Apps-injected machine-to-machine credential strategy.
-    # An absent Apps credential must fail closed instead of discovering a
-    # developer profile, PAT, or unrelated ambient identity.
     return WorkspaceClient(auth_type="oauth-m2m")
 
 
 class LakebaseConnectionSource:
-    """Acquire an OAuth database credential for every physical connection.
-
-    The embedder supplies a role mapper because the database principal name is
-    deployment-specific. User credentials are obtained only from the current
-    actor; the infrastructure client is selected only for the exact configured
-    infrastructure actor id.
-    """
-
     def __init__(
         self,
         settings: LakebaseSettings,
@@ -163,7 +147,6 @@ class LakebaseConnectionSource:
 async def _await_database_credential_mint(
     credential_api: PostgresCredentialApi, endpoint: str
 ) -> DatabaseCredential:
-    """Keep caller cancellation pending until the SDK mint thread has exited."""
     mint = asyncio.create_task(
         asyncio.to_thread(
             credential_api.generate_database_credential,
@@ -197,7 +180,6 @@ def _sdk_user_client(host: str, token: str, /) -> WorkspacePostgresClient:
 
 
 def _log_credential_failure(phase: str, error: Exception) -> None:
-    """Log only closed diagnostic categories, never SDK text or credential data."""
     from databricks.sdk import errors as sdk_errors
 
     exception_categories: tuple[tuple[type[BaseException], str], ...] = (
@@ -255,7 +237,6 @@ def _log_credential_failure(phase: str, error: Exception) -> None:
 
 
 def _connection_failure_kind(error: Exception) -> str:
-    """Classify known connection failures without logging their message."""
     message = str(error).casefold()
     if any(marker in message for marker in ("certificate verify failed", "ssl certificate")):
         return "tls_verification"

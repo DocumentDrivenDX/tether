@@ -1,5 +1,3 @@
-"""Opt-in fabricated approval/effect scenario for shared Apps qualification."""
-
 from __future__ import annotations
 
 import time
@@ -33,8 +31,6 @@ class QualificationArguments(BaseModel):
 
 
 class QualificationEffect:
-    """A fabricated, approval-gated effect that can model an unknown outcome."""
-
     name = "record_qualification"
     version = "1"
     description = "Record a fabricated qualification effect."
@@ -81,8 +77,6 @@ class QualificationEffect:
 
 
 class SharedSessionQualificationModel:
-    """Ask for one approval, then return a fixed result after its tool message."""
-
     provider = "fabricated-qualification"
 
     def __init__(self) -> None:
@@ -123,15 +117,6 @@ def qualification_shared_session_settings(
     started: Event | None = None,
     release_unknown: Event | None = None,
 ) -> ClientSettings:
-    """Build an explicit test-only, shared-session model/tool composition.
-
-    Ordinary messages request one approval-gated fabricated effect. The exact
-    reserved unknown-effect prompt leaves that effect running after approval,
-    allowing a process-restart profile to verify that Tether records an unknown
-    external outcome rather than asserting success or replaying it. The default
-    physical hold exceeds the bounded platform-stop observation window; elapsed
-    time alone never establishes outstanding work or an unknown outcome.
-    """
     settings = qualification_client_settings(storage, hold_seconds=hold_seconds)
     if not 15 <= unknown_hold_seconds <= 600:
         raise ValueError("qualification_unknown_hold_out_of_range")
