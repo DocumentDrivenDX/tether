@@ -1,5 +1,3 @@
-"""OpenAPI document assembly for the versioned HTTP wire contract."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -116,8 +114,6 @@ def _add_problem_responses(operation: dict[str, Any]) -> None:
 
 
 def install_openapi(app: FastAPI, settings: ApiSettings) -> None:
-    """Attach the published registry endpoint and precise response schemas."""
-
     @app.get(settings.api_prefix + "/schema/http-v1.json", include_in_schema=False)
     async def schema_document() -> JSONResponse:
         return JSONResponse(schema_registry())

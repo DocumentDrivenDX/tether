@@ -1,5 +1,3 @@
-"""Turn command and process-independent result routes."""
-
 from __future__ import annotations
 
 from fastapi import APIRouter, Request

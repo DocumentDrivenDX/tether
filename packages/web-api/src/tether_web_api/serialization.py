@@ -1,5 +1,3 @@
-"""Tether-value to HTTP-wire serialization."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping

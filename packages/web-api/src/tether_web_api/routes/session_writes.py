@@ -1,5 +1,3 @@
-"""Session metadata and lifecycle routes."""
-
 from fastapi import APIRouter, Request
 from starlette.responses import JSONResponse
 

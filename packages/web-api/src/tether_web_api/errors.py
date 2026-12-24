@@ -1,5 +1,3 @@
-"""Content-free RFC 9457 error translation for public Tether failures."""
-
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
