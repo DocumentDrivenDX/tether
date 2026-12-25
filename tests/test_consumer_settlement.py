@@ -33,6 +33,7 @@ class Withhold:
 
 @pytest.mark.parametrize("withheld", [False, True])
 async def test_clean_result_commits_and_withheld_result_rolls_back(tmp_path, withheld):
+    """@covers US-001-AC1 @covers US-001-AC2: clean result commits, withheld result rolls back."""
     participant = MemorySettlement()
     async with composition(
         tmp_path, StagedTool(), settlements=(participant,), guards=(Withhold(),) if withheld else ()
@@ -50,6 +51,7 @@ async def test_clean_result_commits_and_withheld_result_rolls_back(tmp_path, wit
 
 
 async def test_lost_participant_ack_blocks_new_effect_and_reconciles_same_id_after_reopen(tmp_path):
+    """@covers US-001-AC3: reconciling the same settlement id adds no second change."""
     participant, tool = MemorySettlement(), StagedTool()
     participant.lose_acknowledgment = True
     async with composition(tmp_path, tool, settlements=(participant,)) as (client, _app, _model):
