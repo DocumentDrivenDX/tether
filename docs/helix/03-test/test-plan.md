@@ -5,7 +5,7 @@ ddx:
   activity: test
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-12
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -225,24 +225,24 @@ Required P0 release capabilities pass their applicable gates before support is c
 
 ## Acceptance Criteria Layer Allocation
 
-Feature/story acceptance detail remains to be framed; these requirement classes allocate primary proof without claiming tests exist. The following requirement classes have one primary proving layer; eventual story plans name concrete tests without duplicating these primary allocations.
+These requirement classes allocate primary proof. Each has one primary proving layer; the mapped tests are the principal executed cases under `tests/`, not an exhaustive list. FR-54 to FR-64 and the interface requirements (FR-65 to FR-70) have their own mappings in the sections below and in TP-002.
 
-| AC class / source | Story Test Plan | Primary Layer | Why this layer |
+| AC class / source | Mapped tests | Primary Layer | Why this layer |
 |-------------------|-----------------|---------------|----------------|
-| Model-port shapes, terminal rules and replay, FR-1 to FR-5/28/38/49 | Pending story framing | Contract | Shared adapter/dummy expectations; fake HTTP peers supply exact bytes |
-| Policy, tool/approval behavior, FR-6 to FR-10/26/27/42 | Pending story framing | Contract | Engine invariants independent of infrastructure |
-| Durable log, owner/fencing/idempotency, FR-11 to FR-14/16/34/40/41 | Pending story framing | Integration | Actual transaction and process boundaries |
-| Unknown barrier and manual resolution, FR-44/46 | Pending story framing | Integration | Observable effect and durable restart state must agree |
-| Worker capacity/cancellation, FR-47 | Pending story framing | Integration | A real worker must outlive its cancelled waiter |
-| History/provider identity and JSONL file crash boundaries, FR-50/52/53 | Pending story framing | Integration | Files, receipts and controlled external-source boundaries establish authority and exact correlation; live Gateway joins are P1 |
-| Context plans, protection, estimates and failures, FR-35/45 | Pending story framing | Contract | Exhaustive group boundaries and injected failures through public ports |
-| Context commit/restart reconstruction, FR-35/45 | Pending story framing | Integration | Commits, fenced writes and restart invalidate in-memory assumptions |
-| List/page/snapshot/follow, FR-17 to FR-21/48 | Pending story framing | Integration | Concurrency, watermark and bounded subscriber behavior |
-| Diagnostic mapping/receiver, FR-22 to FR-25 | Pending story framing | Integration | Real exporter/receiver is required for OTel claims |
-| Demo, installation/licensing and reference clients, FR-29 to FR-33/36 | Pending story framing | End to end | Installed user experience and dependency closure |
-| Recovery/close/argument binding, FR-8/11/12/14/26/34/40/42/46/47 | Pending story framing | Integration | Journal keys, current authorization, real workers and competing mutations |
-| Call detail, link authority, revocation and usage, FR-17/18/19/25/48/50/52/53 | Pending story framing | Contract + Integration | Controlled history providers and committed session binding order |
-| Attempt protocol, identity and canonical digest, FR-4/38/49/52/53 | Pending story framing | Contract | Deterministic wire/record fixtures and zero-egress negative controls |
+| Model-port shapes, terminal rules and replay, FR-1 to FR-5/28/38/49 | test_model_port.py; test_compatible_adapter.py; test_compatible_loopback.py; test_stream_frames.py; test_replay_version_corpus.py; test_unknown_terminal_boundary.py (unknown finish reason) | Contract | Shared adapter/dummy expectations; fake HTTP peers supply exact bytes |
+| Policy, tool/approval behavior, FR-6 to FR-10/26/27/42 | test_gated_execution.py; test_governance_entry_snapshots.py; test_confirmation_acceptance.py; test_approval_notes.py | Contract | Engine invariants independent of infrastructure |
+| Durable log, owner/fencing/idempotency, FR-11 to FR-14/16/34/40/41 | test_storage_conformance.py; test_durable_storage.py; test_turn_acceptance.py; test_postgres_leases.py; test_jsonl_process_effect.py | Integration | Actual transaction and process boundaries |
+| Unknown barrier and manual resolution, FR-44/46 | test_client_resolve.py; test_target_reconciler.py; test_gated_execution.py::test_unknown_commits_stop_dependent_dispatch and ::test_effect_failure_blocks_different_new_effectful_invocation | Integration | Observable effect and durable restart state must agree |
+| Worker capacity/cancellation, FR-47 | test_operation_ownership.py; test_shared_workers.py; test_worker_observers.py | Integration | A real worker must outlive its cancelled waiter |
+| History/provider identity and JSONL file crash boundaries, FR-50/52/53 | test_history_bindings.py; test_history_links.py; test_paired_history.py; test_postgres_history.py; test_jsonl_process_effect.py | Integration | Files, receipts and controlled external-source boundaries establish authority and exact correlation; live Gateway joins are P1 |
+| Context plans, protection, estimates and failures, FR-35/45 | test_context_foundation.py; test_context_ports.py; test_context_provenance.py; test_context_group_state_exploration.py | Contract | Exhaustive group boundaries and injected failures through public ports |
+| Context commit/restart reconstruction, FR-35/45 | test_agent_context.py; test_agent_context_restart.py; test_agent_summary_restart.py | Integration | Commits, fenced writes and restart invalidate in-memory assumptions |
+| List/page/snapshot/follow, FR-17 to FR-21/48 | test_session_reads.py; test_client_reads.py; test_client_follow.py; test_follow_read_checks.py; test_entry_snapshot.py | Integration | Concurrency, watermark and bounded subscriber behavior |
+| Diagnostic mapping/receiver, FR-22 to FR-25 | test_telemetry_ports.py; test_engine_telemetry.py; test_otel_adapter.py | Integration | Real exporter/receiver is required for OTel claims |
+| Demo, installation/licensing and reference clients, FR-29 to FR-33/36 | test_reference_clients.py; test_public_reference_profiles.py; test_distribution.py; test_dependencies.py; tests/packaging/test_artifact_controls.py (license texts); no mapped test for the contribution page (FR-36) | End to end | Installed user experience and dependency closure |
+| Recovery/close/argument binding, FR-8/11/12/14/26/34/40/42/46/47 | test_resume_planner.py; test_resume_engine.py; test_restart_agent.py; test_client_close.py; test_empty_tool_arguments.py | Integration | Journal keys, current authorization, real workers and competing mutations |
+| Call detail, link authority, revocation and usage, FR-17/18/19/25/48/50/52/53 | test_history_links.py; test_history_bindings.py; test_client_reads.py; test_attempt_usage.py | Contract + Integration | Controlled history providers and committed session binding order |
+| Attempt protocol, identity and canonical digest, FR-4/38/49/52/53 | test_history_bindings.py; test_native_header_boundary.py (identity modes); test_adapter_limits.py::test_parallel_callers_and_application_identity_are_isolated and ::test_foreign_attempt_identity_prevents_egress (zero egress); test_attempt_usage.py (usage only); no mapped test for the require-user refusal | Contract | Deterministic wire/record fixtures and zero-egress negative controls |
 
 ## Secondary Paths (P1-P2)
 
@@ -257,13 +257,19 @@ Use fabricated messages, documents, tools, actors and effects only. Build any cr
 
 ## Known Gaps
 
-The immediately next post-0.1 consumer slice is FR-54 to FR-64 in the PRD and build implementation plan. Proposed CONTRACT-002/003/005 paragraphs supply its positive, refusal, race and process-crash acceptance obligations. They require owner acceptance before dependent source changes. Shared-transaction history/settlement needs independent connections and actual process frontiers; Client-origin and auxiliary operations need zero-model/zero-egress negatives and current caller identity. None is silently added to the existing sixteen P0 paths or claimed implemented by a 0.1 pass.
+FR-54 to FR-64 shipped in v0.2.0 and their executed tests are mapped under Consumer Development Revision Qualification below. They are not among the sixteen P0 paths, which remain the 0.1 allocation. Remaining open items are Gateway live evidence (Q9, P1), actual operating-system power-cut behavior and the Client performance budgets (NFR-7), each stated below. The mapping table above is not exhaustive. These gaps are open:
+
+- The Policy, Provider, ResultGuard and HistoryProvider conformance suites named in CONTRACT-002 section 12 and CONTRACT-005 are not shipped in `tether.testing.conformance`.
+- No check refuses environment reads in the core package, and no check refuses blocking I/O in `async def` code.
+- `context_window_exceeded` (CONTRACT-001) has no mapped test.
+- US-001 to US-003 have no `@covers` tags in tests.
+- The web API cannot reach several Problem Details rows in CONTRACT-006: 409 `session_closed`, `turn_in_progress` and `request_conflict`, 413 `limit_exceeded` and the 429 from `ReadLimit`; a `ResolutionConflict` returns 403 where the contract says 409.
 
 Local JSONL file/restart qualification is recorded in SD-001's execution receipts with its single-writer profile and versions; it does not establish actual operating-system power-cut behavior. Gateway request-tag transport is documented, but exact selected-workspace header/tag/row correspondence still needs live fabricated evidence. AGENTS.md follows the owner's Agent decision and ADR-002/003/012.
 
 The current P0 receipt maps all sixteen paths to executed production cases and selected profile evidence. Its final 2026-10-29 addendum records the complete clean-source gate at tagged commit `e0996bd2c7d7453752c3441f99c8a68a97bb1043`: Python 3.11.17/Linux arm64, 1,709 cases in 79 bounded groups, plus exact stable-version installed profiles on macOS and Linux arm64. Earlier macOS embedded bootstrap failures remain disclosed. No accepted Client performance budget is supplied here. [SPIKE-004](../02-design/spikes/SPIKE-004-pydantic-ai-agent-boundary-integration.md) remains historical foundation evidence; the later production JSONL/PostgreSQL, stream, context, worker and live DS4 cases govern their declared support subsets. Summary fidelity and approximate token estimates are workload/model qualified; no universal recall or server-acceptance guarantee is claimed. Actual OS-crash durability and cross-session business-effect deduplication remain consumer qualification. Downstream platform adoption is a post-release product outcome and is not one of these P0 paths. These limits do not waive any P0 suite.
 
-The [P0 qualification receipt](evidence/p0-qualification-20261028.md) retains the original snapshot and subsequent evidence. Its final addendum records passing selected Q0–Q8 gates, six stable macOS installed profiles, two stable Linux installed profiles, immutable release/source identities, and publication status. Support remains limited to those recorded versions and subsets; release authority came from Erik's explicit direction.
+The [P0 qualification receipt](evidence/p0-qualification-20261028.md) retains the original snapshot and subsequent evidence. Its final addendum records passing selected Q0–Q8 gates, six stable macOS installed profiles, two stable Linux installed profiles, immutable release/source identities, and publication status. Support remains limited to those recorded versions and subsets; release authority came from the owner's explicit direction.
 
 ## Build Commands
 
@@ -294,7 +300,7 @@ Use fabricated source/summary/argument markers to prove privacy before any sink,
 
 ## Consumer Development Revision Qualification
 
-FR-54–64 follow C-01–05 and TD-001–003. They are development capabilities beyond published 0.1.0. The same complete canonical gate, unchanged 180-second child deadline, public collection inventory and 85% aggregate branch-coverage floor apply.
+FR-54–64 follow C-01–05 and TD-001–003. They shipped in v0.2.0, after published 0.1.0. The same complete canonical gate, unchanged 180-second child deadline, public collection inventory and 85% aggregate branch-coverage floor apply.
 
 | Requirement | Primary executed test source | Boundary / limit |
 |---|---|---|
