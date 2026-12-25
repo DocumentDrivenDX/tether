@@ -5,7 +5,7 @@ from enum import Enum
 from typing import Literal, Protocol
 
 from tether.types import AttemptIdentity, Payload, PositiveInt, PositiveSeconds, ResponseReceipt
-from tether.types.execution import Entry, TurnResult
+from tether.types.execution import Effect, Entry, Replay, TurnResult
 from tether.types.history import HistoryStatus, HistoryValue
 from tether.types.storage import SessionSummary, StoreError
 
@@ -75,6 +75,24 @@ class CallDetail(Payload):
     status: HistoryStatus
     observations: tuple[HistoryValue, ...] = ()
     reason: str | None = None
+
+
+class OfferedTool(Payload):
+    name: str
+    version: str
+    description: str
+    effect: Effect
+    replay: Replay
+    always_ask: bool
+    model_visible: bool
+    tool_digest: str
+
+
+class SessionTools(Payload):
+    spec_id: str
+    spec_version: str
+    registry_generation: str
+    items: tuple[OfferedTool, ...]
 
 
 class SessionUpdated(Payload):
