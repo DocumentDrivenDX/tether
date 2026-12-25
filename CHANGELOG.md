@@ -9,6 +9,21 @@
   be changed instead. Concurrent first opens can still raise `RootBusy`, as before; retry the open. Under a
   umask that removes owner read or write, concurrent opens from several processes can also fail with a
   read-only or unavailable error.
+- The `web_page_load` and `web_search` tools refuse an initial URL, and every redirect, whose host resolves to a
+  non-public address (private, loopback, link-local, reserved, multicast, or an IPv4-mapped form of one).
+  A host that does not resolve is skipped in search instead of aborting it, a result with an invalid
+  anchor is skipped together with its snippet, and a page that declares an unknown charset is decoded as
+  UTF-8.
+- A model credential is sent only over HTTPS or to a loopback host. CLI discovery, JSON profiles and the
+  compatible adapter refuse an authenticated plain-HTTP URL to any other host before a request is made.
+- The remote client ignores proxy environment variables, so the bearer token never reaches a proxy, and it
+  reads each response with a size cap. `max_response_bytes` (default 4 MiB) refuses a response whose
+  `Content-Length` or accumulated body exceeds it.
+- Streamed tool calls are ordered by the provider's index, not by the order their first fragments arrived,
+  so a provider that interleaves fragments no longer reorders the calls that are accepted and run.
+- Recovery in the JSONL and SQLite stores skips a session that still has a retained or live worker instead
+  of failing the whole pass; SQLite raises `WorkerOutstanding` only when every candidate was skipped. JSONL
+  recovery also clamps a `now` later than the store's clock and refuses a naive datetime.
 
 ## 0.4.2
 

@@ -1,8 +1,8 @@
 # Tether Web API
 
-This is an unreleased workspace artifact. The distribution name describes the
-planned optional API package; use the repository workspace until a matching
-release is published.
+This is the `novirhiza-tether-web-api` distribution, published at version 0.4.2
+with the core release of the same version. It requires that exact core version;
+use the repository workspace to run unreleased source.
 
 `novirhiza-tether-web-api` is the optional FastAPI adapter for the public
 `tether.client.ClientProtocol`. It exports `create_api`, `ApiFactory`,

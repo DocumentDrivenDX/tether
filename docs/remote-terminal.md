@@ -32,7 +32,7 @@ locked environment and explicit extras:
 uv run --frozen --extra tui --extra remote tether --help
 ```
 
-For an installed command, once 0.4.2 is published, select both extras on that exact version:
+For an installed command, select both extras on that exact version:
 
 ```sh
 uv tool install 'novirhiza-tether[tui,remote]==0.4.2'

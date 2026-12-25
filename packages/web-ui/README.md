@@ -1,8 +1,8 @@
 # Tether Web UI host
 
-This is an unreleased Python workspace package. The distribution name describes
-the planned external artifact; use the repository workspace until a matching
-release is published.
+This is the `novirhiza-tether-web-ui` distribution, published at version 0.4.2
+with the core release of the same version; use the repository workspace to run
+unreleased source.
 
 `novirhiza-tether-web-ui` provides independent ASGI hosting for compiled Tether
 browser assets. It does not depend on the core runtime or HTTP adapter and does

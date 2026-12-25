@@ -550,7 +550,7 @@ for fixture shapes, bounds and the complete-profile obligations.
 
 ## Development consumer operations
 
-The development source adds model-free `Client.invoke_tool`, leased preparation, staged settlement/reconciliation, `Client.transition_spec`, immutable registry publication, caller-bound `Client.auxiliary`, edited approvals, and paired PostgreSQL history/journal transactions. These APIs are beyond the published **0.1.0** package.
+The published **0.4.2** package already includes the model-free `Client.invoke_tool`, `Client.transition_spec` and caller-bound `Client.auxiliary`. Later source changes are listed under Unreleased in the [changelog](CHANGELOG.md); [docs/releases/](docs/releases/) holds the notes for published releases.
 
 Run the fully fabricated public API example from a source checkout:
 
