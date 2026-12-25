@@ -4,7 +4,7 @@ ddx:
   type: feature-specification
   activity: frame
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-29
   authoring:
     home: repo

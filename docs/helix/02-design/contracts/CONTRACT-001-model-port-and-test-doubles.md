@@ -4,7 +4,7 @@ ddx:
   type: contract
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-12-15
   authoring:
     home: repo
@@ -172,7 +172,7 @@ Development revision 4 adds `purpose="auxiliary"` in addition to answer, summary
 
 The logical call, canonical request/cassette key, recorder binding and purpose-specific usage MUST retain the profile id/revision/digest. Every physical retry gets its own attempt identity, refreshes the same supplied live caller credential and repeats current policy. Auxiliary results use authorized HistoryProvider content; no mandatory session suggestion field is introduced. The new enum/field and replay compatibility require an explicit contract revision during accepted implementation; current 0.1 types are unchanged by this proposal.
 
-Acceptance MUST reject unknown/missing/changed profiles, replay drift and unsupported older contracts; revoke credentials between scheduling/start/retry; verify exact final-wire tags, source binding and incomplete usage; and prove tool proposals cannot execute in the tool-free profile. This paragraph requires Erik LaBianca's acceptance with CONTRACT-002/003 before source changes.
+Acceptance MUST reject unknown/missing/changed profiles, replay drift and unsupported older contracts; revoke credentials between scheduling/start/retry; verify exact final-wire tags, source binding and incomplete usage; and prove tool proposals cannot execute in the tool-free profile. This paragraph requires the project owner's acceptance with CONTRACT-002/003 before source changes.
 
 ## Precedence and Compatibility
 

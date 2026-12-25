@@ -4,7 +4,7 @@ ddx:
   type: contract
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-28
   authoring:
     home: repo
@@ -204,7 +204,7 @@ External recording coverage remains explicit: pending rows, expired retention, m
 
 ## Shared-root PostgreSQL transaction profile (development companion revision 1)
 
-Erik LaBianca authorized implementation of this post-0.1 profile on 2026-10-29; executed evidence qualifies its declared subset. It preserves separate HistoryProvider and SessionStore authorities while coordinating their commits. The current independently committed `put` profile remains supported for independent backends.
+The project owner authorized implementation of this post-0.1 profile on 2026-10-29; executed evidence qualifies its declared subset. It preserves separate HistoryProvider and SessionStore authorities while coordinating their commits. The current independently committed `put` profile remains supported for independent backends.
 
 For PostgresHistory and PostgresSessionStore composed from the same verified root/namespace, shared transaction is the development default. The adapter MUST stage canonical history bytes/digest and journal references through one bounded actor-bound, lease-fenced transaction participant. A stable atomic operation key binds owner/session, immutable record keys/digests, referenced journal batch and expected frontier. Commit publishes content, references, journal facts, summary and changes together. Equal retries recover the same references/frontier; conflicting retries refuse. The capability is internal to the paired adapter and MUST NOT expose a raw connection through generic ToolContext or create ambient application authority.
 

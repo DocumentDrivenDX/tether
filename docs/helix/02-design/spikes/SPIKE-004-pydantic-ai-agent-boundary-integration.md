@@ -4,7 +4,7 @@ ddx:
   type: tech-spike
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-23
   authoring:
     home: repo
@@ -33,7 +33,7 @@ ddx:
 
 # Technical Spike: Pydantic AI Agent Boundary Integration
 
-**Spike ID**: SPIKE-004 | **Lead**: Codex, directed by Erik LaBianca | **Time Budget**: one 60-minute local investigation window from 2026-10-23 14:55 UTC | **Status**: Completed
+**Spike ID**: SPIKE-004 | **Lead**: Codex, directed by the project owner | **Time Budget**: one 60-minute local investigation window from 2026-10-23 14:55 UTC | **Status**: Completed
 
 ## Objective
 

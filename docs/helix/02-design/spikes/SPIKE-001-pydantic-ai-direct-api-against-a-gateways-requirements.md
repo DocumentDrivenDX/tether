@@ -4,7 +4,7 @@ ddx:
   type: tech-spike
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-21
   authoring:
     home: repo
@@ -21,7 +21,7 @@ ddx:
 
 > Handling: the probes run against a mock HTTP transport. They hold no credential, host, or private data; the bearer value is a variable the probe sets, and the "secret content" string is a marker used to test that error bodies do not leak.
 
-**Spike ID**: SPIKE-001 | **Lead**: Erik LaBianca | **Time Budget**: half a day | **Status**: Completed 2026-10-21 (mock transport only; no live provider was called)
+**Spike ID**: SPIKE-001 | **Lead**: project owner | **Time Budget**: half a day | **Status**: Completed 2026-10-21 (mock transport only; no live provider was called)
 
 ## Objective
 

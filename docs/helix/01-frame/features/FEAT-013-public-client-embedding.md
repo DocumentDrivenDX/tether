@@ -4,7 +4,7 @@ ddx:
   type: feature-specification
   activity: frame
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-29
   authoring:
     home: repo
@@ -23,7 +23,7 @@ ddx:
 
 **Feature ID**: FEAT-013
 **Priority**: P2
-**Owner**: Erik LaBianca
+**Owner**: project owner
 **Covered PRD Subsystem(s)**: Client API
 **Covered PRD Requirements**: FR-66; NFR-9
 **Cross-Subsystem Rationale**: None — one public embedding capability.
