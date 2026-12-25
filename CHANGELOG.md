@@ -14,10 +14,10 @@
   A host that does not resolve is skipped in search instead of aborting it, a result with an invalid
   anchor is skipped together with its snippet, and a page that declares an unknown charset is decoded as
   UTF-8.
-- A model credential is sent only over HTTPS or to a loopback host. CLI discovery, JSON profiles and the
+- A model credential is sent only over HTTPS or to the literal hosts `localhost`, `127.0.0.1` and `::1`. CLI discovery, JSON profiles and the
   compatible adapter refuse an authenticated plain-HTTP URL to any other host before a request is made.
 - The remote client ignores proxy environment variables, so the bearer token never reaches a proxy, and it
-  reads each response with a size cap. `max_response_bytes` (default 4 MiB) refuses a response whose
+  reads each request's response with a size cap; the events stream keeps its own `max_sse_line_bytes` and `max_sse_event_bytes` caps. `max_response_bytes` (default 4 MiB) refuses a response whose
   `Content-Length` or accumulated body exceeds it.
 - Streamed tool calls are ordered by the provider's index, not by the order their first fragments arrived,
   so a provider that interleaves fragments no longer reorders the calls that are accepted and run.
