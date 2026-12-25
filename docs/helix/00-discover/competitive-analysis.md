@@ -4,7 +4,7 @@ ddx:
   type: competitive-analysis
   activity: discover
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-22
   authoring:
     home: repo
@@ -124,5 +124,5 @@ These are assessments from the survey, not measurements.
 
 | Question | Owner |
 |----------|-------|
-| The remaining unverified cells, especially LangGraph's thread listing and streaming, Pi's RPC session access, and the Claude Agent SDK's crash behavior; which of them change a requirement | Erik LaBianca, in `frame` |
-| Whether Pi Durable's non-tool hooks fail open as the README summary suggests (confirm in its source) | Erik LaBianca |
+| The remaining unverified cells, especially LangGraph's thread listing and streaming, Pi's RPC session access, and the Claude Agent SDK's crash behavior; which of them change a requirement | Project owner, in `frame` |
+| Whether Pi Durable's non-tool hooks fail open as the README summary suggests (confirm in its source) | Project owner |

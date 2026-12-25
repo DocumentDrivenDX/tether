@@ -4,7 +4,7 @@ ddx:
   type: competitive-analysis
   activity: discover
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-23
   authoring:
     home: repo
@@ -415,12 +415,12 @@ The owner has now authorized the focused Pydantic AI reuse evaluation in SPIKE-0
 
 | Question | Current disposition | Owner |
 |---|---|---|
-| Does “dependency free” mean literally stdlib-only? | Settled by revised ADR-002/003/012: selected Python dependencies, SDK-free public core/base, isolated optional provider extras; Agent/runtime reuse remains open | Erik LaBianca |
+| Does “dependency free” mean literally stdlib-only? | Settled by revised ADR-002/003/012: selected Python dependencies, SDK-free public core/base, isolated optional provider extras; Agent/runtime reuse remains open | Project owner |
 | What should the application do with an unresolved unsafe effect? | Design resolved: CONTRACT-002 applies the session-wide effectful-call barrier and P0 authorized manual resolution; optional target reconcilers remain P1. TP-001 requires execution evidence | Engine/store implementer |
 | What is the cancellation contract for already-running synchronous tools? | Design resolved: permits/local session-busy markers last until actual exit; queued cancellation and shutdown are bounded. TP-001 requires a real-worker test | Executor implementer |
 | How is context bounded? | Design resolved: FR-35/45 and CONTRACT-004 make full/recent/summary strategies, explicit profiles/estimation and auxiliary authorization P0. Workload fidelity and cost remain unmeasured | Context/model implementer |
-| Which Pydantic components should Tether adopt? | Active assessment in SPIKE-003: judge state design, contract adaptation, total complexity and disclosed optional dependencies; optional SDK use alone is not a rejection | Erik LaBianca |
-| Do published mechanisms meet Tether's performance and isolation requirements? | Unmeasured; needs the same workload and explicit runtime evidence | Erik LaBianca |
+| Which Pydantic components should Tether adopt? | Active assessment in SPIKE-003: judge state design, contract adaptation, total complexity and disclosed optional dependencies; optional SDK use alone is not a rejection | Project owner |
+| Do published mechanisms meet Tether's performance and isolation requirements? | Unmeasured; needs the same workload and explicit runtime evidence | Project owner |
 
 ## Source register
 

@@ -4,7 +4,7 @@ ddx:
   type: contract
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-12-18
   authoring:
     home: repo
@@ -498,7 +498,7 @@ Fork is a deferred capability, not a v1 client method. A future fork remains own
 
 ## Next consumer command and transaction profile (development revision 5)
 
-Erik LaBianca authorized implementation of this post-0.1 scope on 2026-10-29. Revision 5 governs the development Client surface; the published 0.1.0 package remains unchanged. First consumer adoption follows this slice; 0.1 qualification is unchanged.
+The project owner authorized implementation of this post-0.1 scope on 2026-10-29. Revision 5 governs the development Client surface; the published 0.1.0 package remains unchanged. First consumer adoption follows this slice; 0.1 qualification is unchanged.
 
 ### Client-origin invocation and preparation
 
@@ -620,11 +620,11 @@ detail = await client.call_detail(session_id, [entry.model_call_id for entry in 
 
 | Item | Owner |
 |------|-------|
-| The retained window for change records, the default follower queue size, the lease window, the heartbeat interval, and the recovery interval | Erik LaBianca, from the first benchmarks |
-| Whether `list` should accept an `as_of` position for stable paging under heavy writes beyond the keyset guarantee | Erik LaBianca |
-| Fork and rewind (PRD FR-15) entry and API shape | Erik LaBianca, when FR-15 is scheduled |
+| The retained window for change records, the default follower queue size, the lease window, the heartbeat interval, and the recovery interval | Project owner, from the first benchmarks |
+| Whether `list` should accept an `as_of` position for stable paging under heavy writes beyond the keyset guarantee | Project owner |
+| Fork and rewind (PRD FR-15) entry and API shape | Project owner, when FR-15 is scheduled |
 | Gateway exact receipt/tag/row correlation and configured retention/coverage | Databricks provider qualification under CONTRACT-005 |
-| The visibility watermark (section 5) | Erik LaBianca, when a consumer needs it |
+| The visibility watermark (section 5) | Project owner, when a consumer needs it |
 
 Aggregate history/detail disclosure rechecks READ_CALL_PAYLOAD after assembly and final READ_SESSION authorization. A denial removes every raw exchange record already hydrated in that result, including earlier successful observations, while preserving identity/receipts and independently authorized original transcript records.
 

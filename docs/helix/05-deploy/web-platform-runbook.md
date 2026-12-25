@@ -4,7 +4,7 @@ ddx:
   type: runbook
   activity: deploy
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-12-12
   authoring:
     home: repo

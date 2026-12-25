@@ -4,7 +4,7 @@ ddx:
   type: solution-design
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-12-25
   authoring:
     home: repo
@@ -546,7 +546,7 @@ The functional mapping above is the release-scope index for all 53 stable FRs; q
 
 | Decision | Owner | Blocks |
 |----------|-------|--------|
-| The performance numbers (proposals in NFR-7) | Erik LaBianca | Slice 4 acceptance, slice 10 |
+| The performance numbers (proposals in NFR-7) | Project owner | Slice 4 acceptance, slice 10 |
 | Local JSONL history/journal crash and startup qualification | Local provider implementation | Slice 9b |
 | Exact Gateway source/tag/receipt mapping and retention configuration | Provider qualification | Slice 9b/11 |
 | Native/compatible transport and optional Harness component subset | Model/context integration owner | Q2/Q3 support claims; Agent selection is settled |
