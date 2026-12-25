@@ -17,7 +17,7 @@ from process import run_command
     ],
 )
 def test_light_exemption_requires_successful_nonempty_listing(pages, code, expected):
-    workflow = Path(".github/workflows/checks.yml").read_text()
+    workflow = Path(".github/workflows/full.yml").read_text()
     start = workflow.index("          light=")
     end = workflow.index("          h=$(git ls-files", start)
     script = (
