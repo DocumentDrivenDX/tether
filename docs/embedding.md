@@ -17,7 +17,7 @@ protocol.
 This guide targets the `0.4.2` release ([release notes](releases/0.4.2.md)). The
 Python interface packages require this exact core cohort. Core `0.2.0` exposes an
 earlier facade without `ClientHost`. In the checkout, `uv sync --frozen` resolves
-the workspace source. The registry install below applies once 0.4.2 is published.
+the workspace source. The registry install below installs the published 0.4.2 release.
 
 ```sh
 uv add 'novirhiza-tether==0.4.2'
