@@ -100,3 +100,20 @@ def annotation_leaks(node: ast.AST, aliases: dict[str, str]) -> list[tuple[int, 
     for child in ast.iter_child_nodes(node):
         leaks.extend(annotation_leaks(child, aliases))
     return leaks
+
+
+ENV_READS = frozenset(
+    {"os.environ", "os.environb", "os.getenv", "os.getenvb", "os.putenv", "os.unsetenv"}
+)
+
+
+def environment_reads(
+    tree: ast.AST, imports: list[tuple[int, str]], aliases: dict[str, str]
+) -> list[tuple[int, str]]:
+    found = {(line, target) for line, target in imports if target in ENV_READS}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Name, ast.Attribute)):
+            name = qualified(node, aliases)
+            if name in ENV_READS:
+                found.add((node.lineno, name))
+    return sorted(found)

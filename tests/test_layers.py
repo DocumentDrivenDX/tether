@@ -186,3 +186,32 @@ def test_package_root_cannot_reexport_internal_sdk_owner(tmp_path: Path) -> None
         },
     )
     assert check_tree(root)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import os\nx = os.environ",
+        "import os\nx = os.environ.get('A')",
+        "import os\nx = os.environ['A']",
+        "import os\nx = 'A' in os.environ",
+        "import os\nx = os.getenv('A')",
+        "import os\nos.putenv('A', 'b')",
+        "import os\nos.unsetenv('A')",
+        "import os\nx = os.environb",
+        "from os import environ",
+        "from os import getenv as read\nx = read('A')",
+        "from os import environ as env\nx = env.get('A')",
+        "import os as x\ny = x.environ",
+        "def f():\n import os\n return os.getenv('A')",
+    ],
+)
+def test_core_rejects_environment_reads(tmp_path: Path, source: str) -> None:
+    for name in ("tether/types.py", "tether/cli/main.py"):
+        errors = [str(item) for item in check_tree(project(tmp_path, {name: source}))]
+        assert any("reads the environment" in item for item in errors)
+
+
+def test_core_without_environment_reads_passes(tmp_path: Path) -> None:
+    source = "import os\nx = os.path.join('a', 'b')\ny = os.sep\nenviron = {}\nz = environ.get('A')"
+    assert not check_tree(project(tmp_path, {"tether/types.py": source}))

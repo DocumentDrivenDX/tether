@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 
 from .debt import load_debt
-from .imports import dynamic_imports, extract, public_sdk_references
+from .imports import dynamic_imports, environment_reads, extract, public_sdk_references
 from .policy import Violation, allowed, owner, within
 
 
@@ -61,6 +61,9 @@ def inspect_module(
             problems.append(
                 Violation(str(path), line, f"public annotation exposes SDK owner: {target}")
             )
+    if within(module, "tether"):
+        for line, name in environment_reads(tree, imports, aliases):
+            problems.append(Violation(str(path), line, f"{module} reads the environment: {name}"))
     return problems, [target for _, target in imports]
 
 
