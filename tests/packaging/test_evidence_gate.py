@@ -30,37 +30,68 @@ def test_light_exemption_requires_successful_nonempty_listing(pages, code, expec
     assert result.returncode == expected
 
 
+GH_BY_ENDPOINT = """gh() {
+  case "$*" in
+    *actions/workflows/full.yml/runs*head_sha=0*event=pull_request*)
+      printf "%s" "$runs"; return "$runs_code" ;;
+    *actions/runs/*/jobs*) printf "%s" "$jobs"; return "$jobs_code" ;;
+    *) printf "1"; return 0 ;;
+  esac
+}
+"""
+
+
 @pytest.mark.parametrize(
-    ("labels", "pages", "code", "expected"),
+    ("labels", "runs", "runs_code", "jobs", "jobs_code", "expected"),
     [
-        ('["ci:full"]', "1", 0, 0),
-        ('["ci:full"]', "0\n1", 0, 0),
-        ('["ci:full"]', "0", 0, 2),
-        ('["ci:full"]', "", 0, 2),
-        ('["ci:full"]', "1", 1, 1),
-        ('["other"]', "1", 0, 2),
-        ("[]", "1", 0, 2),
+        ('["ci:full"]', "7", 0, "1", 0, 0),
+        ('["ci:full"]', "7", 0, "0\n1", 0, 0),
+        ('["ci:full"]', "6\n7", 0, "1", 0, 0),
+        ('["ci:full"]', "7", 0, "0", 0, 2),
+        ('["ci:full"]', "7", 0, "", 0, 2),
+        ('["ci:full"]', "", 0, "1", 0, 2),
+        ('["ci:full"]', "7", 1, "1", 0, 1),
+        ('["ci:full"]', "7", 0, "1", 1, 1),
+        ('["other"]', "7", 0, "1", 0, 2),
+        ("[]", "7", 0, "1", 0, 2),
     ],
 )
-def test_label_pass_requires_a_green_web_check_run_on_the_head(labels, pages, code, expected):
+def test_label_pass_requires_a_green_web_job_in_a_full_pull_request_run(
+    labels, runs, runs_code, jobs, jobs_code, expected
+):
     workflow = Path(".github/workflows/full.yml").read_text()
     start = workflow.index('          if echo "$LABELS"')
     end = workflow.index('          echo "::error::No valid evidence', start)
     script = (
-        'gh() { printf "%s" "$pages"; return "$code"; }\n'
-        "LABELS=$1 pages=$2 code=$3 GITHUB_REPOSITORY=example HEAD_SHA=0\n"
+        GH_BY_ENDPOINT
+        + "LABELS=$1 runs=$2 runs_code=$3 jobs=$4 jobs_code=$5\n"
+        + "GITHUB_REPOSITORY=example HEAD_SHA=0\n"
         + dedent(workflow[start:end])
         + "exit 2\n"
     )
-    result = asyncio.run(
-        run_command(["/bin/bash", "-ec", script, "gate", labels, pages, str(code)])
-    )
+    args = [labels, runs, str(runs_code), jobs, str(jobs_code)]
+    result = asyncio.run(run_command(["/bin/bash", "-ec", script, "gate", *args]))
     assert result.returncode == expected
 
 
-def test_evidence_gate_runs_on_every_pull_request_event():
+def test_full_workflow_runs_only_on_pull_request_events():
     workflow = Path(".github/workflows/full.yml").read_text()
+    triggers = workflow[workflow.index("\non:\n") : workflow.index("\nconcurrency:")]
+    assert "pull_request:" in triggers
+    assert "workflow_dispatch" not in triggers
+    assert "schedule" not in triggers
     gate = workflow[workflow.index("  evidence-gate:") :]
-    condition = gate[gate.index("    if:") : gate.index("\n", gate.index("    if:"))]
-    assert condition == "    if: always() && github.event_name == 'pull_request'"
-    assert "RESULTS" not in gate
+    assert "\n    if: always()\n" in gate
+
+
+def test_no_other_workflow_reports_the_pull_request_check_names():
+    for path in sorted(Path(".github/workflows").glob("*.yml")):
+        if path.name == "full.yml":
+            continue
+        jobs = path.read_text().split("\njobs:\n", 1)[1]
+        ids = {
+            line[2:-1]
+            for line in jobs.splitlines()
+            if line.startswith("  ") and not line.startswith("   ") and line.endswith(":")
+        }
+        assert not ids & {"web", "evidence-gate"}, path

@@ -1,0 +1,23 @@
+name: Full scheduled
+
+# Manual and weekly heavy runs. They live apart from full.yml so that no run outside a pull request
+# can attach a skipped `evidence-gate` or a `web` check run to a pull request head; the job id
+# differs from the pull request tier on purpose.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '31 5 * * 1'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  web-scheduled:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/full-suite

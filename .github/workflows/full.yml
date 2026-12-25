@@ -1,80 +1,48 @@
 name: Full
 
-# Heavy tier and evidence gate. `web` (includes the full Python checks) runs on workflow_dispatch,
-# weekly, and PRs labelled `ci:full`. Routine checking stays in checks.yml; release checking stays
-# in release-gate.yml.
+# Pull request heavy tier and evidence gate. `web` (includes the full Python checks) runs on pull
+# requests labelled `ci:full`. Manual and weekly heavy runs live in full-scheduled.yml, routine
+# checking in checks.yml and release checking in release-gate.yml.
 #
 # Evidence gate (alternative to running the heavy tier in CI):
 #   1. commit your change, run `scripts/verify-full.sh` locally;
 #   2. commit .ci/evidence/full-suite.json as the LAST commit (excluded from the content hash);
 #   3. `evidence-gate` recomputes the hash on the PR head and passes on a match.
-# It also passes for PRs that only touch docs/markdown/.github, or when the PR carries
-# `ci:full` and a `web` check run on the head commit completed successfully. Release workflows
-# ignore evidence. The gate runs on every pull request event and never passes by being skipped.
-# A `labeled` event for any other label runs in its own concurrency group, so it never cancels a
-# run that is still in flight; its gate reaches the same verdict from the head commit's check runs.
+# It also passes for PRs that only touch docs/markdown/.github, or when the PR carries `ci:full`
+# and the `web` job of a pull request run of this workflow on the head commit succeeded. Release
+# workflows ignore evidence. This workflow runs only on pull request events, so the gate always
+# runs and never passes by being skipped. A `labeled` event for any other label runs in its own
+# concurrency group, so it never cancels a run that is still in flight.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-  workflow_dispatch:
-  schedule:
-    - cron: '31 5 * * 1'
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event.action == 'labeled' && github.event.label.name != 'ci:full') && github.run_id || 'main' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{ (github.event.action == 'labeled' && github.event.label.name != 'ci:full') && github.run_id || 'main' }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   web:
-    # web-check runs quality.check (including the entire Python suite) before browser and package checks.
     if: >-
-      github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' ||
-      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:full') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'ci:full'))
+      contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'ci:full')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: "22.22.2"
-          cache: npm
-      - name: Install the pinned npm beside the bundled one
-        # Upgrading the bundled npm in place fails on hosted runners
-        # (MODULE_NOT_FOUND: promise-retry), so install into its own prefix.
-        run: |
-          npm install --global --prefix "$RUNNER_TEMP/npm" --ignore-scripts npm@11.20.0
-          echo "$RUNNER_TEMP/npm/bin" >> "$GITHUB_PATH"
-      - run: test "$(npm --version)" = 11.20.0
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
-        with:
-          version: "0.13.3"
-          python-version: "3.11"
-          enable-cache: true
-      - run: uv sync --locked
-      - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium
-      - name: Put native PostgreSQL tools on PATH
-        # The TLS oracle tests run initdb and postgres from PATH.
-        run: |
-          if ! compgen -G '/usr/lib/postgresql/*/bin' >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends postgresql
-          fi
-          printf '%s\n' /usr/lib/postgresql/*/bin | sort -V | tail -n 1 >> "$GITHUB_PATH"
-      - run: make web-check
+      - uses: ./.github/actions/full-suite
 
   evidence-gate:
     needs: web
-    if: always() && github.event_name == 'pull_request'
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
-      checks: read
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -101,12 +69,17 @@ jobs:
             echo "pass (a): evidence matches $h"; exit 0
           fi
           if echo "$LABELS" | jq -e 'index("ci:full")' >/dev/null; then
-            green=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?check_name=web&filter=all" --jq '[.check_runs[] | select(.app.slug == "github-actions" and .status == "completed" and .conclusion == "success")] | length') || {
-              echo "::error::Could not list check runs"; exit 1
+            runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/full.yml/runs?head_sha=$HEAD_SHA&event=pull_request" --jq '.workflow_runs[] | select(.path == ".github/workflows/full.yml") | .id') || {
+              echo "::error::Could not list Full runs"; exit 1
             }
-            if printf '%s' "$green" | jq -se 'add > 0' >/dev/null; then
-              echo "pass (b): ci:full label and a green heavy suite on $HEAD_SHA"; exit 0
-            fi
+            for run in $runs; do
+              green=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=all" --jq '[.jobs[] | select(.name == "web" and .status == "completed" and .conclusion == "success")] | length') || {
+                echo "::error::Could not list jobs for run $run"; exit 1
+              }
+              if printf '%s' "$green" | jq -se 'add > 0' >/dev/null; then
+                echo "pass (b): ci:full label and a green Full web job on $HEAD_SHA"; exit 0
+              fi
+            done
           fi
           echo "::error::No valid evidence for $h. Run scripts/verify-full.sh locally and commit .ci/evidence/full-suite.json last, or add the ci:full label."
           exit 1
