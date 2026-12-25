@@ -131,9 +131,13 @@ def environment_reads(
         if not isinstance(node, ast.Name) or aliases.get(node.id) not in ENV_MODULES:
             continue
         parent = parents.get(node)
-        plain = isinstance(parent, ast.Attribute) and parent.value is node
-        if not plain or parent.attr in ENV_NAMES:
-            found.add((node.lineno, f"{aliases[node.id]} used other than by named attribute"))
+        if (
+            isinstance(parent, ast.Attribute)
+            and parent.value is node
+            and parent.attr not in ENV_NAMES
+        ):
+            continue
+        found.add((node.lineno, f"{aliases[node.id]} used other than by named attribute"))
     for node in ast.walk(tree):
         if isinstance(node, (ast.Name, ast.Attribute)):
             name = qualified(node, aliases)
