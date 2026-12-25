@@ -175,6 +175,14 @@ from ._composition import (
     SqliteSettings,
     VolatileSettings,
 )
+from .interaction import (
+    AutoApprove,
+    AutoDecline,
+    Interaction,
+    InteractionError,
+    ScriptedAnswers,
+    ScriptExhausted,
+)
 from .protocol import ClientProtocol, ClientProvider, CredentialProvider
 
 __all__ = [
@@ -196,6 +204,8 @@ __all__ = [
     "AuditRecord",
     "AuditSink",
     "AuthzRequest",
+    "AutoApprove",
+    "AutoDecline",
     "CallDetail",
     "CallManifest",
     "Change",
@@ -250,6 +260,8 @@ __all__ = [
     "HistoryStatus",
     "HistoryValue",
     "IntegrityError",
+    "Interaction",
+    "InteractionError",
     "JsonValue",
     "Lagged",
     "LeaseLost",
@@ -292,6 +304,8 @@ __all__ = [
     "ResyncRequired",
     "RetrievalDenied",
     "RootBusy",
+    "ScriptExhausted",
+    "ScriptedAnswers",
     "SelectiveAuditSink",
     "SessionArchive",
     "SessionClosed",
