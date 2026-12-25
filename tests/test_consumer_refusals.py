@@ -21,6 +21,7 @@ def anyio_backend():
 
 
 async def test_cancelled_preparation_keeps_model_egress_at_zero(tmp_path):
+    """@covers US-002-AC2: cancelled preparation sends no model request."""
     preparation = PausedPreparation()
     async with composition(
         tmp_path, DemoTool(), model=ScriptedModel([final()]), prepare=preparation
@@ -62,6 +63,7 @@ class RetryAfterRevocation(ScriptedModel):
 
 
 async def test_auxiliary_refreshes_credential_between_physical_attempts(tmp_path):
+    """@covers US-002-AC4: a revoked caller credential blocks the second physical request."""
     credential = CurrentCredential()
     model = RetryAfterRevocation(credential)
     profile = AuxiliaryProfile(

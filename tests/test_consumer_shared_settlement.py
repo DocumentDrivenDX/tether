@@ -25,6 +25,8 @@ def anyio_backend():
     return "asyncio"
 
 
+# @covers US-001-AC1
+# @covers US-001-AC2
 @pytest.mark.parametrize("mode", ["commit", "rollback", "fail"])
 async def test_shared_participant_and_result_publish_together_or_both_roll_back(database, mode):
     h = database

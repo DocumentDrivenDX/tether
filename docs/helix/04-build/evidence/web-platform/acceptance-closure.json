@@ -819,6 +819,182 @@
   },
   "profile_binding_sha256": "5cf12ab474c8e606dd09b50dd740d13c94efd1577e66904cce3305f669df3761",
   "cases": {
+    "US-001-AC1": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/settlement.py",
+        "src/tether/stores/postgres/settlement.py"
+      ],
+      "tests": [
+        "tests/test_consumer_settlement.py::test_clean_result_commits_and_withheld_result_rolls_back[False]",
+        "tests/test_consumer_settlement.py::test_clean_result_commits_and_withheld_result_rolls_back[True]",
+        "tests/test_consumer_shared_settlement.py::test_shared_participant_and_result_publish_together_or_both_roll_back[commit]",
+        "tests/test_consumer_shared_settlement.py::test_shared_participant_and_result_publish_together_or_both_roll_back[rollback]",
+        "tests/test_consumer_shared_settlement.py::test_shared_participant_and_result_publish_together_or_both_roll_back[fail]"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-001-AC2": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/settlement.py",
+        "src/tether/stores/postgres/settlement.py"
+      ],
+      "tests": [
+        "tests/test_consumer_settlement.py::test_clean_result_commits_and_withheld_result_rolls_back[False]",
+        "tests/test_consumer_settlement.py::test_clean_result_commits_and_withheld_result_rolls_back[True]",
+        "tests/test_consumer_shared_settlement.py::test_shared_participant_and_result_publish_together_or_both_roll_back[commit]",
+        "tests/test_consumer_shared_settlement.py::test_shared_participant_and_result_publish_together_or_both_roll_back[rollback]",
+        "tests/test_consumer_shared_settlement.py::test_shared_participant_and_result_publish_together_or_both_roll_back[fail]"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-001-AC3": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/reconcile.py",
+        "src/tether/engine/settlement.py"
+      ],
+      "tests": [
+        "tests/test_consumer_settlement.py::test_lost_participant_ack_blocks_new_effect_and_reconciles_same_id_after_reopen",
+        "tests/test_consumer_independent_process.py::test_reconcile_reuses_durable_decision_after_independent_peer_death[decision-commit]",
+        "tests/test_consumer_independent_process.py::test_reconcile_reuses_durable_decision_after_independent_peer_death[decision-rollback]",
+        "tests/test_consumer_independent_process.py::test_reconcile_reuses_durable_decision_after_independent_peer_death[effect-commit]",
+        "tests/test_consumer_independent_process.py::test_reconcile_reuses_durable_decision_after_independent_peer_death[effect-rollback]"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-001-AC4": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/stores/postgres/paired.py",
+        "src/tether/stores/postgres/settlement.py"
+      ],
+      "tests": [
+        "tests/test_consumer_transaction_process.py::test_killed_peer_never_publishes_partial_history_application_journal_or_feed[staged-commit]",
+        "tests/test_consumer_transaction_process.py::test_killed_peer_never_publishes_partial_history_application_journal_or_feed[staged-rollback]",
+        "tests/test_consumer_transaction_process.py::test_killed_peer_never_publishes_partial_history_application_journal_or_feed[participant-commit]",
+        "tests/test_consumer_transaction_process.py::test_killed_peer_never_publishes_partial_history_application_journal_or_feed[participant-rollback]",
+        "tests/test_consumer_transaction_process.py::test_killed_peer_never_publishes_partial_history_application_journal_or_feed[before_commit-commit]",
+        "tests/test_consumer_transaction_process.py::test_killed_peer_never_publishes_partial_history_application_journal_or_feed[before_commit-rollback]",
+        "tests/test_consumer_transaction_process.py::test_killed_peer_never_publishes_partial_history_application_journal_or_feed[after_commit-commit]",
+        "tests/test_consumer_transaction_process.py::test_killed_peer_never_publishes_partial_history_application_journal_or_feed[after_commit-rollback]"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-002-AC1": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/preparation.py"
+      ],
+      "tests": [
+        "tests/test_consumer_commands.py::test_preparation_runs_once_after_acceptance_and_before_model[ready]",
+        "tests/test_consumer_commands.py::test_preparation_runs_once_after_acceptance_and_before_model[needs_input]",
+        "tests/test_consumer_commands.py::test_preparation_runs_once_after_acceptance_and_before_model[refused]",
+        "tests/test_consumer_commands.py::test_derived_preparation_reference_is_verified_without_replacing_accepted_input[False]",
+        "tests/test_consumer_commands.py::test_derived_preparation_reference_is_verified_without_replacing_accepted_input[True]"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-002-AC2": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/preparation.py"
+      ],
+      "tests": [
+        "tests/test_consumer_commands.py::test_preparation_runs_once_after_acceptance_and_before_model[ready]",
+        "tests/test_consumer_commands.py::test_preparation_runs_once_after_acceptance_and_before_model[needs_input]",
+        "tests/test_consumer_commands.py::test_preparation_runs_once_after_acceptance_and_before_model[refused]",
+        "tests/test_consumer_refusals.py::test_cancelled_preparation_keeps_model_egress_at_zero"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-002-AC3": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/commands.py"
+      ],
+      "tests": [
+        "tests/test_consumer_commands.py::test_direct_tool_has_no_model_or_assistant_provenance_and_retry_survives_reopen"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-002-AC4": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/auxiliary.py"
+      ],
+      "tests": [
+        "tests/test_consumer_refusals.py::test_auxiliary_refreshes_credential_between_physical_attempts"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-003-AC1": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/registry.py"
+      ],
+      "tests": [
+        "tests/test_consumer_registry_edits.py::test_registry_retains_generation_until_actual_cancelled_worker_exits"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-003-AC2": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/transitions.py"
+      ],
+      "tests": [
+        "tests/test_consumer_transitions.py::test_transition_updates_snapshot_and_next_request_and_retries_without_model"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-003-AC3": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/edits.py",
+        "src/tether/engine/confirmation_edits.py"
+      ],
+      "tests": [
+        "tests/test_consumer_registry_edits.py::test_edited_approval_preserves_proposal_shown_and_normalized_executable_bindings"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
+    "US-003-AC4": {
+      "primary_task": "WP-44",
+      "implementation": [
+        "src/tether/engine/confirmation_edits.py",
+        "src/tether/engine/recovery.py"
+      ],
+      "tests": [
+        "tests/test_consumer_edited_restart.py::test_edited_confirmation_restarts_with_the_accepted_executable_digest"
+      ],
+      "receipts": [
+        "docs/helix/04-build/evidence/web-platform/full29-python.json"
+      ]
+    },
     "US-065-AC1": {
       "primary_task": "WP-08",
       "implementation": [
