@@ -102,15 +102,37 @@ def annotation_leaks(node: ast.AST, aliases: dict[str, str]) -> list[tuple[int, 
     return leaks
 
 
-ENV_READS = frozenset(
-    {"os.environ", "os.environb", "os.getenv", "os.getenvb", "os.putenv", "os.unsetenv"}
+ENV_MODULES = frozenset({"os", "posix", "nt"})
+ENV_NAMES = frozenset(
+    {"environ", "environb", "getenv", "getenvb", "putenv", "unsetenv", "__dict__"}
 )
+ENV_READS = frozenset(f"{module}.{name}" for module in ENV_MODULES for name in ENV_NAMES)
 
 
 def environment_reads(
-    tree: ast.AST, imports: list[tuple[int, str]], aliases: dict[str, str]
+    tree: ast.AST,
+    imports: list[tuple[int, str]],
+    aliases: dict[str, str],
+    dynamic: list[tuple[int, str]],
 ) -> list[tuple[int, str]]:
     found = {(line, target) for line, target in imports if target in ENV_READS}
+    found |= {(line, target) for line, target in imports if target in {"posix", "nt"}}
+    found |= {(line, target) for line, target in dynamic if target in ENV_MODULES}
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Subscript)
+            and qualified(node.value, aliases) == "sys.modules"
+            and isinstance(node.slice, ast.Constant)
+            and node.slice.value in ENV_MODULES
+        ):
+            found.add((node.lineno, f"sys.modules[{node.slice.value!r}]"))
+        if not isinstance(node, ast.Name) or aliases.get(node.id) not in ENV_MODULES:
+            continue
+        parent = parents.get(node)
+        plain = isinstance(parent, ast.Attribute) and parent.value is node
+        if not plain or parent.attr in ENV_NAMES:
+            found.add((node.lineno, f"{aliases[node.id]} used other than by named attribute"))
     for node in ast.walk(tree):
         if isinstance(node, (ast.Name, ast.Attribute)):
             name = qualified(node, aliases)
