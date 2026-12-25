@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-12
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -383,8 +383,8 @@ Agent or import an application's workflow into core. Apply ADR-017's membership 
 ADR-018's state ownership. The feedback's pre-implementation baseline does not describe the
 current source; individual asks still need contract and executable qualification.
 
-This is a plan for contract amendments and implementation. Proposed seams below are not
-current API guarantees. Before their implementation, amend the named contracts and governing
+This is a plan for contract amendments and implementation. The seams for FR-54 to FR-64
+shipped in v0.2.0; a seam below outside that release is a proposal, not a current API guarantee. Before their implementation, amend the named contracts and governing
 architecture/ADRs where necessary; then add a dummy, conformance cases and failure evidence.
 Existing release priorities stand unless a requirement is explicitly promoted. An adoption
 blocker for one consumer is distinct from a universal release blocker. The owner has placed
@@ -405,7 +405,7 @@ eight seams. The canonical build plan records the sequence and required refusal/
 | Explicit spec transitions | Generic authorized transition between completed call groups; application owns engagement/routing | Slice 10a / FR-57: CONTRACT-002/003; pin digest/version, close/refuse outstanding old-spec calls and invalidate incompatible approvals |
 | Runtime registry publication | Immutable generation snapshots, atomic publication and pinned active invocations; policy revocation remains current | Slice 10a / FR-58: CONTRACT-002/003; replace/remove during execution and pending approval. Existing hidden-tools seam handles visibility within a registered superset |
 | Auxiliary model calls | Mediated purpose/profile calls using current read/model policy, caller identity, attempt and usage journal | Slice 10a / FR-59: CONTRACT-002/003; application schedules naming/suggestions with live caller credentials; no mandatory field, job service or authority fallback |
-| Postgres authoritative history | Separate ports, proposed shared-root transaction default, explicit put-before-ref across independent backends | Slice 10a / FR-61: CONTRACT-003/005; transaction failure table, atomic rejection/unknown acknowledgment and exact history binding evidence |
+| Postgres authoritative history | Separate ports, shared-root transaction default (shipped in v0.2.0), explicit put-before-ref across independent backends | Slice 10a / FR-61: CONTRACT-003/005; transaction failure table, atomic rejection/unknown acknowledgment and exact history binding evidence |
 | Schema and migrations | Postgres adapter owns configurable validated schema, version checks and exportable SQL; application chooses migration tooling | Slice 5: explicit migration invocation, no migration during ordinary client construction; decide and qualify an optional plain-SQL profile excluding stored functions, triggers and PL/pgSQL |
 | Scoped database connections | Adapter connection-acquisition seam with verified actor/session context | Slice 5: application owns pools, credentials and RLS; keep owner predicates, no broader-role fallback |
 | Cross-process live text | Optional bounded live transport beside authoritative persisted feed | Nonblocking cutover enhancement: declare cross-process capability and dropped-event fallback. A second process sees committed entries at step commit; notifications are not durable history |
@@ -418,7 +418,7 @@ eight seams. The canonical build plan records the sequence and required refusal/
 | Telemetry naming | Published 0.1.0 fixes the `tether` span/attribute names; Engine-configurable prefix and attribute namespace shipped in v0.2.0 | Slice 10a / FR-64: qualify nested success/failure/worker naming and preserve canonical metadata-only semantics; exporter claims still require receiver proof |
 | Gateway parity | Optional model/history enrichment profile using selected native-client integration | Slice 11 P1: caller-only identity, exact correlation and live fabricated qualification; gateway logs are not the whole original transcript |
 
-**Settlement invariant to design before implementation:** an ordinary callback before the
+**Settlement invariant (implemented in v0.2.0, FR-56):** an ordinary callback before the
 result commit can leave an application effect committed with an unknown journal outcome;
 a callback after the commit can expose success before that effect exists. Do not describe
 either as atomic settlement. A shared-database profile may enlist a bounded participant in
