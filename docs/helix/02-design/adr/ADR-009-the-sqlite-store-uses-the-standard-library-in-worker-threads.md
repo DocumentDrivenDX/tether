@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: accepted
   owner: Erik LaBianca
-  updated: 2026-10-22
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -15,6 +15,8 @@ ddx:
       kind: informed_by
     - id: CONTRACT-003
       kind: informs
+    - id: ADR-020
+      kind: informed_by
 ---
 
 # ADR-009: The SQLite Store Uses the Standard Library in Worker Threads
@@ -56,3 +58,7 @@ It is simpler, but each step rewrites the whole session and lists cannot be inde
 ## Concern Impact
 
 - **No concern impact**: The decision uses no new third-party dependency.
+
+## Amendment (2026-12-25)
+
+ADR-020 makes SQLite an optional store: the defaults are JSONL history and journal for local reference clients, in-memory implementations for tests and volatile demos, and Postgres for multiprocess applications, with SQLite remaining optional if a consumer selects it. This decision's mechanism, the standard library in worker threads, still governs that optional store; it no longer implies a durable store from the first clone. ADR-020 is proposed; this narrowing takes full effect when ADR-020 is accepted.

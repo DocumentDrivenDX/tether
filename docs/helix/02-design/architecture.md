@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-11-08
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -329,10 +329,15 @@ The facade maintains the session-wide unknown-effect barrier, authorized manual 
 | ADR-002: Pydantic AI model integration reuse | Accepted | Reuse provider/stream/usage mapping; strict Tether boundary | Q1/Q2/Q9 in SD-001 |
 | ADR-003: Agent is the selected internal runner | Accepted | Public integration seams work; no demonstrated need for another loop | Production qualification, not another runner selection exercise |
 | ADR-012: Optional provider SDK isolation | Accepted | Base/custom-model path needs no hosted account | Q0 closure and boundary controls |
-| ADR-001/014/015: Async workers, effects and approval invariants | Governing behavior | Current identity, intent/unknowns and exact normalized bindings | Q1/Q4/Q5 |
-| ADR-004/005/010/018/019/020: Client, journal/history, storage and recovery | Governing behavior | One control authority with qualified storage and source readiness | Q3/Q4/Q6 |
-| ADR-021: Bounded source-addressed context | Governing behavior | Immutable originals and governed summaries | Q3 |
-| ADR-006/007/008/009/013/016/017 | Unchanged by runner selection | Licensing, contributions, reference clients, optional SQLite/Gateway, trusted extension and scope boundaries | Applicable SD-001 qualification rows |
+| ADR-001/014/015: Async workers, effects and approval invariants | Proposed; governing behavior | Current identity, intent/unknowns and exact normalized bindings | Q1/Q4/Q5 |
+| ADR-004/005/010/018/019: Client, journal/history, storage and recovery | Proposed; governing behavior | One control authority with qualified storage and source readiness | Q3/Q4/Q6 |
+| ADR-020: Local JSONL reference default; Postgres for multiprocess storage | Proposed; governing behavior | JSONL history and journal are the local default, in-memory serves tests and volatile demos, Postgres serves multiprocess applications, SQLite is optional | Q3/Q4/Q6 |
+| ADR-021: Bounded source-addressed context | Proposed; governing behavior | Immutable originals and governed summaries | Q3 |
+| ADR-011: Identity is an explicit credential on the actor and is never stored | Proposed | Identity is an explicit `Credential` on the `Actor` for each call, supplied by the application and never stored; no ambient identity | Applicable SD-001 qualification rows |
+| ADR-022: Independently consumable interfaces in one repository | Proposed | One repository with separately installable artifacts and enforced public dependency directions (FR-65 to FR-70, NFR-9) | Applicable SD-002 qualification rows |
+| ADR-006/007/008/013 | Accepted; unchanged by runner selection | Licensing, contributions, reference clients and the Gateway profile | Applicable SD-001 qualification rows |
+| ADR-009: SQLite store uses the standard library in worker threads | Accepted; narrowed by ADR-020 | Governs the optional SQLite store only; ADR-020 makes SQLite optional, not a default | Applicable SD-001 qualification rows |
+| ADR-016/017 | Proposed | Trusted extension and optional scope-kind boundaries | Applicable SD-001 qualification rows |
 
 Runtime choice does not select every Harness capability or every backend. A failed profile test first requires an adapter fix or a documented supported-subset limit. Reopen Agent only for a demonstrated semantic failure or a concrete maintenance comparison; an optional SDK or naming mismatch is not that evidence.
 
