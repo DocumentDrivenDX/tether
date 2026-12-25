@@ -167,6 +167,7 @@ Size: S under a day, M one to three days, L more.
 | 28 | P2 | Record indirect environment reads as known gaps; scope the rule to `tether_databricks` or drop its docstring claim | F-35 | Rule or documentation covers each listed path | S | Sonnet | 4 | `scripts/boundaries/`, `AGENTS.md` or concerns | ready after 4 |
 | 29 | P3 | Changelog line for the OpenTelemetry pin | F-22 | Unreleased names the advisory | S | Sonnet | 1, 2 | `CHANGELOG.md` | ready after 1 and 2 |
 | 30 | P1 | Refresh the acceptance-closure receipts and manifest source identity, and repair the deleted WP-31 path, so the runtime closure audit passes on main | F-37 | `scripts/audit_web_closure.py` reports no errors on main; hosted full-suite receipts recorded | M | Opus | hosted full suite on main | `docs/helix/04-build/evidence/web-platform/`, `scripts/web_closure.py` | ready (needs a hosted run) |
+| 31 | P3 | Refuse the attribute name `os` on any receiver, closing string-keyed access through a re-exported `os` (`vars(shutil.os)[...]`, `getattr(shutil.os, name)`) | F-35 | Control per route; real tree passes | S | Sonnet | 4 | `scripts/boundaries/imports.py`, `tests/test_layers.py` | ready after 4 |
 
 Slices 3, 4, 6, 7 and 11 (PRs #145, #146, #149, #150, #152) each regenerate `scripts/test-inventory.txt`, and #148 and #151 both edit the workflow files; each non-markdown slice
 rewrites `.ci/evidence/full-suite.json`. Whichever merges second regenerates both on rebase.
