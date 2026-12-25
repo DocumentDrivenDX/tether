@@ -14,7 +14,8 @@ from tether.history.jsonl import JsonlHistory
 from tether.models.testing import ScriptedModel
 from tether.runtime.pydantic_ai import bridge
 from tether.stores.jsonl import JsonlRoot, JsonlSessionStore
-from tether.types.execution import Actor, Answer, TurnStart
+from tether.types.canonical import digest
+from tether.types.execution import Actor, Answer, ExecutionDenied, TurnStart
 from tether.types.storage import SessionInit
 
 pytestmark = pytest.mark.anyio
@@ -198,3 +199,53 @@ async def test_direct_agent_ref_restoration_refuses_forged_sdk_projection(
             model, request, limits, prepare=prepared, authorize_history=authorize_history
         )
     assert not model.requests
+
+
+async def _attached_turn(limits, **given):
+    async with fixture(limits) as h:
+        result = await h.engine.run_turn(h.actor, h.log, "Fabricated", spec=h.spec, **given)
+        request = next(e for e in h.log.entries if "input_digest" in e.facts)
+        return result, request.facts["input_digest"], h.model.requests, len(h.log.entries)
+
+
+async def test_attachments_keyword_matches_start_attachments(limits):
+    via_start = await _attached_turn(
+        limits, start=TurnStart(turn_id="same", attachments=(attachment(),))
+    )
+    via_keyword = await _attached_turn(
+        limits, start=TurnStart(turn_id="same"), attachments=(attachment(),)
+    )
+    without_start = await _attached_turn(limits, attachments=(attachment(),))
+    equal = await _attached_turn(
+        limits,
+        start=TurnStart(turn_id="same", attachments=(attachment(),)),
+        attachments=(attachment(),),
+    )
+    assert via_keyword[1] == via_start[1] == equal[1] == without_start[1]
+    for outcome in (via_start, via_keyword, without_start, equal):
+        assert outcome[0].stop_reason == "final"
+        assert outcome[2][0].messages[0].attachments == (attachment(),)
+    assert via_keyword[3] == via_start[3] == equal[3]
+
+
+async def test_attachments_conflict_refuses_before_any_append(limits):
+    async with fixture(limits) as h:
+        before = len(h.log.entries)
+        with pytest.raises(ExecutionDenied, match="attachments_conflict"):
+            await h.engine.run_turn(
+                h.actor,
+                h.log,
+                "Fabricated",
+                spec=h.spec,
+                start=TurnStart(turn_id="conflict", attachments=(attachment(),)),
+                attachments=(attachment(filename="other.txt"),),
+            )
+        assert len(h.log.entries) == before
+        assert not h.model.requests
+
+
+async def test_no_attachments_leaves_digest_unchanged(limits):
+    result, digest_value, requests, _ = await _attached_turn(limits)
+    assert result.stop_reason == "final"
+    assert requests[0].messages[0].attachments == ()
+    assert digest_value == digest({"text": "Fabricated", "attachments": [], "spec": None})

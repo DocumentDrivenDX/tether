@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from tether.ports import ModelPort
 from tether.types import (
+    AttachmentRef,
     AttemptIdentity,
     AttemptRecorder,
     Message,
@@ -257,11 +258,16 @@ class Engine:
         *,
         spec: AgentSpec,
         start: TurnStart | None = None,
+        attachments: tuple[AttachmentRef, ...] = (),
         accepted: Callable[[], None] | None = None,
     ) -> TurnResult:
         with self._operation(actor, log):
             spec = spec.model_copy(deep=True)
             start = (start or TurnStart(turn_id=log.turn_id or str(uuid4()))).model_copy(deep=True)
+            if attachments:
+                if start.attachments and start.attachments != attachments:
+                    raise ExecutionDenied("attachments_conflict")
+                start = start.model_copy(update={"attachments": attachments})
             gov = self._governance(actor, log, start.turn_id)
             gov.spec_id, gov.spec_version = spec.id, spec.version
             await accept_input(gov, spec, text, start)
