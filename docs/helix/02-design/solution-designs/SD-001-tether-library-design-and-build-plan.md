@@ -290,7 +290,7 @@ Each slice leaves a buildable/tested subset. Support claims name the actual qual
 | 9a. Context and stream/outcome qualification | Full/Tail/SummarizingContext through source-addressed validation, estimators and governed summary model calls; selected streaming profile | Q2/Q3: complete/protected coverage, no altered raw proposals, full payload fit, summary failure/commit/restart matrix, provisional reset and terminal fragmentation/cancellation |
 | 9b. History and attempt qualification | Production JSONL file fault tests, immutable codecs/hashes/links, physical recorder, controlled external-source delay/denial/partial/ambiguity | Q2/Q3/Q4: content-before-ref, torn/unknown writes, index rebuild, multiple invocations/receipts, owner/current read checks and unavailable-source restart behavior. Live Gateway delivery stays slice 11 |
 | 10. Release 0.1 | Installed artifact/docs, license/contribution metadata, public consumer-shaped journeys and declared support matrix | All P0 gates below pass on the selected release source; profile/version/subset evidence retained. First downstream adoption follows publication and does not gate 0.1. No unsupported native/optional integration is implied by the Agent choice |
-| 10a. Next consumer contracts and compatibility | FR-54 to FR-64: coherent CONTRACT-002/003/005 proposal, settlement/shared-transaction design, defaults/dependency/naming compatibility and owner decisions | Immediately after 0.1, before consumer adoption and other P1 enhancement work. Accept contract paragraphs before implementation; follow the build implementation plan. No adoption requirement is promoted into 0.1 P0 |
+| 10a. Next consumer contracts and compatibility | FR-54 to FR-64: coherent CONTRACT-002/003/005 proposal, settlement/shared-transaction design, defaults/dependency/naming compatibility and owner decisions | Shipped in v0.2.0 ([publication receipt](../../03-test/evidence/release-020-publication-20261106.md)); executed tests are mapped in TP-001. No adoption requirement is promoted into 0.1 P0 |
 | 11. Gateway profile (P1) | Databricks route/tier/current identity, exact tag/header/invocation mapping, caller-authorized GatewayHistory plus writable supplement | Q9 live fabricated evidence, bounded SQL/retention/access/readiness behavior; no denied caller fallback and no row-derived execution authority |
 | 12. Target reconcilers (P1) | Optional read-only tool-specific evidence adapters over existing manual resolve. The development source runs an optional tool check on explicit resume and settles only through resolve | Q4 qualification of every adapter remains open; reconciliation never dispatches a tool or bypasses the effect barrier |
 
@@ -389,9 +389,8 @@ architecture/ADRs where necessary; then add a dummy, conformance cases and failu
 Existing release priorities stand unless a requirement is explicitly promoted. An adoption
 blocker for one consumer is distinct from a universal release blocker. The owner has placed
 the consumer contract/compatibility slice immediately after 0.1, before adoption or other
-P1 enhancements. CONTRACT-002/003/005 now carry proposed paragraphs for its eight seams;
-source implementation waits for acceptance. The canonical build plan records the sequence
-and required refusal/crash evidence.
+P1 enhancements. That slice shipped in v0.2.0 with CONTRACT-002/003/005 paragraphs for its
+eight seams. The canonical build plan records the sequence and required refusal/crash evidence.
 
 | Ask | Boundary and minimum work | Sequence / qualification |
 |---|---|---|
@@ -416,7 +415,7 @@ and required refusal/crash evidence.
 | Defaults package | Composition convenience with finite limits and deterministic profile-based estimator | Slice 10a / FR-62: accept the documented reference-derived defaults and overrides; per-tier capacities come only from the explicit model profile |
 | Dependency compatibility | Document the tested 0.1 versions; qualify range boundaries before widening published metadata | Slice 10a / FR-63: consumer resolution, codec/typing/contract and installed boundary evidence; retain exact lock pins |
 | Release/distribution | Packaging and versioned support matrix, artifact hashes and selected release channel | Slice 10: installed wheel/sdist journeys; signing/publishing require selected authority and profile, not assumed credentials |
-| Telemetry naming | Current source fixes the `tether` span/attribute names; Engine-configurable prefix and attribute namespace are proposed next | Slice 10a / FR-64: qualify nested success/failure/worker naming and preserve canonical metadata-only semantics; exporter claims still require receiver proof |
+| Telemetry naming | Published 0.1.0 fixes the `tether` span/attribute names; Engine-configurable prefix and attribute namespace shipped in v0.2.0 | Slice 10a / FR-64: qualify nested success/failure/worker naming and preserve canonical metadata-only semantics; exporter claims still require receiver proof |
 | Gateway parity | Optional model/history enrichment profile using selected native-client integration | Slice 11 P1: caller-only identity, exact correlation and live fabricated qualification; gateway logs are not the whole original transcript |
 
 **Settlement invariant to design before implementation:** an ordinary callback before the
@@ -510,7 +509,7 @@ The functional mapping above is the release-scope index for all 53 stable FRs; q
 | FR-39, FR-43, FR-51 | Optional Gateway profile/history; ADR-013 and CONTRACT-005 | Q9 fabricated live profile evidence (P1) |
 
 ### Gaps
-- [ ] Feature specifications and user stories are not yet written; `frame` writes them and maps each FR to a story.
+- [ ] Feature specifications cover only FEAT-013 to FEAT-017 (FR-65 to FR-70) and user stories only US-001 to US-003 (FR-54 to FR-61) and US-065 to US-069. FEAT-001 to FEAT-012 are not authored; FR-1 to FR-64 are governed by the PRD and CONTRACT-001 to CONTRACT-005.
 - [ ] The performance numbers are proposals (NFR-7); the first baseline validates or replaces them.
 - [ ] Complete Q0-Q8 for every required release capability/profile; retain explicit subset/version evidence.
 - [ ] Complete Q9 before supporting the optional Gateway profile; generic external-readiness behavior remains P0.

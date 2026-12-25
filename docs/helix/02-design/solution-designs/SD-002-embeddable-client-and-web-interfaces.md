@@ -186,8 +186,8 @@ ADR-022 records selected framework and package-manager choices, dependency versi
 
 - [ ] FastAPI framework versions and compatibility ranges require installed-package qualification under ADR-022.
 - [ ] The Databricks adapter and reproducible release/independent-embedder proof are specified in FEAT-016/017 and sequenced by IP-002.
-- [ ] The current TUI constructs the local demo internally. Its injected-client factory and lifecycle split are proposed work.
-- [ ] Existing Client methods have no general capability descriptor. CONTRACT-006 proposes capability negotiation; implementations must not infer support from absent optional payloads.
+- [x] The current TUI constructs the local demo internally. Its injected-client factory and lifecycle split are proposed work. Closed: `ClientApp` in `src/tether/tui/_presentation.py` takes any `ClientProtocol`, the demo stays separate in `src/tether/tui/_demo.py`, and `src/tether/cli/remote.py` runs `ClientApp(client)` over an injected remote client (`docs/remote-terminal.md`).
+- [x] Existing Client methods have no general capability descriptor. CONTRACT-006 proposes capability negotiation; implementations must not infer support from absent optional payloads. Closed: `ClientProtocol.capabilities()` in `src/tether/client/protocol.py` returns `ClientCapabilities` (`src/tether/types/client.py`), implemented by `src/tether/client/_composition/client.py` and `src/tether/client/remote/base.py`.
 - [ ] Remote result recovery needs a bounded spike and journal-backed implementation proof. FR-67 cannot be accepted until a replaced API process can recover the terminal outcome or explicit pending state without duplicate dispatch.
 
 ## Concern alignment
