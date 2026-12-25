@@ -16,11 +16,15 @@ from tether_web_api.errors import ApiFailure
 from tether.client import (
     Actor,
     ClientProvider,
+    EntriesAppended,
     LeaseLost,
     ReadLimit,
+    ReplyReset,
+    ReplyText,
     RootBusy,
     SessionRemoved,
     SessionSummary,
+    SessionUpdated,
     TurnResult,
     UnknownSession,
     UnknownTurn,
@@ -402,6 +406,7 @@ async def test_client_failures_map_to_contract_problem_details(
     assert body["status"] == status
     assert body["code"] == code
     assert body["retryable"] is retryable
+    assert body["locator"] is None
     assert _PRIVATE_TEXT not in response.text
 
 
@@ -436,8 +441,13 @@ async def test_timeout_after_send_acceptance_attempt_is_outcome_uncertain_with_l
 async def test_only_last_in_commit_sse_frame_carries_an_id() -> None:
     class FollowingClient(FakeClient):
         async def follow(self, **kwargs: Any) -> AsyncIterator[Any]:
-            yield SessionRemoved(seq=7, session_id="s-1", last_in_commit=False)
-            yield SessionRemoved(seq=7, session_id="s-1", last_in_commit=True)
+            yield SessionUpdated(seq=7, summary=summary(), last_in_commit=False)
+            yield EntriesAppended(seq=7, session_id="s-1", entries=(), last_in_commit=False)
+            yield ReplyText(session_id="s-1", turn_id="t-1", attempt_id="a-1", offset=0, text="x")
+            yield EntriesAppended(seq=7, session_id="s-1", entries=(), last_in_commit=True)
+            yield ReplyReset(session_id="s-1", turn_id="t-1", attempt_id="a-1", reason="outage")
+            yield SessionRemoved(seq=8, session_id="s-1", last_in_commit=False)
+            yield SessionRemoved(seq=8, session_id="s-1", last_in_commit=True)
 
     app = create_api(
         clients=cast(ClientProvider, lambda actor: FollowingClient()),
@@ -449,6 +459,28 @@ async def test_only_last_in_commit_sse_frame_carries_an_id() -> None:
     ) as http:
         response = await http.get("/api/v1/events")
     frames = [frame for frame in response.text.split("\n\n") if frame]
-    assert len(frames) == 2
-    assert "id:" not in frames[0]
-    assert "\nid: 7\n" in f"\n{frames[1]}\n"
+    ids = [[line for line in frame.split("\n") if line.startswith("id:")] for frame in frames]
+    assert ids == [[], [], [], ["id: 7"], [], [], ["id: 8"]]
+
+
+@pytest.mark.anyio
+async def test_sse_heartbeat_frame_carries_no_id() -> None:
+    class QuietClient(FakeClient):
+        async def follow(self, **kwargs: Any) -> AsyncIterator[Any]:
+            await asyncio.sleep(0.3)
+            yield SessionRemoved(seq=9, session_id="s-1", last_in_commit=True)
+
+    app = create_api(
+        clients=cast(ClientProvider, lambda actor: QuietClient()),
+        authenticator=FakeAuthenticator(),
+        settings=ApiSettings(heartbeat_seconds=0.02),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        response = await http.get("/api/v1/events")
+    frames = [frame for frame in response.text.split("\n\n") if frame]
+    heartbeats = [frame for frame in frames if frame.startswith(":")]
+    assert heartbeats
+    assert all("id:" not in frame for frame in heartbeats)
+    assert frames[-1].count("id: 9") == 1
