@@ -412,7 +412,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     try:
-        settings = profile_from_environment(os.environ)  # noqa: TID251
+        settings = profile_from_environment(os.environ)  # noqa: TID251 -- entry profile input
         asyncio.run(
             qualify(
                 args.profile,

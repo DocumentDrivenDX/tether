@@ -19,7 +19,10 @@ from typing import TypedDict
 from uuid import uuid4
 
 from browser_evidence import playwright_results
-from functional_watchdog import functional_watchdog_seconds
+from functional_watchdog import (
+    FUNCTIONAL_WATCHDOG_SUPERVISED_ENV,
+    functional_watchdog_seconds,
+)
 from package_command_owner import (
     INHERITED_POLICY,
     STANDALONE_POLICY,
@@ -412,8 +415,9 @@ async def main() -> int:
 
 def _owner_settings() -> tuple[float, bool]:
     return (
-        functional_watchdog_seconds(os.environ),  # noqa: TID251
-        os.environ.get("TETHER_FUNCTIONAL_WATCHDOG_SUPERVISED") == "1",  # noqa: TID251
+        functional_watchdog_seconds(os.environ),  # noqa: TID251 -- entry reads operator config
+        os.environ.get(FUNCTIONAL_WATCHDOG_SUPERVISED_ENV)  # noqa: TID251 -- handoff flag
+        == "1",
     )
 
 
