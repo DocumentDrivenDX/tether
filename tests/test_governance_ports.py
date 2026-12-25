@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from tether import client, ports
-from tether.engine.governance import FixedSpec, NoScope, RequestedSpec, SpecRequired
+from tether.engine.governance import FixedSpec, NoScope, RequestedSpec
 from tether.types.execution import (
     Actor,
     AgentSpec,
@@ -130,8 +130,7 @@ def test_requested_spec_returns_a_copy_of_the_request() -> None:
 
 
 def test_requested_spec_refuses_a_missing_request() -> None:
-    with pytest.raises(SpecRequired) as raised:
+    with pytest.raises(ExecutionDenied) as raised:
         asyncio.run(RequestedSpec().resolve(ACTOR, SESSION, "hello", None))
 
-    assert isinstance(raised.value, ExecutionDenied)
-    assert raised.value.reason == "spec_required"
+    assert raised.value.reason == "spec_unavailable"

@@ -69,17 +69,12 @@ class FixedSpec:
         return self._spec.model_copy(deep=True)
 
 
-class SpecRequired(ExecutionDenied):
-    def __init__(self) -> None:
-        super().__init__("spec_required")
-
-
 class RequestedSpec:
     async def resolve(
         self, actor: Actor, session: SessionState, text: str, requested: AgentSpec | None
     ) -> AgentSpec | NeedsInput:
         if requested is None:
-            raise SpecRequired
+            raise ExecutionDenied("spec_unavailable")
         return requested.model_copy(deep=True)
 
 
