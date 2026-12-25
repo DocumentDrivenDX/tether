@@ -103,6 +103,8 @@ Classifications follow the `align` contract. Evidence is `file:line` on main at 
 | F-27 | Every workflow action is pinned by tag; `pypa/gh-action-pypi-publish@release/v1` follows a branch on the publish path. CI pins uv 0.13.3; 0.14.0 is current. | `.github/workflows/publish.yml:56`; `checks.yml:43,84` |
 | F-28 | The deployment checklist covers only 0.1.0; releases 0.2.0-0.4.2 have receipts but no checklist pointer. | `docs/helix/05-deploy/deployment-checklist.md:15` |
 | F-29 | The performance workflow has never run; it needs a reserved self-hosted runner. | `gh run list --workflow performance.yml` |
+| F-30 | `SessionClosed`, `TurnInProgress` and `ReadLimit` carry no `reason`, so the web API maps them to 409 `conflict` and 400 `read_limit`; the contract's 409 `session_closed`/`turn_in_progress` codes and the 413 `limit_exceeded` branch are unreachable. | `packages/web-api/src/tether_web_api/errors.py`; found while writing slice 3 |
+| F-31 | `scripts/verify-full.sh` does not pass on a macOS host on unmodified main: `test_otel_adapter.py::test_fork_resource_refresh_is_stripped` times out, and `test_remote_client.py::test_lost_target_cancel_response_retry_cannot_cancel_successor` and a Postgres pool setup in `test_history_bindings.py` fail under parallel load but pass alone. Recorded evidence comes from Linux; the CI `ci:full` web job is the working proof path. | local runs on 2026-12-25 |
 
 ### Simplification (advisory)
 
@@ -118,7 +120,8 @@ Classifications follow the `align` contract. Evidence is `file:line` on main at 
 - Small, one-concern slices on main rank above larger ones at equal value. Slices that share a
   file are ordered, never stacked.
 - Every slice that adds tests regenerates `scripts/test-inventory.txt` with `make test-inventory`,
-  and every non-markdown slice records `scripts/verify-full.sh` evidence last. Both files are
+  and every non-markdown slice proves the full suite, either with `scripts/verify-full.sh` evidence
+  committed last or with the `ci:full` label applied when the pull request opens (F-31). Both files are
   regenerated on rebase, never hand-merged.
 
 ## Backlog Items
@@ -128,11 +131,11 @@ Size: S under a day, M one to three days, L more.
 
 | Rank | Priority | Item | Closes | Proof | Size | Model | Depends on | Touches | Status |
 |------|----------|------|--------|-------|------|-------|------------|---------|--------|
-| 1 | P0 | Pin OpenTelemetry to the patched release | F-22 | `uv audit --locked` clean for otel; otel tests; full-suite evidence | S | Sonnet | none | `pyproject.toml`, `uv.lock`, `.ci/evidence/` | in progress |
-| 2 | P1 | Bring release docs up to date with 0.4.2 | F-23 (Unreleased), F-24 | Each claim traced to a merged commit or release tag | S | Sonnet | none | `CHANGELOG.md`, `README.md`, `docs/*.md`, `packages/web-api/README.md`, `packages/web-ui/README.md` | in progress |
-| 3 | P1 | Test the web API Problem Details error mapping | F-15 | New parametrized route tests in `packages/web-api/tests` | S | Sonnet | none | `packages/web-api/tests/`, `scripts/test-inventory.txt`, `.ci/evidence/` | in progress |
-| 4 | P1 | Enforce that the core reads no environment variable | F-17 | Boundary rule plus negative controls | S | Sonnet | none | `scripts/boundaries/`, boundary tests, `scripts/test-inventory.txt`, `.ci/evidence/` | in progress |
-| 5 | P1 | Reconcile test plan and solution designs with shipped state | F-25 (body text only) | Each statement cites a test path or commit | S | Sonnet | none | `docs/helix/03-test/test-plan.md`, SD-001, SD-002 | in progress |
+| 1 | P0 | Pin OpenTelemetry to the patched release | F-22 | `uv audit --locked` clean for otel; otel tests; CI `ci:full` full suite | S | Sonnet | none | `pyproject.toml`, `uv.lock` | PR #144 |
+| 2 | P1 | Bring release docs up to date with 0.4.2 | F-23 (Unreleased), F-24 | Each claim traced to a merged commit or release tag | S | Sonnet | none | `CHANGELOG.md`, `README.md`, `docs/*.md`, `packages/web-api/README.md`, `packages/web-ui/README.md` | PR #143 |
+| 3 | P1 | Test the web API Problem Details error mapping | F-15 | New parametrized route tests in `packages/web-api/tests` | S | Sonnet | none | `packages/web-api/tests/`, `scripts/test-inventory.txt` | PR #145 (409/413 rows wait on 23) |
+| 4 | P1 | Enforce that the core reads no environment variable | F-17 | Boundary rule plus negative controls | S | Sonnet | none | `scripts/boundaries/`, `tests/test_layers.py`, `scripts/test-inventory.txt` | PR #146 |
+| 5 | P1 | Reconcile test plan and solution designs with shipped state | F-25 (body text only) | Each statement cites a test path or commit | S | Sonnet | none | `docs/helix/03-test/test-plan.md`, SD-001, SD-002 | PR #142 |
 | 6 | P1 | `policy_suite` conformance suite run against `AllowAll` and the shipped policies | F-01, F-03 (Policy) | Suite passes on conforming dummies; a deliberately non-conforming dummy fails each case | M | Opus | none | `src/tether/testing/conformance/`, `tests/` | ready |
 | 7 | P1 | `history_provider_suite` run against `MemoryHistory`, JSONL and Postgres history | F-02 (suite only; dummy names wait on Q1) | Suite passes on each provider; negative controls | M | Opus | none | `src/tether/testing/conformance/`, `tests/` | ready |
 | 8 | P1 | `provider_suite` and `guard_suite` with dummy Provider and ResultGuard | F-01, F-03 | Suites plus negative controls | M | Opus | 6 (shares conformance module) | `src/tether/testing/`, `tests/` | ready after 6 |
@@ -149,6 +152,8 @@ Size: S under a day, M one to three days, L more.
 | 19 | P2 | Contract text refresh to shipped names and Engine surface | F-06..F-11 | Every contract identifier resolves in code | M | Sonnet | Q1, Q2 | CONTRACT-002, -003, -006, -007 | blocked on owner |
 | 20 | P2 | Map provider context-window rejection to `context_window_exceeded` | F-04 | Adapter test per qualified dialect | S | Sonnet | Q3 | `src/tether/adapters/pydantic_ai/`, `tests/` | blocked on owner |
 | 21 | P3 | Read-only tool listing on `Client` and the wire schema | F-05 | Client, HTTP and remote parity tests | M | Opus | Q4 | `src/tether/client/`, `packages/web-api/`, `packages/client-ts/` | blocked on owner |
+| 23 | P1 | Give the store errors a contract `reason` (or map by class) so the web API emits 409 `session_closed`/`turn_in_progress` and 413 `limit_exceeded`; then test those rows | F-30 | Route tests for each row | S | Sonnet | 3 | `src/tether/types/`, `packages/web-api/src/tether_web_api/errors.py`, `packages/web-api/tests/` | ready after 3 |
+| 24 | P2 | Make the three host-sensitive tests pass under macOS parallel load, or mark the platform profile they require | F-31 | `scripts/verify-full.sh` green on macOS | M | Opus | none | `tests/test_otel_adapter.py`, `tests/client/test_remote_client.py`, Postgres fixtures | ready |
 | 22 | P3 | PRD and FEAT text: SQLite priority, Feature Map, FR-65..70 priority, `invoke_tool` capability | F-11, F-12 | PRD statements match FEAT and ADR-020 | S | Sonnet | Q5 | `prd.md`, FEAT-014 | blocked on owner |
 
 Slices 3, 4, 6, 7 and 11 each regenerate `scripts/test-inventory.txt`; each non-markdown slice
@@ -156,9 +161,9 @@ rewrites `.ci/evidence/full-suite.json`. Whichever merges second regenerates bot
 
 ## Selection for Next Iteration
 
-- Slices 1-5 are in flight as draft pull requests against main.
-- Next: 6 and 7 in parallel (Opus), 11 and 12 in parallel (Sonnet), then 8, 9 and 10 as their
-  predecessors merge. 6 and 7 win because AGENTS.md makes a conformance suite a condition of every
+- Slices 1-5 are open as draft pull requests #144, #143, #145, #146 and #142.
+- Next: 6 and 7 in parallel (Opus), 11 and 12 in parallel (Sonnet), then 23, 8, 9 and 10 as their
+  predecessors merge; 24 any time. 6 and 7 win because AGENTS.md makes a conformance suite a condition of every
   port and CONTRACT-002 and -005 specify them.
 
 ## Owner Questions
