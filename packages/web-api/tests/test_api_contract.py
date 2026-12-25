@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -15,10 +16,15 @@ from tether_web_api.errors import ApiFailure
 from tether.client import (
     Actor,
     ClientProvider,
+    LeaseLost,
+    ReadLimit,
+    RootBusy,
+    SessionRemoved,
     SessionSummary,
     TurnResult,
     UnknownSession,
     UnknownTurn,
+    Unsupported,
 )
 
 
@@ -359,3 +365,90 @@ async def test_openapi_response_registry_covers_every_public_route() -> None:
     assert confirmation["responses"]["202"]["content"]["application/json"]["schema"][
         "$ref"
     ].endswith("/AcceptedTurn")
+
+
+_PRIVATE_TEXT = "fabricated-secret-content"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("error", "status", "code", "retryable"),
+    [
+        (RootBusy(_PRIVATE_TEXT), 429, "capacity_limited", True),
+        (Unsupported(_PRIVATE_TEXT), 501, "unsupported", False),
+        (LeaseLost(_PRIVATE_TEXT), 503, "unavailable", True),
+        (ReadLimit(_PRIVATE_TEXT), 400, "read_limit", False),
+    ],
+)
+async def test_client_failures_map_to_contract_problem_details(
+    error: Exception, status: int, code: str, retryable: bool
+) -> None:
+    class FailingClient(FakeClient):
+        async def get(self, session_id: str, **kwargs: Any) -> Any:
+            raise error
+
+    app = create_api(
+        clients=cast(ClientProvider, lambda actor: FailingClient()),
+        authenticator=FakeAuthenticator(),
+        settings=ApiSettings(),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        response = await http.get("/api/v1/sessions/s-1")
+    assert response.status_code == status
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = response.json()
+    assert body["status"] == status
+    assert body["code"] == code
+    assert body["retryable"] is retryable
+    assert _PRIVATE_TEXT not in response.text
+
+
+@pytest.mark.anyio
+async def test_timeout_after_send_acceptance_attempt_is_outcome_uncertain_with_locator() -> None:
+    class HangingClient(FakeClient):
+        async def send(self, *args: Any, **kwargs: Any) -> FakeHandle:
+            await asyncio.Event().wait()
+            raise AssertionError("unreachable")
+
+    app = create_api(
+        clients=cast(ClientProvider, lambda actor: HangingClient()),
+        authenticator=FakeAuthenticator(),
+        settings=ApiSettings(request_timeout_seconds=0.05),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        response = await http.post(
+            "/api/v1/sessions/s-1/turns", json={"request_id": "r-1", "text": _PRIVATE_TEXT}
+        )
+    assert response.status_code == 503
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = response.json()
+    assert body["code"] == "outcome_uncertain"
+    assert body["retryable"] is True
+    assert body["locator"] == {"session_id": "s-1", "request_id": "r-1"}
+    assert _PRIVATE_TEXT not in response.text
+
+
+@pytest.mark.anyio
+async def test_only_last_in_commit_sse_frame_carries_an_id() -> None:
+    class FollowingClient(FakeClient):
+        async def follow(self, **kwargs: Any) -> AsyncIterator[Any]:
+            yield SessionRemoved(seq=7, session_id="s-1", last_in_commit=False)
+            yield SessionRemoved(seq=7, session_id="s-1", last_in_commit=True)
+
+    app = create_api(
+        clients=cast(ClientProvider, lambda actor: FollowingClient()),
+        authenticator=FakeAuthenticator(),
+        settings=ApiSettings(),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        response = await http.get("/api/v1/events")
+    frames = [frame for frame in response.text.split("\n\n") if frame]
+    assert len(frames) == 2
+    assert "id:" not in frames[0]
+    assert "\nid: 7\n" in f"\n{frames[1]}\n"
