@@ -216,6 +216,14 @@ def test_package_root_cannot_reexport_internal_sdk_owner(tmp_path: Path) -> None
         "from os import environ as env\nx = env.get('A')",
         "import os as x\ny = x.environ",
         "def f():\n import os\n return os.getenv('A')",
+        "import shutil\nx = shutil.os.environ",
+        "import os\nx = os.path.os.environ",
+        "import posixpath\nx = posixpath.os.getenv('A')",
+        "from os import path\nx = path.os.environ",
+        "import os\nx = getattr(os.path, 'os').environ",
+        "import shutil\nx = getattr(shutil.os, 'environ')",
+        "import ctypes\nx = ctypes.CDLL(None).getenv(b'A')",
+        "import sys\nx = sys.modules.get('os').environ",
     ],
 )
 def test_core_rejects_environment_reads(tmp_path: Path, source: str) -> None:

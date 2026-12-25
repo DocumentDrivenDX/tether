@@ -107,6 +107,7 @@ ENV_NAMES = frozenset(
     {"environ", "environb", "getenv", "getenvb", "putenv", "unsetenv", "__dict__"}
 )
 ENV_READS = frozenset(f"{module}.{name}" for module in ENV_MODULES for name in ENV_NAMES)
+ENV_ATTRIBUTES = ENV_NAMES - {"__dict__"}
 
 
 def environment_reads(
@@ -138,4 +139,15 @@ def environment_reads(
             name = qualified(node, aliases)
             if name in ENV_READS:
                 found.add((node.lineno, name))
+        if isinstance(node, ast.Attribute) and node.attr in ENV_ATTRIBUTES:
+            found.add((node.lineno, f"attribute {node.attr}"))
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "getattr"
+            and len(node.args) >= 2
+            and isinstance(node.args[1], ast.Constant)
+            and node.args[1].value in ENV_ATTRIBUTES
+        ):
+            found.add((node.lineno, f"attribute {node.args[1].value}"))
     return sorted(found)
