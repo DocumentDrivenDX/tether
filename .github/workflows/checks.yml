@@ -10,8 +10,6 @@ on:
       - 'docs/**'
       - '**/*.md'
   workflow_dispatch:
-  schedule:
-    - cron: '31 5 * * 1'
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -19,7 +17,6 @@ permissions:
   contents: read
 jobs:
   check:
-    if: github.event_name != 'schedule'
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -28,10 +25,10 @@ jobs:
         python: ["3.11"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: "0.13.3"
           python-version: ${{ matrix.python }}

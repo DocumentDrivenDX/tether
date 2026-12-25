@@ -243,6 +243,14 @@ tests/packaging/test_closure_text_audits.py::test_relative_file_refuses_unsafe_o
 tests/packaging/test_closure_text_audits.py::test_requirement_edges_demand_authority_tasks_and_criteria
 tests/packaging/test_closure_text_audits.py::test_task_inventory_accepts_chain_and_expands_ranges
 tests/packaging/test_closure_text_audits.py::test_task_inventory_reports_incomplete_duplicate_cyclic_and_unknown
+tests/packaging/test_evidence_gate.py::test_evidence_gate_runs_on_every_pull_request_event
+tests/packaging/test_evidence_gate.py::test_label_pass_requires_a_green_web_check_run_on_the_head[["ci:full"]--0-2]
+tests/packaging/test_evidence_gate.py::test_label_pass_requires_a_green_web_check_run_on_the_head[["ci:full"]-0-0-2]
+tests/packaging/test_evidence_gate.py::test_label_pass_requires_a_green_web_check_run_on_the_head[["ci:full"]-0\n1-0-0]
+tests/packaging/test_evidence_gate.py::test_label_pass_requires_a_green_web_check_run_on_the_head[["ci:full"]-1-0-0]
+tests/packaging/test_evidence_gate.py::test_label_pass_requires_a_green_web_check_run_on_the_head[["ci:full"]-1-1-1]
+tests/packaging/test_evidence_gate.py::test_label_pass_requires_a_green_web_check_run_on_the_head[["other"]-1-0-2]
+tests/packaging/test_evidence_gate.py::test_label_pass_requires_a_green_web_check_run_on_the_head[[]-1-0-2]
 tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[-0-1]
 tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[["README.md"]-0-0]
 tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[["README.md"]-1-1]
