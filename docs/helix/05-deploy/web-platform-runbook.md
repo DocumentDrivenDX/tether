@@ -5,7 +5,7 @@ ddx:
   activity: deploy
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-12
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -89,7 +89,8 @@ Use the reviewed [generic observer source](../04-build/evidence/web-platform/obs
 and [raw-byte hash manifest](../04-build/evidence/web-platform/observer/source-hashes.json).
 Retain generic code plus sanitized receipts; private settings, substituted SQL,
 resource inventories and run bindings stay private. Reconstruct the expected
-module layout in a fresh private directory before using its driver:
+module layout in a fresh private directory before using its driver.
+The `tests/test_contract.py` and `tests/test_failure_diagnostics.py` paths below are destinations inside that private observer directory, copied from the archived `.txt` sources. They are not files in this repository's `tests/` tree; they are the external observer suite, an external gate run outside this repository:
 
 ```bash
 OBSERVER_ARCHIVE="$PWD/docs/helix/04-build/evidence/web-platform/observer"
