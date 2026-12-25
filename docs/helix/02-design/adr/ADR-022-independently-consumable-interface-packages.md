@@ -3,9 +3,9 @@ ddx:
   id: ADR-022
   type: adr
   activity: design
-  status: proposed
+  status: accepted
   owner: Erik LaBianca
-  updated: 2026-10-29
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
