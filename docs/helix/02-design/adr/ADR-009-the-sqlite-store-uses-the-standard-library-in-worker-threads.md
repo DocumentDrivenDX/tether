@@ -56,3 +56,5 @@ It is simpler, but each step rewrites the whole session and lists cannot be inde
 ## Concern Impact
 
 - **No concern impact**: The decision uses no new third-party dependency.
+
+ADR-020 makes SQLite an optional store: the defaults are JSONL history and journal for local reference clients, in-memory implementations for tests and volatile demos, and Postgres for multiprocess applications, with SQLite remaining optional if a consumer selects it. This decision's mechanism, the standard library in worker threads, still governs that optional store; it no longer implies a durable store from the first clone.
