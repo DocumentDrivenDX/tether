@@ -95,3 +95,30 @@ See the [release notes](docs/releases/0.4.0.md), which also cover upgrading.
 - The session service's PostgreSQL recovery now runs in small passes that skip busy sessions, so a
   busy worker, a large backlog or one corrupt session no longer fails it. Calling `recover` directly is unchanged.
 - The terminal session list keeps the highlighted session across refreshes and opens the session chosen with Enter.
+
+## 0.3.2
+
+See the [release notes](docs/releases/0.3.2.md) and the [publication receipt](docs/helix/03-test/evidence/release-032-publication-20261108.md), recorded at source commit `236c569`.
+
+- Added the explicitly selected `databricks-ai-gateway-stream-v1` stream profile for models called through a Databricks AI Gateway. The default profile is unchanged.
+- A streamed model reply that Tether refuses now keeps the gateway's request id on `ModelUnavailable.request_id` and `ModelUnavailable.receipt`.
+
+## 0.3.1
+
+See the [release notes](docs/releases/0.3.1.md) and the [publication receipt](docs/helix/03-test/evidence/release-031-publication-20261108.md), recorded at source commit `ee78105`.
+
+- Runtime dependencies are ranges, not exact pins: `pydantic>=2.12,<2.15`, `pydantic-ai-slim>=2.59.0,<2.63` and `anyio>=4.15.1,<5`.
+- The reference Bash tool waits for its killed process group to exit before it reports cancellation or completion.
+- The reference terminal UI no longer discards text typed while a new session is opening.
+
+## 0.3.0
+
+No release note or publication receipt exists for this release. The tag `v0.3.0` points at commit `5a4c0b5`, whose history adds the web platform and an embeddable client, performance gates, and live-app qualification. The [0.3.1 release notes](docs/releases/0.3.1.md) state that the API is unchanged from 0.3.0.
+
+## 0.2.0
+
+See the [publication receipt](docs/helix/03-test/evidence/release-020-publication-20261106.md) and the [source qualification receipt](docs/helix/03-test/evidence/release-020-source-qualification-20261029.md); there is no release note. The tag `v0.2.0` points at commit `05ba0d9`, which merges the qualified consumer capabilities, in-place streamed replies in the terminal UI, common terminal UI tools with simple model startup, and the microsite source.
+
+## 0.1.0
+
+See the [final qualification receipt](docs/helix/03-test/evidence/p0-qualification-20261028.md#final-010-qualification--2026-10-29); there is no release note. The tag `v0.1.0` points at commit `e0996bd`, the first tagged release of the `novirhiza-tether` distribution.
