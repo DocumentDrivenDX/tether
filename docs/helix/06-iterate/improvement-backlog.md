@@ -88,7 +88,7 @@ Classifications follow the `align` contract. Evidence is `file:line` on main at 
 | F-17 | "The core reads no environment variable" holds today but no check enforces it. | AGENTS.md; `scripts/boundaries/policy.py` |
 | F-18 | PRD metric "blocking sync I/O entry points = 0" cites a review check and API listing test that do not exist. | PRD Success Metrics; `tests/test_public_interface_boundaries.py` |
 | F-19 | US-001..003 acceptance criteria are checked but no test carries their `@covers` tags; the closure audit covers only US-065..069. | `tests/packaging/test_acceptance_closure.py` |
-| F-20 | FR-64 non-default `span_prefix`/`attribute_namespace` has no confirmed test. | `src/tether/engine/agent.py:98-99` |
+| F-20 | Withdrawn: FR-64 non-default naming is covered by `tests/test_consumer_configuration.py::test_all_nested_worker_spans_use_selected_names_without_content` and `test_invalid_telemetry_namespace_refuses_before_execution`. | checked while building slice 12 |
 | F-21 | STP-001 and the web-platform runbook cite `tests/test_consumer.py`, `tests/test_contract.py` and `tests/test_failure_diagnostics.py`, which do not exist here; they appear to belong to external consumer and observer suites. | STP-001 rows; `docs/helix/05-deploy/web-platform-runbook.md:107-108` |
 
 ### Broken or stale (STALE_PLAN and pins)
@@ -103,8 +103,13 @@ Classifications follow the `align` contract. Evidence is `file:line` on main at 
 | F-27 | Every workflow action is pinned by tag; `pypa/gh-action-pypi-publish@release/v1` follows a branch on the publish path. CI pins uv 0.13.3; 0.14.0 is current. | `.github/workflows/publish.yml:56`; `checks.yml:43,84` |
 | F-28 | The deployment checklist covers only 0.1.0; releases 0.2.0-0.4.2 have receipts but no checklist pointer. | `docs/helix/05-deploy/deployment-checklist.md:15` |
 | F-29 | The performance workflow has never run; it needs a reserved self-hosted runner. | `gh run list --workflow performance.yml` |
-| F-30 | `SessionClosed`, `TurnInProgress` and `ReadLimit` carry no `reason`, so the web API maps them to 409 `conflict` and 400 `read_limit`; the contract's 409 `session_closed`/`turn_in_progress` codes and the 413 `limit_exceeded` branch are unreachable. | `packages/web-api/src/tether_web_api/errors.py`; found while writing slice 3 |
+| F-30 | The web API maps client errors by a `reason` attribute or the class name, but `StoreError` subclasses, `ReadLimit` and `RequestConflict` carry their contract code as `args[0]`. So 409 `session_closed`, `turn_in_progress` and `request_conflict` come out as 409 `conflict`; `ReadLimit` byte limits come out as 400 `read_limit` instead of 413 `limit_exceeded`; active-turn and follower limits come out as a non-retryable 400 instead of a retryable 429 `capacity_limited`; and `ResolutionConflict`, a subclass of `ExecutionDenied`, returns 403 `denied` instead of 409. Nothing sets the contract's `retry_after_seconds`. | `packages/web-api/src/tether_web_api/errors.py:48,83-84`; `src/tether/types/storage.py:17-43`; `src/tether/types/execution.py:356`; confirmed by independent review |
 | F-31 | `scripts/verify-full.sh` does not pass on a macOS host on unmodified main: `test_otel_adapter.py::test_fork_resource_refresh_is_stripped` times out, and `test_remote_client.py::test_lost_target_cancel_response_retry_cannot_cancel_successor` and a Postgres pool setup in `test_history_bindings.py` fail under parallel load but pass alone. Recorded evidence comes from Linux; the CI `ci:full` web job is the working proof path. | local runs on 2026-12-25 |
+| F-32 | Applying the `ci:full` label, at creation or later, starts a `labeled` run in the same concurrency group with `cancel-in-progress`, which cancels the `opened` or `synchronize` run. The `check` job is skipped on `labeled` events, so the pull request is left with a cancelled `check` and, from the cancelled run, a failed `evidence-gate` (its `web` result is `cancelled`). Hosted checks then show failures that a Linux reproduction of `make pr-check` does not have. | `.github/workflows/checks.yml` `concurrency`, `check.if`, `evidence-gate`; #144, #145, #146 Any other label also cancels the in-flight run. `paths-ignore` keeps docs-only pull requests from ever getting an `evidence-gate` result. |
+| F-33 | Person names remain in governing artifacts: `prd.md:151`, CONTRACT-002:417, CONTRACT-003:501 and frontmatter `owner:` fields. The test plan line was fixed in PR #142. | independent review |
+| F-34 | Governing artifacts still describe shipped work as beyond published 0.1.0: `prd.md:236,313`, CONTRACT-001:242, CONTRACT-002:308,417, CONTRACT-003:501, `implementation-plan.md:44,175`, TD-069:70. | independent review |
+| F-35 | The environment-read rule (PR #146) cannot see indirect reads: `tether.adapters.databricks` runs the CLI with the inherited environment, the CLI bash tool inherits it, and `tether.cli.command` defaults `--root` to `Path.home()`. `tether_databricks/settings.py` claims to read no environment, and nothing enforces that claim. | independent review |
+| F-36 | `opentelemetry-api` reaches every base install through `pydantic-ai-slim`, so a plain `novirhiza-tether` install can still resolve 1.45.1. The lock and the `otel` extra are fixed by PR #144. Tether never calls the vulnerable extractor. | independent review |
 
 ### Simplification (advisory)
 
@@ -136,33 +141,38 @@ Size: S under a day, M one to three days, L more.
 | 3 | P1 | Test the web API Problem Details error mapping | F-15 | New parametrized route tests in `packages/web-api/tests` | S | Sonnet | none | `packages/web-api/tests/`, `scripts/test-inventory.txt` | PR #145 (409/413 rows wait on 23) |
 | 4 | P1 | Enforce that the core reads no environment variable | F-17 | Boundary rule plus negative controls | S | Sonnet | none | `scripts/boundaries/`, `tests/test_layers.py`, `scripts/test-inventory.txt` | PR #146 |
 | 5 | P1 | Reconcile test plan and solution designs with shipped state | F-25 (body text only) | Each statement cites a test path or commit | S | Sonnet | none | `docs/helix/03-test/test-plan.md`, SD-001, SD-002 | PR #142 |
-| 6 | P1 | `policy_suite` conformance suite run against `AllowAll` and the shipped policies | F-01, F-03 (Policy) | Suite passes on conforming dummies; a deliberately non-conforming dummy fails each case | M | Opus | none | `src/tether/testing/conformance/`, `tests/` | ready |
-| 7 | P1 | `history_provider_suite` run against `MemoryHistory`, JSONL and Postgres history | F-02 (suite only; dummy names wait on Q1) | Suite passes on each provider; negative controls | M | Opus | none | `src/tether/testing/conformance/`, `tests/` | ready |
+| 6 | P1 | `policy_suite` conformance suite run against `AllowAll` and the shipped policies | F-01, F-03 (Policy) | Suite passes on conforming dummies; a deliberately non-conforming dummy fails each case | M | Opus | none | `src/tether/testing/conformance/`, `tests/` | PR #149 |
+| 7 | P1 | `history_provider_suite` run against `MemoryHistory`, JSONL and Postgres history | F-02 (suite only; dummy names wait on Q1) | Suite passes on each provider; negative controls | M | Opus | none | `src/tether/testing/conformance/`, `tests/` | PR #150 |
 | 8 | P1 | `provider_suite` and `guard_suite` with dummy Provider and ResultGuard | F-01, F-03 | Suites plus negative controls | M | Opus | 6 (shares conformance module) | `src/tether/testing/`, `tests/` | ready after 6 |
 | 9 | P1 | Async-only public surface check: public I/O methods are coroutines; no `time.sleep` or `run_sync` in `src/` | F-18 | Test that walks the public surface; boundary rule with negative controls | S | Sonnet | 4 (same checker files) | `scripts/boundaries/`, `tests/` | ready after 4 |
 | 10 | P2 | Web wire tests for decimal-string integers and the SSE `id` rule, Python and TypeScript sides | F-16 | Wire schema and client-ts tests | S | Sonnet | 3 | `packages/web-api/tests/`, `packages/client-ts/` | ready after 3 |
-| 11 | P2 | Tag US-001..003 criteria with `@covers` and extend the closure audit to them | F-19 | Closure audit fails when a tag is removed | S | Sonnet | none | `tests/test_consumer_*.py`, `tests/packaging/test_acceptance_closure.py` | ready |
-| 12 | P2 | Test non-default `span_prefix` and `attribute_namespace` | F-20 | Span names and attributes asserted under a custom namespace | S | Sonnet | none | `tests/` | ready |
+| 11 | P2 | Tag US-001..003 criteria with `@covers` and extend the closure audit to them | F-19 | Closure audit fails when a tag is removed | S | Sonnet | none | `tests/test_consumer_*.py`, `tests/packaging/test_acceptance_closure.py` | PR #152 |
+| 12 | P2 | Test non-default `span_prefix` and `attribute_namespace` | F-20 | Span names and attributes asserted under a custom namespace | S | Sonnet | none | `tests/` | closed: already covered (F-20) |
 | 13 | P2 | Mark external-suite citations in STP-001 and the runbook as external gates | F-21 | Every cited path resolves or is labeled external | S | Sonnet | 5 | STP-001, web-platform runbook | ready after 5 |
 | 14 | P2 | Patch-level pin refresh (pydantic, psycopg, fastapi, httpx, databricks-sdk, ruff, hypothesis) and the CI uv pin | F-26 (patch only), F-27 (uv) | Full-suite evidence; `uv lock --check` under the new uv | S | Sonnet | 1 (same lock) | `pyproject.toml`, `packages/*/pyproject.toml`, `uv.lock`, workflows | ready after 1 |
-| 15 | P2 | Pin workflow actions by commit SHA, publish path first | F-27 | Workflows run green; no tag refs remain | S | Sonnet | none | `.github/workflows/` | ready |
-| 16 | P2 | ADR doc drift: amendment note on ADR-009 pointing at ADR-020; refresh the architecture ADR status table | F-13 (ADR-009, table) | Table matches ADR frontmatter | S | Sonnet | none | ADR-009, `architecture.md` | ready |
+| 15 | P2 | Pin workflow actions by commit SHA, publish path first | F-27 | Workflows run green; no tag refs remain | S | Sonnet | none | `.github/workflows/` | PR #148 |
+| 16 | P2 | ADR doc drift: amendment note on ADR-009 pointing at ADR-020; refresh the architecture ADR status table | F-13 (ADR-009, table) | Table matches ADR frontmatter | S | Sonnet | none | ADR-009, `architecture.md` | PR #147 |
 | 17 | P2 | Changelog backfill for 0.1.0-0.3.2 from release evidence; deployment checklist points at per-release receipts | F-23 (backfill), F-28 | Every entry links a receipt | S | Sonnet | 2 | `CHANGELOG.md`, deployment checklist | ready after 2 |
 | 18 | P2 | `pydantic-ai-slim` qualification spike from 2.59 toward current | F-26 | SPIKE record; full suite and replay corpus under the raised cap | L | Opus | 14 | `pyproject.toml`, `uv.lock`, `src/tether/runtime/pydantic_ai/`, spike docs | ready (spike only) |
 | 19 | P2 | Contract text refresh to shipped names and Engine surface | F-06..F-11 | Every contract identifier resolves in code | M | Sonnet | Q1, Q2 | CONTRACT-002, -003, -006, -007 | blocked on owner |
 | 20 | P2 | Map provider context-window rejection to `context_window_exceeded` | F-04 | Adapter test per qualified dialect | S | Sonnet | Q3 | `src/tether/adapters/pydantic_ai/`, `tests/` | blocked on owner |
 | 21 | P3 | Read-only tool listing on `Client` and the wire schema | F-05 | Client, HTTP and remote parity tests | M | Opus | Q4 | `src/tether/client/`, `packages/web-api/`, `packages/client-ts/` | blocked on owner |
-| 23 | P1 | Give the store errors a contract `reason` (or map by class) so the web API emits 409 `session_closed`/`turn_in_progress` and 413 `limit_exceeded`; then test those rows | F-30 | Route tests for each row | S | Sonnet | 3 | `src/tether/types/`, `packages/web-api/src/tether_web_api/errors.py`, `packages/web-api/tests/` | ready after 3 |
+| 23 | P0 | Give the store errors a contract `reason` (or map by class) so the web API emits 409 `session_closed`/`turn_in_progress` and 413 `limit_exceeded`; then test those rows | F-30 | Route tests for each row | S | Sonnet | 3 | `src/tether/types/`, `packages/web-api/src/tether_web_api/errors.py`, `packages/web-api/tests/` | launch blocked by the agent permission classifier; needs approval to start |
 | 24 | P2 | Make the three host-sensitive tests pass under macOS parallel load, or mark the platform profile they require | F-31 | `scripts/verify-full.sh` green on macOS | M | Opus | none | `tests/test_otel_adapter.py`, `tests/client/test_remote_client.py`, Postgres fixtures | ready |
 | 22 | P3 | PRD and FEAT text: SQLite priority, Feature Map, FR-65..70 priority, `invoke_tool` capability | F-11, F-12 | PRD statements match FEAT and ADR-020 | S | Sonnet | Q5 | `prd.md`, FEAT-014 | blocked on owner |
+| 25 | P1 | Stop the `ci:full` label from cancelling the routine run: key the concurrency group on the event action for `labeled` events, or run `check` on a `ci:full` `labeled` event | F-32 | A pull request opened with the label, and one labeled later, each keep a completed `check` and a `web`-backed `evidence-gate` | S | Sonnet | 15 (same file) | `.github/workflows/checks.yml` | PR #151 (rebase onto #148) |
+| 26 | P2 | Roles-only cleanup of person names in governing artifacts, paired with Q9 | F-33 | Grep of added and governing text finds no person name; evidence receipts stay | S | Sonnet | Q9 | `prd.md`, CONTRACT-002, CONTRACT-003, frontmatter | blocked on owner |
+| 27 | P2 | Replace "beyond published 0.1.0" with the shipped release in governing artifacts | F-34 | Each sentence cites a tag or receipt | S | Sonnet | Q5 (PRD), Q1 (contracts) | `prd.md`, CONTRACT-001..003, implementation plan, TD-069 | blocked on owner |
+| 28 | P2 | Record indirect environment reads as known gaps; scope the rule to `tether_databricks` or drop its docstring claim | F-35 | Rule or documentation covers each listed path | S | Sonnet | 4 | `scripts/boundaries/`, `AGENTS.md` or concerns | ready after 4 |
+| 29 | P3 | Changelog line for the OpenTelemetry pin | F-22 | Unreleased names the advisory | S | Sonnet | 1, 2 | `CHANGELOG.md` | ready after 1 and 2 |
 
-Slices 3, 4, 6, 7 and 11 each regenerate `scripts/test-inventory.txt`; each non-markdown slice
+Slices 3, 4, 6, 7 and 11 (PRs #145, #146, #149, #150, #152) each regenerate `scripts/test-inventory.txt`, and #148 and #151 both edit the workflow files; each non-markdown slice
 rewrites `.ci/evidence/full-suite.json`. Whichever merges second regenerates both on rebase.
 
 ## Selection for Next Iteration
 
 - Slices 1-5 are open as draft pull requests #144, #143, #145, #146 and #142.
-- Next: 6 and 7 in parallel (Opus), 11 and 12 in parallel (Sonnet), then 23, 8, 9 and 10 as their
+- Next: 23 first (a P0 bug fix to wrong status codes), then 6 and 7 in parallel (Opus), 11 and 12 in parallel (Sonnet), then 23, 8, 9 and 10 as their
   predecessors merge; 24 any time. 6 and 7 win because AGENTS.md makes a conformance suite a condition of every
   port and CONTRACT-002 and -005 specify them.
 
@@ -195,6 +205,10 @@ rewrites `.ci/evidence/full-suite.json`. Whichever merges second regenerates bot
 8. **npm packages.** Should `@tether/client`, `@tether/react` and `@tether/ui` get a first release,
    or stay workspace-only at `0.2.0-dev.0`? Recommendation: stay workspace-only until a consumer
    asks for them; `docs/react.md` should then stop showing an `npm install` line.
+10. **OpenTelemetry floor.** Should the base dependencies add `opentelemetry-api>=1.45.2`,
+   making a transitive dependency direct, so that plain installs cannot resolve the vulnerable
+   release? Recommendation: yes, with the reason recorded; Tether never calls the vulnerable
+   extractor, so this is defense in depth.
 9. **Commit trailer.** AGENTS.md asks for a `Co-authored-by:` trailer naming the person directing
    the session; this pass's instructions forbid person names in commits. Which rule governs agent
    commits? Recommendation: amend AGENTS.md to accept a role-only trailer.
