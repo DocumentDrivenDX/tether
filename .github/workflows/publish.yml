@@ -33,10 +33,10 @@ jobs:
       RELEASE_TAG: ${{ inputs.tag }}
       RELEASE_PACKAGE: ${{ inputs.package }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: refs/tags/${{ inputs.tag }}
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
       - name: Download and verify the published release assets
         run: |
           set -euo pipefail
@@ -53,6 +53,6 @@ jobs:
           mkdir "$RUNNER_TEMP/upload"
           cp "$RUNNER_TEMP"/verified/dist/*.whl "$RUNNER_TEMP"/verified/dist/*.tar.gz "$RUNNER_TEMP/upload/"
       - name: Upload only the verified wheel and source archive
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: ${{ runner.temp }}/upload
