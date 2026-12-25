@@ -110,6 +110,7 @@ Classifications follow the `align` contract. Evidence is `file:line` on main at 
 | F-34 | Governing artifacts still describe shipped work as beyond published 0.1.0: `prd.md:236,313`, CONTRACT-001:242, CONTRACT-002:308,417, CONTRACT-003:501, `implementation-plan.md:44,175`, TD-069:70. | independent review |
 | F-35 | The environment-read rule (PR #146) cannot see indirect reads: `tether.adapters.databricks` runs the CLI with the inherited environment, the CLI bash tool inherits it, and `tether.cli.command` defaults `--root` to `Path.home()`. `tether_databricks/settings.py` claims to read no environment, and nothing enforces that claim. | independent review |
 | F-36 | `opentelemetry-api` reaches every base install through `pydantic-ai-slim`, so a plain `novirhiza-tether` install can still resolve 1.45.1. The lock and the `otel` extra are fixed by PR #144. Tether never calls the vulnerable extractor. | independent review |
+| F-37 | The runtime acceptance-closure audit fails on main with 84 errors: eight stale `full29` receipts, the manifest source identity, and a WP-31 path deleted by 1cd026c. The next release gate will fail on it. | independent review, second round |
 
 ### Simplification (advisory)
 
@@ -165,6 +166,7 @@ Size: S under a day, M one to three days, L more.
 | 27 | P2 | Replace "beyond published 0.1.0" with the shipped release in governing artifacts | F-34 | Each sentence cites a tag or receipt | S | Sonnet | Q5 (PRD), Q1 (contracts) | `prd.md`, CONTRACT-001..003, implementation plan, TD-069 | blocked on owner |
 | 28 | P2 | Record indirect environment reads as known gaps; scope the rule to `tether_databricks` or drop its docstring claim | F-35 | Rule or documentation covers each listed path | S | Sonnet | 4 | `scripts/boundaries/`, `AGENTS.md` or concerns | ready after 4 |
 | 29 | P3 | Changelog line for the OpenTelemetry pin | F-22 | Unreleased names the advisory | S | Sonnet | 1, 2 | `CHANGELOG.md` | ready after 1 and 2 |
+| 30 | P1 | Refresh the acceptance-closure receipts and manifest source identity, and repair the deleted WP-31 path, so the runtime closure audit passes on main | F-37 | `scripts/audit_web_closure.py` reports no errors on main; hosted full-suite receipts recorded | M | Opus | hosted full suite on main | `docs/helix/04-build/evidence/web-platform/`, `scripts/web_closure.py` | ready (needs a hosted run) |
 
 Slices 3, 4, 6, 7 and 11 (PRs #145, #146, #149, #150, #152) each regenerate `scripts/test-inventory.txt`, and #148 and #151 both edit the workflow files; each non-markdown slice
 rewrites `.ci/evidence/full-suite.json`. Whichever merges second regenerates both on rebase.
