@@ -100,3 +100,58 @@ def annotation_leaks(node: ast.AST, aliases: dict[str, str]) -> list[tuple[int, 
     for child in ast.iter_child_nodes(node):
         leaks.extend(annotation_leaks(child, aliases))
     return leaks
+
+
+ENV_MODULES = frozenset({"os", "posix", "nt"})
+ENV_NAMES = frozenset(
+    {"environ", "environb", "getenv", "getenvb", "putenv", "unsetenv", "__dict__"}
+)
+ENV_READS = frozenset(f"{module}.{name}" for module in ENV_MODULES for name in ENV_NAMES)
+ENV_ATTRIBUTES = ENV_NAMES - {"__dict__"}
+
+
+def environment_reads(
+    tree: ast.AST,
+    imports: list[tuple[int, str]],
+    aliases: dict[str, str],
+    dynamic: list[tuple[int, str]],
+) -> list[tuple[int, str]]:
+    found = {(line, target) for line, target in imports if target in ENV_READS}
+    found |= {(line, target) for line, target in imports if target in {"posix", "nt"}}
+    found |= {(line, target) for line, target in dynamic if target in ENV_MODULES}
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Subscript)
+            and qualified(node.value, aliases) == "sys.modules"
+            and isinstance(node.slice, ast.Constant)
+            and node.slice.value in ENV_MODULES
+        ):
+            found.add((node.lineno, f"sys.modules[{node.slice.value!r}]"))
+        if not isinstance(node, ast.Name) or aliases.get(node.id) not in ENV_MODULES:
+            continue
+        parent = parents.get(node)
+        if (
+            isinstance(parent, ast.Attribute)
+            and parent.value is node
+            and parent.attr not in ENV_NAMES
+        ):
+            continue
+        found.add((node.lineno, f"{aliases[node.id]} used other than by named attribute"))
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Name, ast.Attribute)):
+            name = qualified(node, aliases)
+            if name in ENV_READS:
+                found.add((node.lineno, name))
+        if isinstance(node, ast.Attribute) and node.attr in ENV_ATTRIBUTES:
+            found.add((node.lineno, f"attribute {node.attr}"))
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "getattr"
+            and len(node.args) >= 2
+            and isinstance(node.args[1], ast.Constant)
+            and node.args[1].value in ENV_ATTRIBUTES
+        ):
+            found.add((node.lineno, f"attribute {node.args[1].value}"))
+    return sorted(found)

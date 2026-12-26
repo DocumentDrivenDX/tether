@@ -48,7 +48,8 @@ This repository is built to be public. Hard floors:
 - Public I/O operations are asynchronous (ADR-001). Pure planners/factories may be synchronous.
   Do not add a blocking I/O facade or `run_sync` helper, block an `async def`, or use `time.sleep` in a test.
 - The core package reads no environment variable. A settings object is built at the composition
-  root and passed in.
+  root and passed in. The boundary checker enforces this for every `tether` module, including
+  `tether.cli` and `tether.tui`.
 - Every port has a dummy implementation and a conformance suite. A new port needs both.
 - Port before you write. When the first downstream platform already has a tested implementation of a component, port it: read it, remove what is specific to that platform, adapt it to this library's contracts, and bring its tests. Do not reinvent it. The commit that adds ported work names it by description, never by the private repository's name.
 - Use Pydantic AI Agent as the single runner (ADR-003), with `pydantic-ai-slim` in the base.

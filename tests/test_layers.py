@@ -186,3 +186,57 @@ def test_package_root_cannot_reexport_internal_sdk_owner(tmp_path: Path) -> None
         },
     )
     assert check_tree(root)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import os\nx = os.environ",
+        "import os\nx = os.environ.get('A')",
+        "import os\nx = os.environ['A']",
+        "import os\nx = 'A' in os.environ",
+        "import os\nx = os.getenv('A')",
+        "import os\nx = os.getenvb(b'A')",
+        "import posix\nx = posix.environ",
+        "import nt",
+        "from posix import environ",
+        "import os\nx = getattr(os, 'environ')",
+        "import os\nx = getattr(os, name)",
+        "import os\nx = vars(os)['environ']",
+        "import os\nx = os.__dict__['environ']",
+        "import os\nm = os\nx = m.environ",
+        "import importlib\nm = importlib.import_module('os')",
+        "m = __import__('os')",
+        "import sys\nx = sys.modules['os']",
+        "import os\nos.putenv('A', 'b')",
+        "import os\nos.unsetenv('A')",
+        "import os\nx = os.environb",
+        "from os import environ",
+        "from os import getenv as read\nx = read('A')",
+        "from os import environ as env\nx = env.get('A')",
+        "import os as x\ny = x.environ",
+        "def f():\n import os\n return os.getenv('A')",
+        "import shutil\nx = shutil.os.environ",
+        "import os\nx = os.path.os.environ",
+        "import posixpath\nx = posixpath.os.getenv('A')",
+        "from os import path\nx = path.os.environ",
+        "import os\nx = getattr(os.path, 'os').environ",
+        "import shutil\nx = getattr(shutil.os, 'environ')",
+        "import ctypes\nx = ctypes.CDLL(None).getenv(b'A')",
+        "import sys\nx = sys.modules.get('os').environ",
+    ],
+)
+def test_core_rejects_environment_reads(tmp_path: Path, source: str) -> None:
+    for name in ("tether/types.py", "tether/cli/main.py"):
+        errors = [str(item) for item in check_tree(project(tmp_path, {name: source}))]
+        assert any("reads the environment" in item for item in errors)
+
+
+def test_core_without_environment_reads_passes(tmp_path: Path) -> None:
+    source = "import os\nx = os.path.join('a', 'b')\ny = os.sep\nenviron = {}\nz = environ.get('A')"
+    assert not check_tree(project(tmp_path, {"tether/types.py": source}))
+
+
+def test_environment_rule_is_scoped_to_tether(tmp_path: Path) -> None:
+    root = project(tmp_path, {"tether_web_api/app.py": "import os\nx = os.environ.get('A')"})
+    assert not any("reads the environment" in str(item) for item in check_tree(root))

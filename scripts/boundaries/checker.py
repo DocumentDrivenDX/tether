@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 
 from .debt import load_debt
-from .imports import dynamic_imports, extract, public_sdk_references
+from .imports import dynamic_imports, environment_reads, extract, public_sdk_references
 from .policy import Violation, allowed, owner, within
 
 
@@ -48,7 +48,8 @@ def inspect_module(
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         imports, aliases = extract(tree, module, path.stem == "__init__")
-        imports.extend(dynamic_imports(tree, aliases))
+        dynamic = dynamic_imports(tree, aliases)
+        imports.extend(dynamic)
     except (SyntaxError, ImportError) as error:
         return [Violation(str(path), 1, f"cannot analyze source: {error}")], []
     for line, target in imports:
@@ -61,6 +62,9 @@ def inspect_module(
             problems.append(
                 Violation(str(path), line, f"public annotation exposes SDK owner: {target}")
             )
+    if within(module, "tether"):
+        for line, name in environment_reads(tree, imports, aliases, dynamic):
+            problems.append(Violation(str(path), line, f"{module} reads the environment: {name}"))
     return problems, [target for _, target in imports]
 
 
