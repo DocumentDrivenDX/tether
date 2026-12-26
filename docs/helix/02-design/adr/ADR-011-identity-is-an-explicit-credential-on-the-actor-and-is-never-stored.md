@@ -38,6 +38,8 @@ We will carry identity as an explicit `Credential` on the `Actor` for each call,
 - **It is never persisted.** The credential is not written to the log, a summary, a cassette, a span, or an audit entry; the recorder strips the actor's identity as well as its credential.
 - **Nothing runs for an absent user.** Because the credential is not stored, the engine cannot act for a user who is not present; resume is an explicit act by a present caller (ADR-010) unless the application opts in and supplies an identity.
 
+**Shipped in 0.4.2**: The `Credential` protocol in `src/tether/types/__init__.py`, carried on the actor and never written to an entry.
+
 ## Why We Chose This
 
 The next consumer contract proposal applies this same identity rule to application-scheduled auxiliary model work: the scheduling application supplies the current Actor and live credential provider, each physical attempt refreshes it, and a missing/revoked caller credential refuses without application fallback. The application owns scheduling; a completed answer turn is not reusable execution authority. CONTRACT-002/003 propose the lease, purpose and usage bindings; implementation waits for their acceptance.

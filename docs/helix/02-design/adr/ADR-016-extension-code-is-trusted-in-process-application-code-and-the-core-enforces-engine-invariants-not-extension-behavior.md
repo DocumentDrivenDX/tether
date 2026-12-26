@@ -38,6 +38,8 @@ We will declare that Python tools and providers are trusted application code, an
 - **Context planning.** Strategies are trusted code under the same boundary. Their validated outputs reference source ranges or existing summaries; only the engine creates derived context and invokes bounded summary models (CONTRACT-004). A strategy cannot add executable calls or supply a second model client.
 - **Untrusted extensions.** A deployment that runs code it does not trust isolates it outside the core: in a subprocess or a sandbox tool, or behind the P2 MCP (Model Context Protocol) adapter. The core does not provide it.
 
+**Shipped in 0.4.2**: `BaseProvider` and `provider_hook` in `src/tether/engine/providers.py` (the `Provider` protocol is in `src/tether/types/execution.py`); hook results are validated and copied by the engine before use.
+
 ## Why We Chose This
 
 ### Over process isolation for every extension

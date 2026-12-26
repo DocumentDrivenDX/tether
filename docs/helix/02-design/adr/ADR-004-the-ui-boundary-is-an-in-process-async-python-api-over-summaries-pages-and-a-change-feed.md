@@ -38,6 +38,8 @@ We will expose the session list and session data to a UI through one in-process,
 - **Commands.** Create, send (returning a handle to the running turn), confirm, resume, resolve an uncertain effect, cancel, close, and settings, through the same API, so an interface needs one object.
 - **Performance is designed in and measured.** Summaries are projections maintained in the same commit as each entry (ADR-005); lists and pages use keyset cursors, never offset scans; the feed carries deltas, not snapshots; models are validated when written, and the read path constructs them without re-validating store output; all I/O is asynchronous or offloaded (ADR-001). A benchmark suite with ratchets protects latency and memory. The numeric budgets are set by the owner after a baseline exists.
 
+**Shipped in 0.4.2**: `src/tether/client/protocol.py` (`ClientReadProtocol`, `ClientWriteProtocol`, `follow`) with the composition in `src/tether/client/_composition/` and the feed in `src/tether/sessions/feed.py`.
+
 ## Why We Chose This
 
 ### Over an HTTP and server-sent-events server in the library

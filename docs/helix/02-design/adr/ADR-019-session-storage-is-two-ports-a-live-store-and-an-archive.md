@@ -45,6 +45,8 @@ We will compose a live execution store, an authoritative HistoryProvider, and an
 - **Retention.** The application selects archive, mirror/cache and eviction settings. No source or referenced content is silently evicted as part of compaction. An eventual source does not imply indefinite retention or recoverability.
 - **Client.** Lists, snapshots, refs, effect state and journal pages stay fast without history reads. Separate position-paged history resolves content and readiness; known model-call detail resolves through the same history interface. Source timestamps do not decide transcript order.
 
+**Shipped in 0.4.2**: `ArchiveSource` and `ArchiveSink` in `src/tether/types/archive.py`, `SessionStore` in `src/tether/types/storage.py`, and `InMemoryArchive` in `src/tether/stores/archive.py`.
+
 ## Why We Chose This
 
 ### Over a combined session store

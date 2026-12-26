@@ -49,6 +49,8 @@ We will make authoritative history a replaceable interface, defaulting to local 
 - `create(ref=...)` is idempotent per owner. `send(request_id=...)` compares the canonical accepted input including text, attachments and requested spec, not text alone. The application does not copy the canonical transcript into its own tables.
 - Source codecs, provider bindings and correlation are versioned. A history migration appends new verified bindings and preserves the original source identity. Unknown content remains an explicit hole, not an empty message.
 
+**Shipped in 0.4.2**: The session service and its modules under `src/tether/sessions/` (`service.py`, `feed.py`, `content.py`), with history in `src/tether/history/`.
+
 ## Why We Chose This
 
 The next consumer proposal coordinates commits when PostgreSQL history and journal share one verified root. Shared transaction becomes that paired profile's default only after CONTRACT-003/005 acceptance and qualification; independent backends retain content-before-reference. This changes commit coordination without changing which port owns content or execution facts. A bounded staged-write participant may join the fenced transaction, while business records and reconciliation remain application-owned. Generic ToolContext gains no raw connection, and independent settlement retains explicit uncertainty. Current 0.1 behavior makes no combined-transaction claim.

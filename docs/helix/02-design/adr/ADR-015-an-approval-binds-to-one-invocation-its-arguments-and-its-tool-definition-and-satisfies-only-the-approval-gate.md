@@ -45,6 +45,8 @@ We will bind an approval to one invocation, the exact arguments the person was s
 - **Across a restart.** The pending state is in the log, and a waiting session holds no lease, so it survives a restart. The answerer presents a live actor (ADR-011); no credential is stored.
 - **After a crash between approval and intent.** Resume continues without asking again, provided the digests and the gates still pass.
 
+**Shipped in 0.4.2**: Tool and spec digest bindings in `src/tether/engine/edits.py` and `src/tether/engine/inspection.py`, with confirmation in `src/tether/engine/confirmations.py`.
+
 ## Why We Chose This
 
 ### Over binding to the model's call id only

@@ -44,6 +44,8 @@ We will include explicit context projection and compaction contracts in the init
 
 **Provisional risk**: Token estimates can differ from provider accounting, and summaries are lossy. No server acceptance or semantic fidelity is assumed. Configured margins, explicit quality labels, source references and conformance/fidelity tests bound the claims; strategies and profiles remain replaceable.
 
+**Shipped in 0.4.2**: `FullContext` and `TailContext` in `src/tether/context/strategies.py`, and the opt-in `SummarizingContext` in `src/tether/context/summarizing.py`.
+
 ## Why We Chose This
 
 ### Over broadening the provider hook to arbitrary message replacement

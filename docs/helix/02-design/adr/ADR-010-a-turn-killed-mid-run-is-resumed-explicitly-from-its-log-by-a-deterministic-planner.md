@@ -50,6 +50,8 @@ We will detect an interrupted turn from its expired lease, close it in the log a
 - **Automatic resume is opt-in.** With `resume="auto"` the application supplies a function that returns an actor with a live credential for a session, or `None` to skip it. The default is `resume="report"`: the session is marked interrupted and an interface offers a resume action.
 - **Tested by prefix.** For every prefix of a completed turn's log, including its intent and approval entries, recovery followed by resume produces a valid completed or explicitly blocked/unknown turn, contains each committed entry of the prefix exactly once, and shows no unsafe tool executed twice.
 
+**Shipped in 0.4.2**: `plan_resume` in `src/tether/engine/recovery.py`, with explicit resume in `src/tether/engine/resuming.py`.
+
 ## Why We Chose This
 
 ### Over resuming automatically by default

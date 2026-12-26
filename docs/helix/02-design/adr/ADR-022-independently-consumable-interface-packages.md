@@ -123,6 +123,8 @@ Python 3.11/current core Pydantic/Agent constraints with FastAPI, server and
 optional platform SDK versions. A second check locks the browser/toolchain peer
 matrix. No exact package-version support is inferred from these selections.
 
+**Shipped in 0.4.2**: The interface packages under `packages/` (`client-ts`, `databricks`, `react`, `ui`, `web-api`, `web-ui`).
+
 ## Why We Chose This
 
 ### Over one repository per interface
