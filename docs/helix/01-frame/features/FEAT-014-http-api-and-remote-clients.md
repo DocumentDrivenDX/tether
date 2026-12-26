@@ -95,7 +95,7 @@ HTTP-11. History readiness, denial, partiality, and outage must remain explicit.
 
 HTTP-12. The optional Python remote client must use an explicit endpoint and injected credential provider, implement the public Client protocol, and keep transport dependencies out of the base install and API package runtime.
 
-HTTP-13. The client-origin tool command `Client.invoke_tool` (FR-54, `src/tether/client/operations.py`) is part of the public Client protocol and so falls under HTTP-01. No route for it exists in `packages/web-api/src` as of 0.4.2, so the HTTP API and remote client must report it as unsupported until a route is specified.
+Shipped in 0.4.2, recorded as fact and not as a new requirement: the in-process `Client` offers the FR-54 client-origin tool command as `Client.invoke_tool` (`src/tether/client/operations.py`). It is not part of `ClientProtocol`, and neither the HTTP API nor the remote client exposes it.
 
 ### Non-functional requirements
 
