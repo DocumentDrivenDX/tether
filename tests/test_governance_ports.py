@@ -7,6 +7,11 @@ from pydantic import ValidationError
 
 from tether import client, ports
 from tether.engine.governance import FixedSpec, NoScope, RequestedSpec
+from tether.testing.conformance import (
+    ConformanceFailure,
+    scope_binder_suite,
+    spec_resolver_suite,
+)
 from tether.types.execution import (
     Actor,
     AgentSpec,
@@ -134,3 +139,83 @@ def test_requested_spec_refuses_a_missing_request() -> None:
         asyncio.run(RequestedSpec().resolve(ACTOR, SESSION, "hello", None))
 
     assert raised.value.reason == "spec_unavailable"
+
+
+class SyncBinder:
+    def bind(self, actor, session, text, spec):
+        return Bound()
+
+
+class SharedBinder:
+    def __init__(self) -> None:
+        self.shared = Bound()
+
+    async def bind(self, actor, session, text, spec):
+        return self.shared
+
+
+class WrongTypeBinder:
+    async def bind(self, actor, session, text, spec):
+        return {"updates": {}}
+
+
+class MutatingResolver:
+    async def resolve(self, actor, session, text, requested):
+        if requested is not None:
+            requested.ext["stage"]["steps"].append("mutated")
+        return spec("other")
+
+
+class NoneResolver:
+    async def resolve(self, actor, session, text, requested):
+        return None
+
+
+class NoneWhenAbsentResolver:
+    async def resolve(self, actor, session, text, requested):
+        return None if requested is None else spec("other")
+
+
+def run_binder(binder):
+    return asyncio.run(scope_binder_suite(binder, actor=ACTOR, session=SESSION, spec=spec()))
+
+
+def run_resolver(resolver):
+    return asyncio.run(
+        spec_resolver_suite(resolver, actor=ACTOR, session=SESSION, requested=spec())
+    )
+
+
+def test_scope_binder_suite_passes_core_dummy() -> None:
+    assert run_binder(NoScope()).suite == "scope_binder"
+
+
+@pytest.mark.parametrize("resolver", [FixedSpec(spec("pinned")), RequestedSpec()])
+def test_spec_resolver_suite_passes_core_dummies(resolver) -> None:
+    assert run_resolver(resolver).suite == "spec_resolver"
+
+
+@pytest.mark.parametrize(
+    ("binder", "check"),
+    [
+        (SyncBinder(), "binder_async"),
+        (SharedBinder(), "binder_fresh_result"),
+        (WrongTypeBinder(), "binder_result_type"),
+    ],
+)
+def test_scope_binder_suite_negative_controls(binder, check) -> None:
+    with pytest.raises(ConformanceFailure, match=check):
+        run_binder(binder)
+
+
+@pytest.mark.parametrize(
+    ("resolver", "check"),
+    [
+        (MutatingResolver(), "resolver_inputs_unchanged"),
+        (NoneResolver(), "resolver_result_type"),
+        (NoneWhenAbsentResolver(), "resolver_fails_closed"),
+    ],
+)
+def test_spec_resolver_suite_negative_controls(resolver, check) -> None:
+    with pytest.raises(ConformanceFailure, match=check):
+        run_resolver(resolver)
