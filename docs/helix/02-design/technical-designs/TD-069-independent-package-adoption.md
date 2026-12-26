@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-10-29
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -67,8 +67,8 @@ CONTRACT-007. No packaging helper defines another public runtime API.
 
 Build browser assets before the UI wheel and verify manifest/asset consistency.
 Build core before optional artifacts and install declared dependency constraints
-in clean environments. This unreleased Python `0.2.0.dev0` candidate requires
-exact internal cohort versions: hash-verified public core 0.2.0 still exposes the
+in clean environments. The Python packages require exact internal cohort
+versions (each interface package pins the exact core version, per the [0.4.2 notes](../../releases/0.4.2.md)): hash-verified public core 0.2.0 still exposes the
 older client surface, so a broad range would admit an unqualified facade. Prove
 real solver refusal for hash-pinned public cores 0.1.0 and 0.2.0. Broader future
 ranges require their own evidence. Pack and install npm packages with workspace references

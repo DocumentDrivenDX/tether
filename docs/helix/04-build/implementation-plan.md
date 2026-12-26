@@ -5,7 +5,7 @@ ddx:
   activity: build
   status: draft
   owner: Erik LaBianca
-  updated: 2026-10-29
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -41,7 +41,7 @@ The separately scoped [IP-002 modular interface and Databricks carrier plan](web
 orders FR-65–70 work across public client/TUI, HTTP, browser, packaging and platform
 qualification.
 
-This slice implements the requested consumer capabilities after 0.1 publication. FR-54 to FR-61 cover the eight requested consumer seams; FR-62 to FR-64 cover configuration, dependency and telemetry compatibility. The governing PRD, SD-001, CONTRACT-001 to CONTRACT-005 and TP-001 remain authoritative. CONTRACT-002/003/005 own the primary seam paragraphs; CONTRACT-001/004 add the required purpose/profile and context-transition bindings. The merged proposal is implemented in the development revision described below; it does not change the published 0.1.0 API or reopen its P0 qualification.
+This slice implements the requested consumer capabilities after 0.1 publication. FR-54 to FR-61 cover the eight requested consumer seams; FR-62 to FR-64 cover configuration, dependency and telemetry compatibility. The governing PRD, SD-001, CONTRACT-001 to CONTRACT-005 and TP-001 remain authoritative. CONTRACT-002/003/005 own the primary seam paragraphs; CONTRACT-001/004 add the required purpose/profile and context-transition bindings. The merged proposal is implemented in the development revision described below; it does not change the published 0.1.0 API or reopen its P0 qualification. The latest published release is 0.4.2 ([notes](../../releases/0.4.2.md), [publication receipt](../03-test/evidence/release-042-publication-20261219.md)).
 
 Erik LaBianca authorized implementation of all remaining C-01–05 capabilities on 2026-10-29, following the merged contract packet (#76). This accepts the requested runtime scope and reference-derived configuration baseline. Resolve concrete transaction/operation state and versioning in the governed design before each dependent source change. Application cutover and release/signing choices remain separate.
 
@@ -172,4 +172,4 @@ Fresh base and TUI installed profiles pass with zero provider SDKs. The public e
 
 Qualification also corrected pending-definition drift, primary unknown-error masking, whole-batch retry identity/position handling, legacy error-reason compatibility, bounded resolution lookup and a late TUI refresh during child-widget unmount. Failed and superseded runs remain distinguished from the final passing candidate. Shared-host contention was waited out without changing deadlines.
 
-All requested core implementation slices are complete. Actual consumer deployment, its separately indexed dependency, wider dependency ranges, arbitrary remote backend semantics and release/signing policy are distinct from this qualification. No downstream adoption gate was introduced. The published 0.1.0 release is unchanged. Qualification ran on the uncommitted isolated candidate; [source-control follow-through](../03-test/evidence/consumer-source-control-20261029.md) records its checkpoint and remaining integration gate. The shared checkout's concurrent work is preserved.
+All requested core implementation slices are complete. Actual consumer deployment, its separately indexed dependency, wider dependency ranges, arbitrary remote backend semantics and release/signing policy are distinct from this qualification. No downstream adoption gate was introduced. The published 0.1.0 release is unchanged; later releases through 0.4.2 are recorded in the [0.4.2 publication receipt](../03-test/evidence/release-042-publication-20261219.md). Qualification ran on the uncommitted isolated candidate; [source-control follow-through](../03-test/evidence/consumer-source-control-20261029.md) records its checkpoint and remaining integration gate. The shared checkout's concurrent work is preserved.

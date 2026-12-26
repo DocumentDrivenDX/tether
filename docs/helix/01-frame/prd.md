@@ -5,7 +5,7 @@ ddx:
   activity: frame
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-12
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -162,7 +162,7 @@ The immediately next slice after 0.1 publication is the consumer contract and co
 2. An MCP (Model Context Protocol) client adapter for tools.
 3. Parallel execution of independent tool calls in one reply.
 4. Subagents as sessions owned by a tool call.
-5. A SQLite live store and other store adapters.
+5. Other store adapters. The SQLite live store is delivered as an optional store (FR-16, ADR-020; [0.4.0 notes](../../releases/0.4.0.md)).
 6. Optional extensible HTTP API and browser UI components over the client API (FR-65). Their delivery requires NFR-9 and FR-66–70; this does not change the existing release sequence.
 
 Pydantic AI Agent/model reuse is the selected implementation under ADR-002/003, not a P2 product feature.
@@ -175,7 +175,8 @@ This index fixes release scope for every stable functional requirement. FR-44's 
 |----------|---------------------------|
 | P0 | FR-1 to FR-14; FR-16 to FR-20; FR-22 to FR-23; FR-25 to FR-36; FR-38; FR-40 to FR-42; FR-44 to FR-50; FR-52 to FR-53 |
 | P1 | FR-21; FR-24; FR-37; FR-39; FR-43; FR-51; FR-54 to FR-64 (immediately next consumer slice); target-specific reconciliation portion of FR-44 |
-| P2 | FR-15; FR-65 to FR-70; the separately listed P2 extensions |
+| P2 | FR-15; the separately listed P2 extensions |
+| Delivered (originally P2) | FR-65 to FR-70, shipped as the optional Python packages `novirhiza-tether-web-api`, `novirhiza-tether-web-ui` and `novirhiza-tether-databricks` in 0.4.2 ([publication receipt](../03-test/evidence/release-042-publication-20261219.md), [notes](../../releases/0.4.2.md)). The npm publication of the TypeScript packages is not yet done. |
 
 ## Functional Requirements
 
@@ -229,11 +230,11 @@ This index fixes release scope for every stable functional requirement. FR-44's 
 - **FR-20** — A client creates a session, sends a message, answers a confirmation, resumes an interrupted turn, cancels a turn, closes a session, and changes its settings, through the same API.
 - **FR-21** — The API's latency and memory stay within budgets that a separate controlled performance qualification measures and protects against regression.
 
-- **FR-66** — P2: a Python embedder can construct, configure, operate and close a client host through one public boundary, including supported advanced adapter ports. Terminal clients accept injected embedded or remote clients with equivalent session semantics and explicit lifetime ownership.
+- **FR-66** — P2, delivered in 0.4.2: a Python embedder can construct, configure, operate and close a client host through one public boundary, including supported advanced adapter ports. Terminal clients accept injected embedded or remote clients with equivalent session semantics and explicit lifetime ownership.
 
 ### Subsystem: Telemetry
 
-- **FR-64** — P1 next compatibility slice: Engine composition can select a stable span prefix and attribute namespace while preserving canonical metadata semantics and content exclusion. Published 0.1.0 uses fixed `tether` names; configurable development naming is governed by CONTRACT-002 and qualified separately.
+- **FR-64** — P1 next compatibility slice: Engine composition can select a stable span prefix and attribute namespace while preserving canonical metadata semantics and content exclusion. Published 0.1.0 used fixed `tether` names; configurable naming is in the 0.4.2 source (`src/tether/engine/agent.py`, [0.4.2 notes](../../releases/0.4.2.md)), governed by CONTRACT-002 and qualified separately.
 
 - **FR-22** — The loop emits spans for each turn, model call, and tool call, carrying trace context across awaits.
 - **FR-23** — The loop emits one audit entry per step and one per gate decision, carrying identifiers, sizes, and reasons.
@@ -260,16 +261,16 @@ This index fixes release scope for every stable functional requirement. FR-44's 
 
 ### Subsystem: HTTP and Remote Clients
 
-- **FR-65** — P2: embedders can adopt, extend or replace the supplied HTTP API and browser UI independently through the public client boundary. Authorized users can view sessions created through either terminal or browser interfaces when both connect to the same service and owner namespace. These components preserve the client's approval, recovery and disclosure semantics.
-- **FR-67** — P2: an optional typed HTTP adapter exposes the supported client reads, commands and live feed without changing authorization, durable acceptance, cancellation, approval or recovery meaning. A remote Python client preserves the same consumer contract. Lost acknowledgments, reconnect gaps, unavailable history and unsupported capabilities remain explicit.
+- **FR-65** — P2, delivered in 0.4.2: embedders can adopt, extend or replace the supplied HTTP API and browser UI independently through the public client boundary. Authorized users can view sessions created through either terminal or browser interfaces when both connect to the same service and owner namespace. These components preserve the client's approval, recovery and disclosure semantics.
+- **FR-67** — P2, delivered in 0.4.2: an optional typed HTTP adapter exposes the supported client reads, commands and live feed without changing authorization, durable acceptance, cancellation, approval or recovery meaning. A remote Python client preserves the same consumer contract. Lost acknowledgments, reconnect gaps, unavailable history and unsupported capabilities remain explicit.
 
 ### Subsystem: Composable Browser Interfaces
 
-- **FR-68** — P2: embedders can independently adopt a framework-neutral browser client, React state/hooks, reusable session components or the complete reference application. Each layer has a typed public extension surface, isolated per-user state and observable loading, empty, pending, error and success behavior. Users can complete the supported session, approval and recovery journeys with keyboard access.
+- **FR-68** — P2, delivered in 0.4.2: embedders can independently adopt a framework-neutral browser client, React state/hooks, reusable session components or the complete reference application. Each layer has a typed public extension surface, isolated per-user state and observable loading, empty, pending, error and success behavior. Users can complete the supported session, approval and recovery journeys with keyboard access.
 
 ### Subsystem: Databricks Apps Carrier
 
-- **FR-69** — P2: an optional carrier composes the public client, HTTP API and browser UI on Databricks Apps using injected identity, platform resources and external durable storage. It separates session ownership, model identity and app infrastructure identity; qualifies deployed authentication, streaming, shutdown/restart and storage behavior before claiming support.
+- **FR-69** — P2, delivered in 0.4.2: an optional carrier composes the public client, HTTP API and browser UI on Databricks Apps using injected identity, platform resources and external durable storage. It separates session ownership, model identity and app infrastructure identity; qualifies deployed authentication, streaming, shutdown/restart and storage behavior before claiming support.
 
 ### Subsystem: Databricks Profile
 
@@ -306,17 +307,17 @@ This index fixes release scope for every stable functional requirement. FR-44's 
 
 ### Subsystem: Interface Distribution and Compatibility
 
-- **FR-70** — P2: one source repository produces independently consumable Python and browser packages with explicit compatibility and release contracts. A separately located embedder application can use released artifacts, extend or replace interface layers, and deploy a carrier without checkout-relative imports, private source access or mandatory web dependencies in core.
+- **FR-70** — P2, delivered in 0.4.2: one source repository produces independently consumable Python and browser packages with explicit compatibility and release contracts. A separately located embedder application can use released artifacts, extend or replace interface layers, and deploy a carrier without checkout-relative imports, private source access or mandatory web dependencies in core.
 
 ### Feature Map
 
-The next consumer requirements map FR-54 to Client API, FR-55/57/59 to Agent/Governance, FR-56/58/60 to Tools/Governance, FR-61 to Sessions/Authoritative History, FR-62/63 to Reference Clients/Packaging and FR-64 to Telemetry. CONTRACT-002/003/005 contain the accepted development interface obligations; the implementation plan records execution and qualification separately from published 0.1.0.
+The next consumer requirements map FR-54 to Client API, FR-55/57/59 to Agent/Governance, FR-56/58/60 to Tools/Governance, FR-61 to Sessions/Authoritative History, FR-62/63 to Reference Clients/Packaging and FR-64 to Telemetry. CONTRACT-002/003/005 contain the accepted development interface obligations; the implementation plan records execution and qualification separately from the published releases; the latest is 0.4.2 ([notes](../../releases/0.4.2.md)).
 
 Authoritative history and correlation (FR-50 to FR-53) belong to the Sessions and Context Management features and the Databricks adapter where selected; CONTRACT-005 fixes their boundary. Local/Gateway readiness, identity modes and replay-safe effectful writers receive distinct acceptance coverage in TP-001.
 
 FR-66 maps to FEAT-013 Public Client Embedding; FR-65/67 to FEAT-014 HTTP and Remote Clients; FR-68 to FEAT-015 Composable React Interfaces; FR-69 to FEAT-016 Databricks Apps Carrier; FR-70 to FEAT-017 Interface Distribution. These capabilities have independent ship/cut outcomes. They extend the existing Client API and Reference Clients without changing FR-54–64 priority. US-065 through US-069 own their acceptance criteria. SD-002/003, CONTRACT-006/007 and TP-002 govern their design and proving layers; IP-002 owns ordered work and continuation evidence.
 
-Each subsystem becomes one feature specification: FEAT-001 Agent Loop and Model Port, FEAT-002 Tools, FEAT-003 Sessions, FEAT-004 Crash Recovery and Resume, FEAT-005 Client API, FEAT-006 Telemetry, FEAT-007 Governance, FEAT-008 Test Kit, FEAT-009 Reference Clients, FEAT-010 Context Management, FEAT-011 Packaging and Licensing, FEAT-012 Databricks Profile. Stories are in `docs/helix/01-frame/user-stories/`.
+FEAT-001 to FEAT-012 were never authored as separate feature specifications. The PRD and the contracts govern those areas (agent loop and model port, tools, sessions, crash recovery and resume, client API, telemetry, governance, test kit, reference clients, context management, packaging and licensing, Databricks profile). The feature specifications that exist are FEAT-013 to FEAT-017 above, in `docs/helix/01-frame/features/`. Stories are in `docs/helix/01-frame/user-stories/`.
 
 ## Non-Functional Requirements
 
