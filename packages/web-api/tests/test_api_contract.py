@@ -21,10 +21,14 @@ from tether.client import (
     ReadLimit,
     ReplyReset,
     ReplyText,
+    RequestConflict,
+    ResolutionConflict,
     RootBusy,
+    SessionClosed,
     SessionRemoved,
     SessionSummary,
     SessionUpdated,
+    TurnInProgress,
     TurnResult,
     UnknownSession,
     UnknownTurn,
@@ -484,3 +488,66 @@ async def test_sse_heartbeat_frame_carries_no_id() -> None:
     assert heartbeats
     assert all("id:" not in frame for frame in heartbeats)
     assert frames[-1].count("id: 9") == 1
+
+
+_REALISTIC_ROWS = [
+    (SessionClosed("session_closed"), 409, "session_closed", False),
+    (TurnInProgress("turn_in_progress"), 409, "turn_in_progress", False),
+    (RequestConflict("request_conflict"), 409, "request_conflict", False),
+    (ResolutionConflict("resolution_conflict"), 409, "resolution_conflict", False),
+    (ReadLimit("read_bytes"), 413, "limit_exceeded", False),
+    (ReadLimit("request_bytes"), 413, "limit_exceeded", False),
+    (ReadLimit("mutation_receipt_bytes"), 413, "limit_exceeded", False),
+    (ReadLimit("active_turn_limit"), 429, "capacity_limited", True),
+    (ReadLimit("follower_limit"), 429, "capacity_limited", True),
+    (ReadLimit("page_size"), 400, "read_limit", False),
+]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("error", "status", "code", "retryable"), _REALISTIC_ROWS)
+async def test_contract_codes_are_reachable_with_the_messages_the_library_raises(
+    error: Exception, status: int, code: str, retryable: bool
+) -> None:
+    class FailingClient(FakeClient):
+        async def get(self, session_id: str, **kwargs: Any) -> Any:
+            raise error
+
+    app = create_api(
+        clients=cast(ClientProvider, lambda actor: FailingClient()),
+        authenticator=FakeAuthenticator(),
+        settings=ApiSettings(),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
+        base_url="http://test",
+    ) as http:
+        response = await http.get("/api/v1/sessions/s-1")
+    assert response.status_code == status
+    body = response.json()
+    assert body["code"] == code
+    assert body["retryable"] is retryable
+    assert body.get("retry_after_seconds") is None
+
+
+@pytest.mark.anyio
+async def test_private_message_text_is_never_echoed_as_a_code() -> None:
+    private = "tenant-secret-detail"
+
+    class FailingClient(FakeClient):
+        async def get(self, session_id: str, **kwargs: Any) -> Any:
+            raise ReadLimit(private)
+
+    app = create_api(
+        clients=cast(ClientProvider, lambda actor: FailingClient()),
+        authenticator=FakeAuthenticator(),
+        settings=ApiSettings(),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
+        base_url="http://test",
+    ) as http:
+        response = await http.get("/api/v1/sessions/s-1")
+    assert response.status_code == 400
+    assert response.json()["code"] == "read_limit"
+    assert private not in response.text
