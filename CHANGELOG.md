@@ -29,6 +29,8 @@
 - Recovery in the JSONL and SQLite stores skips a session that still has a retained or live worker instead
   of failing the whole pass; SQLite raises `WorkerOutstanding` only when every candidate was skipped. JSONL
   recovery also clamps a `now` later than the store's clock and refuses a naive datetime.
+- The base dependencies require `opentelemetry-api>=1.45.2`. A plain install gets the API through
+  `pydantic-ai-slim`, so it could resolve 1.45.1, which has GHSA-mf5v-w3w3-f6cg; the floor excludes it.
 
 ## 0.4.2
 
