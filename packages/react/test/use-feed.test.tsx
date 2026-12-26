@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Change, SessionClient, SessionSnapshot } from "@tether/client";
+import type { Change, SessionClient, SessionSnapshot } from "@novirhiza/tether-client";
 import { ClientProvider, useSessionFeed } from "../src/index.js";
 
 afterEach(cleanup);
@@ -168,7 +168,7 @@ describe("useSessionFeed lifecycle and cache reconciliation", () => {
 
   it.each([401, 403])("clears protected cache after authorization status %i", async (status) => {
     const host = client("alice");
-    host.api.snapshot.mockRejectedValueOnce(new (await import("@tether/client")).TetherError("authorization_revoked", { status }));
+    host.api.snapshot.mockRejectedValueOnce(new (await import("@novirhiza/tether-client")).TetherError("authorization_revoked", { status }));
     let cache: ReturnType<typeof useQueryClient> | undefined;
     render(<ClientProvider client={host.api}><FeedProbe onCache={(value) => { cache = value; }} /></ClientProvider>);
     await waitFor(() => expect(screen.getByTestId("feed")).toHaveTextContent("error:"));

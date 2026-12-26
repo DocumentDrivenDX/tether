@@ -1,0 +1,87 @@
+name: Publish TypeScript packages to npm
+
+# Starts from an `npm-vX.Y.Z` tag, which the owner pushes, or by hand. A manual
+# run must be on main, always passes --dry-run, publishes nothing, and never
+# receives the credential.
+# The tag pattern cannot match the Python release tags (`vX.Y.Z`,
+# `web-api-vX.Y.Z`, `web-ui-vX.Y.Z`, `databricks-vX.Y.Z`): a tag filter matches
+# the whole tag name, and none of those begins with `npm-v`.
+# Publishing uses npm trusted publishing (OIDC) with provenance. The optional
+# NPM_TOKEN secret is a bootstrap path for a package that does not exist yet.
+on:
+  push:
+    tags:
+      - "npm-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
+    steps:
+      - name: Refuse a manual run off main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "Manual runs are dry runs on main only." >&2
+          exit 1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.22.2"
+          cache: npm
+      - name: Install the pinned npm beside the bundled one
+        # Upgrading the bundled npm in place fails on hosted runners
+        # (MODULE_NOT_FOUND: promise-retry), so install into its own prefix.
+        run: |
+          npm install --global --prefix "$RUNNER_TEMP/npm" --ignore-scripts npm@11.20.0
+          echo "$RUNNER_TEMP/npm/bin" >> "$GITHUB_PATH"
+      - run: test "$(npm --version)" = 11.20.0
+      - name: Check the package names and versions agree
+        run: |
+          set -euo pipefail
+          first="$(node -p "require('./packages/client-ts/package.json').version")"
+          for dir in client-ts react ui; do
+            test "$(node -p "require('./packages/$dir/package.json').version")" = "$first"
+          done
+          test "$(node -p "require('./packages/client-ts/package.json').name")" = "@novirhiza/tether-client"
+          test "$(node -p "require('./packages/react/package.json').name")" = "@novirhiza/tether-react"
+          test "$(node -p "require('./packages/ui/package.json').name")" = "@novirhiza/tether-ui"
+      - name: Check the tag and the commit match the package version
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#npm-v}"
+          git merge-base --is-ancestor HEAD origin/main
+          test "$(node -p "require('./packages/client-ts/package.json').version")" = "$version"
+      - run: npm ci --ignore-scripts
+      - name: Build the three packages
+        run: npx tsc -b packages/client-ts packages/react packages/ui
+      - name: Test the three packages
+        run: node node_modules/vitest/vitest.mjs run packages/
+      - name: Publish in dependency order
+        env:
+          NPM_TOKEN: ${{ github.event_name == 'push' && secrets.NPM_TOKEN || '' }}
+        run: |
+          set -euo pipefail
+          args=(--access public --provenance)
+          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
+          if [ -n "${NPM_TOKEN:-}" ]; then
+            umask 077
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$RUNNER_TEMP/npmrc"
+            args+=(--userconfig "$RUNNER_TEMP/npmrc")
+          fi
+          for dir in client-ts react ui; do
+            (cd "packages/$dir" && npm publish "${args[@]}")
+          done

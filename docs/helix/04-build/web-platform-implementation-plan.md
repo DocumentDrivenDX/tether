@@ -85,8 +85,8 @@ acceptance and implementation; independent facade and interface work can proceed
 
 Package boundaries follow ADR-022: retain `novirhiza-tether` and its `tui` extra;
 use independent Python distributions/namespaces for `tether_web_api`,
-`tether_web_ui` and `tether_databricks`; publish browser packages `@tether/client`,
-`@tether/react`, `@tether/ui`; keep `apps/reference-web` as the reference consumer.
+`tether_web_ui` and `tether_databricks`; publish browser packages `@novirhiza/tether-client`,
+`@novirhiza/tether-react`, `@novirhiza/tether-ui`; keep `apps/reference-web` as the reference consumer.
 Python distribution spellings and concrete repository directories are taken from
 ADR-022, never inferred from import namespace spelling.
 
@@ -300,7 +300,7 @@ without a retroactive baseline-success claim or a reduced quality requirement.
 ### Browser packages and replaceable reference UI
 
 - [x] **WP-18 — Generate the typed browser contract.** Depends: WP-17.
-  Generate `@tether/client` types/codecs from canonical schemas with a pinned generator;
+  Generate `@novirhiza/tether-client` types/codecs from canonical schemas with a pinned generator;
   preserve IDs, exact integers above 2^53, unknown variants, optional/null fields and typed
   errors. Prove: deterministic generation, compile-time fixtures and Python/TypeScript
   round-trip corpus; no hand-maintained competing wire type authority.
@@ -310,12 +310,12 @@ without a retroactive baseline-success claim or a reduced quality requirement.
   imports out. Prove: `make web-ui-check` client layer, real browser/loopback API
   conformance, fragmented frames, unknown variants and credential-expiry negatives.
 - [x] **WP-20 — Implement headless React bindings.** Depends: WP-19.
-  Implement `@tether/react` injection, cache/subscription ownership, pagination,
+  Implement `@novirhiza/tether-react` injection, cache/subscription ownership, pagination,
   mutations and current snapshot/replay state. Avoid duplicate stream/command owners
   across mount/unmount and Strict Mode; clear protected caches after auth changes.
   Prove: fake-client tests, React lifecycle races and a custom component consumer.
 - [x] **WP-21 — Implement composable UI components.** Depends: WP-20.
-  Implement `@tether/ui` session list/transcript, composer, pending approvals, turn/
+  Implement `@novirhiza/tether-ui` session list/transcript, composer, pending approvals, turn/
   tool state, explicit history/reset/unknown outcomes and recovery controls. Expose
   typed slots/themes/commands; render external content safely with keyboard/focus/
   screen-reader support. Prove: dummy bindings, accessibility and untrusted-content tests.

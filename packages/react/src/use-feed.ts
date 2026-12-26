@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { TetherError, type Change } from "@tether/client";
+import { TetherError, type Change } from "@novirhiza/tether-client";
 import { useTetherClient } from "./provider.js";
 import { applyEvent, keys } from "./feed-reducer.js";
 

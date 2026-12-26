@@ -24,6 +24,7 @@
 - Recovery in the JSONL and SQLite stores skips a session that still has a retained or live worker instead
   of failing the whole pass; SQLite raises `WorkerOutstanding` only when every candidate was skipped. JSONL
   recovery also clamps a `now` later than the store's clock and refuses a naive datetime.
+- The TypeScript packages `@novirhiza/tether-client`, `@novirhiza/tether-react` and `@novirhiza/tether-ui` are prepared for their first npm release at `0.4.2`, published from a tag-triggered workflow with provenance. See the [release notes](docs/releases/npm-0.4.2.md).
 
 ## 0.4.2
 

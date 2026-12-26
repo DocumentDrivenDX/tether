@@ -115,9 +115,9 @@ erDiagram
 | `tether.tui` / `tether.cli` | Own presentation and launch composition; accept injected clients; launcher may explicitly build a local host | `tether.client`, presentation code, optional Textual; no engine, sessions, stores, or web imports |
 | `tether_web_api` | FastAPI factories, authentication-to-client provider adaptation, versioned HTTP schemas, OpenAPI and event schema, bounded stream translation | `tether.client`, FastAPI optional extra; no engine/storage internals, TUI, or browser UI imports |
 | `tether_web_ui` | Mountable UI and built browser assets; hosting path/root configuration and presentation replacements | Own assets and optional host integration; no runtime internals or API implementation imports |
-| `@tether/client` | Framework-free TypeScript transport client and generated wire types | Fetch/Web APIs and generated contract only; no React |
-| `@tether/react` | Hooks and React provider around injected `@tether/client` instance | React peer dependency; no hidden client construction |
-| `@tether/ui` | Typed composable UI and explicit slots for layout/message rendering | React components and public client hooks; no API server or Python imports |
+| `@novirhiza/tether-client` | Framework-free TypeScript transport client and generated wire types | Fetch/Web APIs and generated contract only; no React |
+| `@novirhiza/tether-react` | Hooks and React provider around injected `@novirhiza/tether-client` instance | React peer dependency; no hidden client construction |
+| `@novirhiza/tether-ui` | Typed composable UI and explicit slots for layout/message rendering | React components and public client hooks; no API server or Python imports |
 
 The embedder constructs `ClientHost` once with explicit model, policy, specs, limits, and a public storage profile. `LocalJsonlSettings(root)` asks the host to acquire its JSONL store and history resources; `ProvidedStorage(store, history)` supplies borrowed public ports. The host derives message-history access from the selected history provider. The embedder supplies its authentication integration and passes a borrowed client/provider into each interface factory. FastAPI request and response objects stay inside `tether_web_api`. Core errors and data types stay transport-neutral; HTTP error bodies and schemas are owned by the API package. The UI package may be hosted beneath a configurable root path and must resolve its asset URLs under a reverse-proxy prefix.
 
@@ -161,8 +161,8 @@ The sequence is a proposed contract trace. It does not claim a shipped FastAPI p
 | Python interface | Typed `Protocol` plus injected provider; optional remote implementation under `tether.client` | Preserves substitutability; remote transport dependencies stay out of the base install | Concrete app/runtime coupling |
 | HTTP server | FastAPI in optional API extra | Produces typed HTTP routes and OpenAPI while keeping the core import closure small | Server in core; application-specific routes only |
 | Browser workspace | npm workspaces, package-lock, strict TypeScript with `noUncheckedIndexedAccess`, Vite, ESLint, Vitest, Testing Library, and MSW | Reproducible local package graph and typed browser development; exact versions are locked | Global installs and undeclared network mocks |
-| Browser client | Framework-free `@tether/client` with runtime schema validation | Shares OpenAPI schemas without forcing React on consumers; validates events at the network boundary | React embedded in the transport client |
-| UI composition | React 19, client-mode React Router, TanStack Query and `@tether/react`/`@tether/ui` | Separates transport, state coordination, hooks and components; one reducer owns stream/list state | Monolithic Python template or independent event-reduction rules |
+| Browser client | Framework-free `@novirhiza/tether-client` with runtime schema validation | Shares OpenAPI schemas without forcing React on consumers; validates events at the network boundary | React embedded in the transport client |
+| UI composition | React 19, client-mode React Router, TanStack Query and `@novirhiza/tether-react`/`@novirhiza/tether-ui` | Separates transport, state coordination, hooks and components; one reducer owns stream/list state | Monolithic Python template or independent event-reduction rules |
 | Styles | Tailwind 4 tokens and composable semantic elements | Embedders may opt into styles and replace layout/message rendering while preserving accessible behavior | Mandatory third-party component framework |
 | Wire contract | Versioned OpenAPI plus discriminated event schema | Supports generated types and explicit compatibility checks | Reusing Python model serialization as an undocumented wire format |
 

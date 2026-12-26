@@ -1,4 +1,4 @@
-import type { Change, SessionSnapshot } from "@tether/client";
+import type { Change, SessionSnapshot } from "@novirhiza/tether-client";
 import type { QueryClient } from "@tanstack/react-query";
 
 export const keys = {

@@ -18,28 +18,30 @@
 # Build a Tether React interface
 
 The optional browser packages separate HTTP transport, React state, and visual
-components. `@tether/client` has no React dependency. `@tether/react` supplies the
-client provider, TanStack Query hooks, and session feed. `@tether/ui` supplies
+components. `@novirhiza/tether-client` has no React dependency. `@novirhiza/tether-react` supplies the
+client provider, TanStack Query hooks, and session feed. `@novirhiza/tether-ui` supplies
 replaceable session components and opt-in style tokens. Your application owns
 authentication, routing, and composition.
 
 ## Install the packages
 
-The browser packages are currently unreleased workspace artifacts. In this
-checkout, install the locked workspace dependencies from the repository root
-and build them:
+The browser packages are not on npm yet. Their first release, `0.4.2`, is
+prepared and waits for the maintainers' tag ([release notes](releases/npm-0.4.2.md)).
+Until it is published, install the locked workspace dependencies from the
+repository root and build them:
 
 ```sh
 npm ci
 npm run build
 ```
 
-After release, install `@tether/client`, `@tether/react`, and `@tether/ui` with
-the application's React dependencies. This workspace tests React 19.3.1; check
-the release compatibility matrix before selecting another version.
+After the first npm release, install `@novirhiza/tether-client`, `@novirhiza/tether-react`, and
+`@novirhiza/tether-ui` with the application's React dependencies. This workspace tests
+React 19.3.1; check the release compatibility matrix before selecting another
+version.
 
 ```sh
-npm install @tether/client @tether/react @tether/ui react react-dom
+npm install @novirhiza/tether-client @novirhiza/tether-react @novirhiza/tether-ui react react-dom
 ```
 
 ## Create an authenticated client
@@ -50,10 +52,10 @@ current application credential rather than a token captured when the page first
 loaded.
 
 ```tsx
-import { TetherClient } from "@tether/client";
-import { ClientProvider } from "@tether/react";
-import { SessionWorkspace } from "@tether/ui";
-import "@tether/ui/styles.css";
+import { TetherClient } from "@novirhiza/tether-client";
+import { ClientProvider } from "@novirhiza/tether-react";
+import { SessionWorkspace } from "@novirhiza/tether-ui";
+import "@novirhiza/tether-ui/styles.css";
 
 const client = new TetherClient({
   baseUrl: "/api/v1",
@@ -99,13 +101,13 @@ or dispose a borrowed client.
 
 ## Use hooks without the reference components
 
-`@tether/react` exports `useTetherClient`, query hooks (`useCapabilities`,
+`@novirhiza/tether-react` exports `useTetherClient`, query hooks (`useCapabilities`,
 `useSessions`, `useSession`, `useHistory`, `usePending`, `useEffects`),
 `useCommand`, and `useSessionFeed`. A custom screen can use the same client and
 cache semantics:
 
 ```tsx
-import { useCommand, useSession, useSessionFeed, useTetherClient } from "@tether/react";
+import { useCommand, useSession, useSessionFeed, useTetherClient } from "@novirhiza/tether-react";
 
 function SessionScreen({ id }: { id: string }) {
   const client = useTetherClient();
@@ -153,7 +155,7 @@ import {
   SessionWorkspace,
   type MessageRendererProps,
   type SessionLayoutProps,
-} from "@tether/ui";
+} from "@novirhiza/tether-ui";
 
 function ProjectLayout({ navigation, content }: SessionLayoutProps) {
   return <div className="project-workspace"><nav>{navigation}</nav><main id="tether-main">{content}</main></div>;
@@ -172,8 +174,8 @@ function ProjectMessage({ message }: MessageRendererProps) {
 
 ## Package boundaries
 
-Import only from public package entry points. `@tether/client` owns the typed
-HTTP/SSE client, `@tether/react` owns query/feed integration, and `@tether/ui`
+Import only from public package entry points. `@novirhiza/tether-client` owns the typed
+HTTP/SSE client, `@novirhiza/tether-react` owns query/feed integration, and `@novirhiza/tether-ui`
 owns components. The reference application composes them. No browser package
 constructs server-side authority or persists session state as a separate source
 of truth.

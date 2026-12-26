@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useCapabilities, useSessions, useTetherClient } from "@tether/react";
+import { useCapabilities, useSessions, useTetherClient } from "@novirhiza/tether-react";
 import { Failure, SessionLabel } from "./presentation.js";
 
 export type SessionTier = "live" | "archive";

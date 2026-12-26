@@ -1,10 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, useNavigate, useParams, useSearchParams, Routes, Route } from "react-router-dom";
-import { TetherClient } from "@tether/client";
-import { ClientProvider } from "@tether/react";
-import { SessionWorkspace } from "@tether/ui";
-import "@tether/ui/styles.css";
+import { TetherClient } from "@novirhiza/tether-client";
+import { ClientProvider } from "@novirhiza/tether-react";
+import { SessionWorkspace } from "@novirhiza/tether-ui";
+import "@novirhiza/tether-ui/styles.css";
 import "./reset.css";
 
 interface PublicConfig { base_path: string; api_discovery_path: string }

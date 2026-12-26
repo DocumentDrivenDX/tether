@@ -1,24 +1,34 @@
 {
-  "name": "@tether/react",
-  "version": "0.2.0-dev.0",
+  "name": "@novirhiza/tether-react",
+  "version": "0.4.2",
+  "description": "React provider, TanStack Query hooks and session feed for the Tether HTTP API",
   "type": "module",
   "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DocumentDrivenDX/tether.git",
+    "directory": "packages/react"
+  },
   "sideEffects": false,
   "files": [
     "dist",
-    "styles",
     "LICENSE-MIT",
     "LICENSE-APACHE",
     "NOTICE"
   ],
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     }
   },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "dependencies": {
-    "@tether/client": "0.2.0-dev.0",
+    "@novirhiza/tether-client": "0.4.2",
     "@tanstack/react-query": "5.105.0"
   },
   "peerDependencies": {

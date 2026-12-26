@@ -5,7 +5,7 @@ import ts from "typescript";
 
 const root = resolve(import.meta.dirname, "../..");
 const layers = ["packages/client-ts", "packages/react", "packages/ui", "apps/reference-web"];
-const allowed = [[], ["@tether/client"], ["@tether/client", "@tether/react"], ["@tether/client", "@tether/react", "@tether/ui", "@tether/ui/styles.css"]];
+const allowed = [[], ["@novirhiza/tether-client"], ["@novirhiza/tether-client", "@novirhiza/tether-react"], ["@novirhiza/tether-client", "@novirhiza/tether-react", "@novirhiza/tether-ui", "@novirhiza/tether-ui/styles.css"]];
 async function walk(directory) {
   const files = [];
   for (const item of await readdir(directory, { withFileTypes: true })) {
@@ -16,7 +16,7 @@ async function walk(directory) {
   return files;
 }
 function violation(owner, specifier) {
-  if (specifier.startsWith("@tether/") && !allowed[owner].includes(specifier)) return true;
+  if (specifier.startsWith("@novirhiza/tether-") && !allowed[owner].includes(specifier)) return true;
   if (owner === 0 && /^(react|react-dom|@tanstack\/react-query)(\/|$)/.test(specifier)) return true;
   return specifier.includes("tether_web_") || specifier.includes("tether_databricks");
 }
@@ -47,9 +47,9 @@ function checkSource(owner, file, source) {
 // Plant source, then exercise the same AST and path checks used on actual files.
 const client = resolve(root, layers[0], "src/planted.ts");
 for (const source of [
-  'import React from "react";', 'export * from "@tether/ui";',
-  'const x = import("@tether/react");', 'type X = import("react").ReactNode;',
-  'const x = require("@tether/client/private");', 'import "../../ui/src/index.js";',
+  'import React from "react";', 'export * from "@novirhiza/tether-ui";',
+  'const x = import("@novirhiza/tether-react");', 'type X = import("react").ReactNode;',
+  'const x = require("@novirhiza/tether-client/private");', 'import "../../ui/src/index.js";',
   'const x = import(variable);',
 ]) assert.ok(checkSource(0, client, source).length, `negative control escaped: ${source}`);
 assert.deepEqual(checkSource(0, client, 'const text = "import React from react"; // import "react"\nimport "./types.js";'), []);

@@ -1,17 +1,17 @@
-# `@tether/ui`
+# `@novirhiza/tether-ui`
 
-This is an unreleased npm workspace package. The package name describes the
-planned external artifact; use the repository workspace until a matching
-release is published.
+```sh
+npm install @novirhiza/tether-client @novirhiza/tether-react @novirhiza/tether-ui react react-dom
+```
 
 Composable React components for a Tether session workspace. The package exports
 `SessionWorkspace`, `SessionList`, `SessionView`, `Composer`, `Confirmation`,
 `UnknownEffects`, `DefaultLayout`, and `DefaultMessage`.
 
 ```tsx
-import { ClientProvider } from "@tether/react";
-import { SessionWorkspace } from "@tether/ui";
-import "@tether/ui/styles.css";
+import { ClientProvider } from "@novirhiza/tether-react";
+import { SessionWorkspace } from "@novirhiza/tether-ui";
+import "@novirhiza/tether-ui/styles.css";
 
 <ClientProvider client={client}>
   <SessionWorkspace selectedId={sessionId} onSelect={setSessionId} />

@@ -47,9 +47,9 @@ try {
       const metadata = JSON.parse(captured("tar", ["-xOf", join(destination, manifest.filename), "package/package.json"], { encoding: "utf8" }));
       assert.equal(metadata.exports["."].types, "./dist/index.d.ts");
       assert.equal(metadata.exports["."].import, "./dist/index.js");
-      if (metadata.name === "@tether/client") assert.deepEqual(metadata.peerDependencies, {});
+      if (metadata.name === "@novirhiza/tether-client") assert.deepEqual(metadata.peerDependencies, {});
       else assert.equal(metadata.peerDependencies.react, "19.3.1");
-      if (metadata.name === "@tether/ui") {
+      if (metadata.name === "@novirhiza/tether-ui") {
         assert.equal(metadata.exports["./styles.css"], "./styles/tokens.css");
         assert.ok(manifest.files.some((entry) => entry.path === "styles/tokens.css"));
       }
@@ -68,9 +68,9 @@ try {
   npm(["install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund", archives[0]], clientOnly);
   const closure = JSON.parse(npm(["ls", "--all", "--json"], clientOnly));
   // @covers US-067-AC1: fresh installed closure and import have no React or ambient credential traffic.
-  assert.ok(!JSON.stringify(closure).match(/"(react|react-dom|@tether\/react|@tether\/ui)"/), "framework-free client closure contains React");
+  assert.ok(!JSON.stringify(closure).match(/"(react|react-dom|@novirhiza\/tether-react|@novirhiza\/tether-ui)"/), "framework-free client closure contains React");
   const source = `import assert from "node:assert/strict";
-import { TetherClient } from "@tether/client";
+import { TetherClient } from "@novirhiza/tether-client";
 let calls = 0;
 const client = new TetherClient({ baseUrl: "https://fabricated.test/api/v1", fetch: async () => { calls++; return Response.json({methods:{send:"supported"},tiers:{live:"available",archive:"unavailable"}}); } });
 assert.equal(calls, 0);
@@ -85,13 +85,13 @@ assert.equal(calls, 1);`;
   const peers = JSON.parse(npm(["ls", "react", "--all", "--json"], combined));
   assert.equal(peers.dependencies.react.version, "19.3.1");
   const sbom = sanitizedSbom(JSON.parse(npm(["sbom", "--offline", "--sbom-format", "cyclonedx"], combined)));
-  assert.ok(sbom.components.some((item) => item.name === "@tether/ui"));
+  assert.ok(sbom.components.some((item) => item.name === "@novirhiza/tether-ui"));
   assert.ok(sbom.components.some((item) => item.name === "react"));
   assert.ok(!JSON.stringify(sbom).includes(scratch), "SBOM leaked a local artifact path");
-  await writeFile(join(combined, "consumer.tsx"), `import { TetherClient } from "@tether/client";
-import { ClientProvider } from "@tether/react";
-import { SessionWorkspace, type SessionLayoutProps, type MessageRendererProps } from "@tether/ui";
-import "@tether/ui/styles.css";
+  await writeFile(join(combined, "consumer.tsx"), `import { TetherClient } from "@novirhiza/tether-client";
+import { ClientProvider } from "@novirhiza/tether-react";
+import { SessionWorkspace, type SessionLayoutProps, type MessageRendererProps } from "@novirhiza/tether-ui";
+import "@novirhiza/tether-ui/styles.css";
 const client = new TetherClient({baseUrl:"https://fabricated.test/api/v1"});
 function Layout({navigation,content}:SessionLayoutProps){return <section>{navigation}{content}</section>}
 function Message({message}:MessageRendererProps){return <p>{message.content}</p>}
@@ -109,7 +109,7 @@ export const view=<ClientProvider client={client}><SessionWorkspace onSelect={()
   await writeFile(join(combined, "proof.mjs"), `import assert from "node:assert/strict";
 import {renderToString} from "react-dom/server";
 import {createElement} from "react";
-import {DefaultMessage} from "@tether/ui";
+import {DefaultMessage} from "@novirhiza/tether-ui";
 const html=renderToString(createElement(DefaultMessage,{message:{role:"assistant",content:"<script>fabricated</script>"}}));
 assert.ok(html.includes("&lt;script&gt;"));assert.ok(!html.includes("<script>"));`);
   captured(process.execPath, ["proof.mjs"], { cwd: combined, stdio: "pipe" });

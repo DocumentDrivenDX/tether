@@ -48,7 +48,7 @@ Define the proposed public Python client and host lifecycle, plus the optional H
 
 - In scope: typed client protocol, host construction settings/lifecycle, supported integration seams, API factory/authentication injection, versioned REST and event surfaces, browser package boundaries, capability negotiation, errors, idempotency, and compatibility.
 - Out of scope: application identity implementation, deployment, storage selection, business policy, model providers, UI design tokens, and production deployment qualification.
-- Owners: `tether.client` owns Python semantics; `tether_web_api` owns FastAPI, OpenAPI and wire conversion; `tether_web_ui` owns mounted assets and hosting configuration; `@tether/client`, `@tether/react`, and `@tether/ui` own browser packages.
+- Owners: `tether.client` owns Python semantics; `tether_web_api` owns FastAPI, OpenAPI and wire conversion; `tether_web_ui` owns mounted assets and hosting configuration; `@novirhiza/tether-client`, `@novirhiza/tether-react`, and `@novirhiza/tether-ui` own browser packages.
 - Normative RFC words MUST, MUST NOT, SHOULD and MAY express requirements. Core Python values use the exact definitions in CONTRACT-003/005 unless extended below.
 
 ## Normative surface
@@ -305,7 +305,7 @@ The event schema is a discriminated union generated or checked alongside OpenAPI
 
 ### 8. Wire types, generation, and compatibility
 
-OpenAPI 3.1 JSON schemas are the authority for REST types. The event union is a linked JSON Schema source with a checked mapping to OpenAPI. `@tether/client` types are generated from these sources and include runtime validators. CI checks a clean generation, verifies no uncommitted generated diff, and tests every event discriminator.
+OpenAPI 3.1 JSON schemas are the authority for REST types. The event union is a linked JSON Schema source with a checked mapping to OpenAPI. `@novirhiza/tether-client` types are generated from these sources and include runtime validators. CI checks a clean generation, verifies no uncommitted generated diff, and tests every event discriminator.
 
 Python integers remain integers. To preserve exact values in JavaScript, owner sequence, entry position, token usage, and other potentially 64-bit counters are decimal strings on the JSON/SSE wire with an integer-string format. TypeScript parses them as `bigint` at the transport edge and serializes them back losslessly. IDs, cursors, opaque refs and request IDs remain strings. UI code MUST NOT compare or add these values as JavaScript `number`.
 
@@ -313,9 +313,9 @@ The `/api/v1` path freezes field meaning and event semantics for its major versi
 
 ### 9. Browser packages and rendering
 
-- `@tether/client` has no React import or dependency and receives an explicit base URL, fetch implementation, and credential mode.
-- `@tether/react` declares React as a peer dependency and receives an explicit client through a provider or hook argument. It creates no singleton or ambient credential store.
-- `@tether/ui` exports typed composable components and stable layout and message-rendering slots. Integrators may replace those slots without private imports.
+- `@novirhiza/tether-client` has no React import or dependency and receives an explicit base URL, fetch implementation, and credential mode.
+- `@novirhiza/tether-react` declares React as a peer dependency and receives an explicit client through a provider or hook argument. It creates no singleton or ambient credential store.
+- `@novirhiza/tether-ui` exports typed composable components and stable layout and message-rendering slots. Integrators may replace those slots without private imports.
 - The reference app composes all three packages. It is an example and integration proof, not an auth provider or deployment service.
 - Message text is rendered as plain text by default. A custom renderer receives typed content and must opt into safe formatting; arbitrary HTML is never trusted. Tool arguments and model exchanges are shown only through the authorized call-detail route.
 - TanStack Query is the single server-state cache. One reducer applies committed feed events into that cache; no separate durable UI state may establish a second event-order authority. Provisional attempt text remains ephemeral and is cleared on reset, lag, failure, identity change, and resnapshot.
