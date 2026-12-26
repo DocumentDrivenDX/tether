@@ -37,7 +37,7 @@ Build the optional TypeScript transport, React hooks, composable UI, and referen
 
 ## Technical Approach
 
-**Strategy**: Add a lockfile-backed npm workspace with three independently importable packages and a client-rendered reference application. `@tether/client` owns fetch, runtime validation, exact wire values, and reconnect. `@tether/react` receives an explicit client. `@tether/ui` composes accessible views from typed slots. The reference app demonstrates the full path behind a configurable prefix.
+**Strategy**: Add a lockfile-backed npm workspace with three independently importable packages and a client-rendered reference application. `@novirhiza/tether-client` owns fetch, runtime validation, exact wire values, and reconnect. `@novirhiza/tether-react` receives an explicit client. `@novirhiza/tether-ui` composes accessible views from typed slots. The reference app demonstrates the full path behind a configurable prefix.
 
 **Key Decisions**:
 
@@ -51,19 +51,19 @@ Build the optional TypeScript transport, React hooks, composable UI, and referen
 
 ## Component Changes
 
-### New: `@tether/client`
+### New: `@novirhiza/tether-client`
 
 - **Purpose**: Framework-free browser client for CONTRACT-006 REST and SSE.
 - **Interfaces**: Input: explicit base URL, fetch integration, credential mode / Output: validated typed pages, command results, and normalized feed events.
 - **Files**: `packages/client-ts/src/client.ts`, `transport.ts`, `wire/generated.ts`, `wire/validators.ts`, `events.ts`, and package entrypoints.
 
-### New: `@tether/react`
+### New: `@novirhiza/tether-react`
 
 - **Purpose**: Injected-client provider/hooks, shared session query keys, and the feed-to-cache reducer.
-- **Interfaces**: Input: explicit `@tether/client` instance / Output: typed hooks and state selectors.
+- **Interfaces**: Input: explicit `@novirhiza/tether-client` instance / Output: typed hooks and state selectors.
 - **Files**: `packages/react/src/provider.tsx`, `queries.ts`, `feed-reducer.ts`, `use-session.ts`, and `use-feed.ts`.
 
-### New: `@tether/ui` and `apps/reference-web`
+### New: `@novirhiza/tether-ui` and `apps/reference-web`
 
 - **Purpose**: Accessible session controls and a real deployment-path example with replaceable layout/message presentation.
 - **Interfaces**: Input: hooks, typed slots, and mount configuration / Output: composable UI and built assets.
@@ -74,7 +74,7 @@ Build the optional TypeScript transport, React hooks, composable UI, and referen
 - **Purpose**: Reproducible builds, schema drift checks, package boundary checks, unit/component tests, and browser evidence.
 - **Interfaces**: Input: committed npm lockfile and schemas / Output: deterministic package artifacts and retained test reports.
 - **Files**: root `package.json`, `package-lock.json`, `tsconfig.base.json`, package scripts, and `tests/ui/`.
-- **Boundary**: Register `npm run check:boundaries` with the first workspace task and add negative controls for React imports in `@tether/client`, ambient client creation in `@tether/react`, and Python/API imports from browser packages.
+- **Boundary**: Register `npm run check:boundaries` with the first workspace task and add negative controls for React imports in `@novirhiza/tether-client`, ambient client creation in `@novirhiza/tether-react`, and Python/API imports from browser packages.
 
 ## API/Interface Design
 
@@ -92,9 +92,9 @@ No durable database model is added. TanStack Query holds the one in-memory serve
 
 | From | To | Method | Data |
 |------|----|--------|------|
-| `@tether/ui` | `@tether/react` | React imports | Hooks, provider, state selectors |
-| `@tether/react` | `@tether/client` | Injected instance | Typed requests, commands, stream and errors |
-| `@tether/client` | `tether_web_api` | REST and SSE | Versioned JSON schemas and commit-aware resume IDs |
+| `@novirhiza/tether-ui` | `@novirhiza/tether-react` | React imports | Hooks, provider, state selectors |
+| `@novirhiza/tether-react` | `@novirhiza/tether-client` | Injected instance | Typed requests, commands, stream and errors |
+| `@novirhiza/tether-client` | `tether_web_api` | REST and SSE | Versioned JSON schemas and commit-aware resume IDs |
 | Reference app | `tether_web_ui` assets | Build/package mount | Base-path-aware static assets |
 
 ### External Dependencies
@@ -113,7 +113,7 @@ No durable database model is added. TanStack Query holds the one in-memory serve
 
 - **Expected Load**: Interactive single-user session views; concrete session and stream volumes remain governed by API bounds.
 - **Response Target**: Record per-entry production build size against the proposed 250 KiB gzip initial JavaScript target; treat the budget as provisional until the first measured baseline is reviewed.
-- **Optimizations**: Split reference routes, keep `@tether/client` framework-free, avoid duplicate event state, and render bounded pages only.
+- **Optimizations**: Split reference routes, keep `@novirhiza/tether-client` framework-free, avoid duplicate event state, and render bounded pages only.
 
 ## Testing
 
@@ -133,9 +133,9 @@ No durable database model is added. TanStack Query holds the one in-memory serve
 
 ## Implementation Sequence
 
-1. Create the locked workspace, schema-generation check, and framework-free `@tether/client`; register and run `npm run check:boundaries`, then test import graph and exact wire integers.
-2. Add `@tether/react` provider and reducer that writes into TanStack Query; test commit/reconnect transitions.
-3. Add `@tether/ui` slots and safe accessible defaults, then the reference app and packaged path-aware assets.
+1. Create the locked workspace, schema-generation check, and framework-free `@novirhiza/tether-client`; register and run `npm run check:boundaries`, then test import graph and exact wire integers.
+2. Add `@novirhiza/tether-react` provider and reducer that writes into TanStack Query; test commit/reconnect transitions.
+3. Add `@novirhiza/tether-ui` slots and safe accessible defaults, then the reference app and packaged path-aware assets.
 4. Run Vitest/Testing Library and production Playwright against the packaged build; retain dependency graph, schema drift, accessibility, and measured bundle reports.
 
 **Prerequisites**: FEAT-014 API and versioned schemas; CONTRACT-006; ADR-022; HTTP fixture and result recovery behavior from TD-066.

@@ -5,24 +5,24 @@ matches the Python distributions they talk to. They carry no change to Python be
 
 | Package | Purpose | Depends on |
 |---|---|---|
-| `@tether/client` | React-free typed client for the versioned HTTP API, with runtime response validation and a reconnecting event-stream follower | `ajv`, `ajv-formats` |
-| `@tether/react` | `ClientProvider`, session and capability query hooks, `useCommand` and `useSessionFeed` | `@tether/client`, `@tanstack/react-query`; `react` as a peer |
-| `@tether/ui` | Replaceable session components and an optional stylesheet, `@tether/ui/styles.css` | `@tether/client`, `@tether/react`; `react` as a peer |
+| `@novirhiza/tether-client` | React-free typed client for the versioned HTTP API, with runtime response validation and a reconnecting event-stream follower | `ajv`, `ajv-formats` |
+| `@novirhiza/tether-react` | `ClientProvider`, session and capability query hooks, `useCommand` and `useSessionFeed` | `@novirhiza/tether-client`, `@tanstack/react-query`; `react` as a peer |
+| `@novirhiza/tether-ui` | Replaceable session components and an optional stylesheet, `@novirhiza/tether-ui/styles.css` | `@novirhiza/tether-client`, `@novirhiza/tether-react`; `react` as a peer |
 
 ## Install
 
 ```sh
-npm install @tether/client @tether/react @tether/ui react react-dom
+npm install @novirhiza/tether-client @novirhiza/tether-react @novirhiza/tether-ui react react-dom
 ```
 
-`@tether/client` alone is enough for a non-React application. See the [React guide](../react.md)
+`@novirhiza/tether-client` alone is enough for a non-React application. See the [React guide](../react.md)
 for composition and the [HTTP API guide](../web-api.md) for the wire contract and authentication
 boundary. Each package is licensed MIT OR Apache-2.0.
 
 ## What is in the packages
 
 - Each tarball ships compiled ECMAScript modules, type declarations and source maps from `dist`,
-  the license files and a `NOTICE`. `@tether/ui` also ships `styles/tokens.css`.
+  the license files and a `NOTICE`. `@novirhiza/tether-ui` also ships `styles/tokens.css`.
 - Each package declares one entry point, `.`, with `types` and `import` conditions. Internal paths
   are not public.
 - Counters that exceed JavaScript's safe integer range decode as `bigint`.

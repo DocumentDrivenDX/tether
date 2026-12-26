@@ -68,9 +68,9 @@ with transport dependencies isolated behind explicit construction.
 
 | Proposed package | May depend on | Public responsibility |
 |---|---|---|
-| @tether/client | Generated wire contract and browser primitives | React-free typed commands, runtime validation, streaming/reconnect |
-| @tether/react | @tether/client, React, TanStack Query | Injected client provider, hooks and one server-state cache |
-| @tether/ui | Public hooks/client types and React | Composable accessible components, renderers and opt-in style tokens |
+| @novirhiza/tether-client | Generated wire contract and browser primitives | React-free typed commands, runtime validation, streaming/reconnect |
+| @novirhiza/tether-react | @novirhiza/tether-client, React, TanStack Query | Injected client provider, hooks and one server-state cache |
+| @novirhiza/tether-ui | Public hooks/client types and React | Composable accessible components, renderers and opt-in style tokens |
 | apps/reference-web | All public browser packages | Default routing, layout and composition; no privileged runtime behavior |
 
 packages/client-ts, packages/react and packages/ui are npm workspaces with one

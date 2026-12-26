@@ -1,5 +1,5 @@
 {
-  "name": "@tether/client",
+  "name": "@novirhiza/tether-client",
   "version": "0.4.2",
   "description": "React-free TypeScript client for the Tether versioned HTTP API",
   "type": "module",

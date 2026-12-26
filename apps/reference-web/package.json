@@ -1,12 +1,12 @@
 {
-  "name": "@tether/reference-web",
+  "name": "@novirhiza/tether-reference-web",
   "version": "0.4.2",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@tether/client": "0.4.2",
-    "@tether/react": "0.4.2",
-    "@tether/ui": "0.4.2",
+    "@novirhiza/tether-client": "0.4.2",
+    "@novirhiza/tether-react": "0.4.2",
+    "@novirhiza/tether-ui": "0.4.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.5",

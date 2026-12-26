@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
-import type { PendingConfirmation } from "@tether/client";
-import { useCapabilities, useCommand, useEffects, useTetherClient } from "@tether/react";
+import type { PendingConfirmation } from "@novirhiza/tether-client";
+import { useCapabilities, useCommand, useEffects, useTetherClient } from "@novirhiza/tether-react";
 import { Failure } from "./presentation.js";
 
 export function Composer({ id, disabled }: { id: string; disabled: boolean }) {

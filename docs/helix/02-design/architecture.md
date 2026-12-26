@@ -180,9 +180,9 @@ It does not claim that the existing TUI or construction API already conforms.
 | tether_web_api | HTTP translation, versioned wire types and streaming | Client-provider-injected application/router factory | tether.client, own transport helpers and selected optional server framework | Runtime/storage internals, TUI and browser UI modules |
 | tether_web_ui | UI hosting/configuration and bundled browser assets | Mountable UI factory and typed presentation configuration | Own assets, selected optional hosting framework; public API wire contract for browser requests | Engine, sessions, stores; Python API implementation internals |
 | tether_databricks | Platform identity/settings/resources and host composition | CONTRACT-007 typed carrier factory | tether.client, public tether_web_api/tether_web_ui factories, optional SDK and ASGI runner | Private runtime/storage imports, business tools and UI implementation imports |
-| @tether/client | Browser protocol and feed client | CONTRACT-006 TS client exports | Generated versioned schemas and browser primitives | React, UI packages, Python runtime internals |
-| @tether/react | Injected provider, hooks and query-cache reconciliation | Typed hooks/provider | Public @tether/client, React, TanStack Query | UI components and deep private client imports |
-| @tether/ui | Session components, renderers and opt-in style tokens | Typed components and replacement slots | Public hooks/client types, React | Carrier, reference-app routing, direct network/auth setup |
+| @novirhiza/tether-client | Browser protocol and feed client | CONTRACT-006 TS client exports | Generated versioned schemas and browser primitives | React, UI packages, Python runtime internals |
+| @novirhiza/tether-react | Injected provider, hooks and query-cache reconciliation | Typed hooks/provider | Public @novirhiza/tether-client, React, TanStack Query | UI components and deep private client imports |
+| @novirhiza/tether-ui | Session components, renderers and opt-in style tokens | Typed components and replacement slots | Public hooks/client types, React | Carrier, reference-app routing, direct network/auth setup |
 | apps/reference-web | Default routing/layout and composition | Built SPA | Public browser packages and selected router/build tooling | Python/private npm imports and another session authority |
 
 **Construction and lifetime**: the embedder owns the client host and passes a

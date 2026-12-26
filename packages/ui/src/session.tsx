@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import type { Message, SessionSummary, HistoryPage, SessionSnapshot } from "@tether/client";
-import { useCapabilities, useCommand, useHistory, usePending, useSession, useSessionFeed, useTetherClient } from "@tether/react";
+import type { Message, SessionSummary, HistoryPage, SessionSnapshot } from "@novirhiza/tether-client";
+import { useCapabilities, useCommand, useHistory, usePending, useSession, useSessionFeed, useTetherClient } from "@novirhiza/tether-react";
 import { Composer, Confirmation, UnknownEffects } from "./actions.js";
 import { DefaultMessage, Failure, PresentationBoundary, type MessageRendererProps } from "./presentation.js";
 import type { SessionTier } from "./navigation.js";

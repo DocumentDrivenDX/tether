@@ -1,16 +1,16 @@
-# `@tether/react`
+# `@novirhiza/tether-react`
 
 ```sh
-npm install @tether/client @tether/react react react-dom
+npm install @novirhiza/tether-client @novirhiza/tether-react react react-dom
 ```
 
-React integration for the public `@tether/client` package. It exports
+React integration for the public `@novirhiza/tether-client` package. It exports
 `ClientProvider`, `useTetherClient`, the session/capabilities query hooks,
 `useCommand`, and `useSessionFeed`.
 
 ```tsx
-import { TetherClient } from "@tether/client";
-import { ClientProvider, useSessions } from "@tether/react";
+import { TetherClient } from "@novirhiza/tether-client";
+import { ClientProvider, useSessions } from "@novirhiza/tether-react";
 
 const client = new TetherClient({ baseUrl: "/api/v1" });
 

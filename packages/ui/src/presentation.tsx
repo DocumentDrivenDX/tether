@@ -1,5 +1,5 @@
 import { Component, type ComponentType, type ReactNode } from "react";
-import type { Message, SessionSummary } from "@tether/client";
+import type { Message, SessionSummary } from "@novirhiza/tether-client";
 
 export interface MessageRendererProps { message: Message }
 export interface SessionLayoutProps { navigation: ReactNode; content: ReactNode }

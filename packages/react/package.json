@@ -1,5 +1,5 @@
 {
-  "name": "@tether/react",
+  "name": "@novirhiza/tether-react",
   "version": "0.4.2",
   "description": "React provider, TanStack Query hooks and session feed for the Tether HTTP API",
   "type": "module",
@@ -28,7 +28,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@tether/client": "0.4.2",
+    "@novirhiza/tether-client": "0.4.2",
     "@tanstack/react-query": "5.105.0"
   },
   "peerDependencies": {

@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient, type UseQueryResult, type UseMutationResult } from "@tanstack/react-query";
-import type { Capabilities, ListOptions, SessionPage, SessionSnapshot, HistoryPage, PendingConfirmation, EffectPage } from "@tether/client";
+import type { Capabilities, ListOptions, SessionPage, SessionSnapshot, HistoryPage, PendingConfirmation, EffectPage } from "@novirhiza/tether-client";
 import { useTetherClient } from "./provider.js";
 import { keys } from "./feed-reducer.js";
 

@@ -1,7 +1,7 @@
-# `@tether/client`
+# `@novirhiza/tether-client`
 
 ```sh
-npm install @tether/client
+npm install @novirhiza/tether-client
 ```
 
 The React-free TypeScript client for Tether's versioned HTTP API. It provides
@@ -9,7 +9,7 @@ typed session commands and reads, runtime response validation, and a reconnectin
 SSE feed. Import from the package root; internal paths are not public.
 
 ```ts
-import { TetherClient } from "@tether/client";
+import { TetherClient } from "@novirhiza/tether-client";
 
 const client = new TetherClient({
   baseUrl: "/api/v1",

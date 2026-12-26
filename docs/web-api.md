@@ -138,7 +138,7 @@ Events use Server-Sent Events (SSE). Advance a persisted cursor only after the
 event marked `last_in_commit`; a commit can contain several events with one
 sequence. `reply_text` is provisional Unicode text and does not advance the
 durable cursor. `lagged` or `resync_required` requires a fresh snapshot and
-replay. The `@tether/client` browser package implements this protocol for fetch
+replay. The `@novirhiza/tether-client` browser package implements this protocol for fetch
 streams that need authorization headers.
 
 ## Security and operational boundaries

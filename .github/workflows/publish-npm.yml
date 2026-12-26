@@ -58,6 +58,9 @@ jobs:
           for dir in client-ts react ui; do
             test "$(node -p "require('./packages/$dir/package.json').version")" = "$version"
           done
+          test "$(node -p "require('./packages/client-ts/package.json').name")" = "@novirhiza/tether-client"
+          test "$(node -p "require('./packages/react/package.json').name")" = "@novirhiza/tether-react"
+          test "$(node -p "require('./packages/ui/package.json').name")" = "@novirhiza/tether-ui"
       - run: npm ci --ignore-scripts
       - name: Build the three packages
         run: npx tsc -b packages/client-ts packages/react packages/ui

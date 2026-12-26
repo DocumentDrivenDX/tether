@@ -1,8 +1,8 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TetherClient } from "@tether/client";
-import { ClientProvider, useSessionFeed } from "@tether/react";
+import { TetherClient } from "@novirhiza/tether-client";
+import { ClientProvider, useSessionFeed } from "@novirhiza/tether-react";
 import { SessionWorkspace, DefaultMessage, type SessionLayoutProps, type MessageRendererProps } from "../src/index.js";
 import { useState } from "react";
 

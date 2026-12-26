@@ -36,7 +36,7 @@ Maya wants the browser session view to fit an existing React application without
 
 ## Walkthrough
 
-1. Maya installs only `@tether/client` and `@tether/ui` in a locked workspace; transport imports do not load React by themselves.
+1. Maya installs only `@novirhiza/tether-client` and `@novirhiza/tether-ui` in a locked workspace; transport imports do not load React by themselves.
 2. Her app creates an explicit client for `/assistant/api/v1` and provides it to the session UI.
 3. The default screen lists sessions and opens one session while applying committed events in order.
 4. Maya replaces the session layout and message renderer through the exported typed slots.
@@ -45,7 +45,7 @@ Maya wants the browser session view to fit an existing React application without
 
 ## Acceptance criteria
 
-- [ ] **US-067-AC1** — Given a consumer imports only `@tether/client`, when the package is loaded, then no React module or credential singleton is loaded or created.
+- [ ] **US-067-AC1** — Given a consumer imports only `@novirhiza/tether-client`, when the package is loaded, then no React module or credential singleton is loaded or created.
 - [ ] **US-067-AC2** — Given an API client is passed to the React provider, when the session screen loads, then all reads and commands use that instance.
 - [ ] **US-067-AC3** — Given a layout and message renderer implement the published slot types, when Maya supplies them, then the session view uses them without private imports or changed API behavior.
 - [ ] **US-067-AC4** — Given a message contains `<script>alert(1)</script>`, when the default renderer displays it, then it is visible as text and no script runs.
@@ -65,7 +65,7 @@ Maya wants the browser session view to fit an existing React application without
 
 | Scenario | AC ID | Input / State | Action | Expected Result |
 |---|---|---|---|---|
-| Framework-free import | US-067-AC1 | Workspace imports `@tether/client` only | Build and inspect dependency graph | React absent; no singleton created |
+| Framework-free import | US-067-AC1 | Workspace imports `@novirhiza/tether-client` only | Build and inspect dependency graph | React absent; no singleton created |
 | Injected instance | US-067-AC2 | Fake API records calls | Render screen and open session | All fake reads and commands use supplied instance |
 | Replaceable slots | US-067-AC3 | Custom layout and renderer implement exported types | Render fabricated session | Custom components render; API behavior unchanged |
 | Text safety | US-067-AC4 | Message body `<script>alert(1)</script>` | Render default message | Literal text shown; script not executed |

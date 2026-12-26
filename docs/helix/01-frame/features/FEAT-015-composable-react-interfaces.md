@@ -59,19 +59,19 @@ Maya installs the browser client and chooses only the layers her application nee
 
 #### Transport client
 
-UI-01. `@tether/client` must expose generated HTTP types and runtime validators without importing React.
+UI-01. `@novirhiza/tether-client` must expose generated HTTP types and runtime validators without importing React.
 
 UI-02. The browser transport must preserve exact sequence, entry position, usage, and other large integer values without JavaScript `number` rounding.
 
 #### React integration
 
-UI-03. `@tether/react` must receive an explicit API client and must not create a process-global client or credential store.
+UI-03. `@novirhiza/tether-react` must receive an explicit API client and must not create a process-global client or credential store.
 
 UI-04. One reducer must apply committed changes according to their sequence and `last_in_commit` marker; provisional text must remain separate and reset on lag, reconnect, or attempt failure.
 
 #### Composable UI and reference host
 
-UI-05. `@tether/ui` must expose typed layout and message-rendering slots so an embedder can replace presentation without private imports.
+UI-05. `@novirhiza/tether-ui` must expose typed layout and message-rendering slots so an embedder can replace presentation without private imports.
 
 UI-06. The default message renderer must treat content as plain text. Approval and raw payload controls must remain subject to API capabilities and current authorization.
 
@@ -100,7 +100,7 @@ UI-08. An embedder must be able to replace the default layout or message rendere
 
 ## Constraints and assumptions
 
-- Browser packages live in the npm workspace: `@tether/client`, `@tether/react`, and `@tether/ui`; React is a peer dependency of the hooks/UI layer.
+- Browser packages live in the npm workspace: `@novirhiza/tether-client`, `@novirhiza/tether-react`, and `@novirhiza/tether-ui`; React is a peer dependency of the hooks/UI layer.
 - The selected stack is React 19, strict TypeScript with `noUncheckedIndexedAccess`, Vite, React Router client mode, TanStack Query, Tailwind 4 tokens, ESLint, Vitest, Testing Library, and MSW. Versions and scripts follow ADR-022.
 - The API is provided by FEAT-014. Exact event and wire shapes are defined by CONTRACT-006.
 - Integrator-authored renderers remain responsible for their own output safety. The default UI never trusts arbitrary HTML.
@@ -113,7 +113,7 @@ UI-08. An embedder must be able to replace the default layout or message rendere
 
 ## Out of scope
 
-- A mandatory React dependency for Python core or `@tether/client`.
+- A mandatory React dependency for Python core or `@novirhiza/tether-client`.
 - Owning browser authentication, application-specific layouts, or a deployment service.
 - A second event ordering or session state authority in the UI.
 - A required third-party component library.

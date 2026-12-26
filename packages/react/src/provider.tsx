@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { SessionClient } from "@tether/client";
+import type { SessionClient } from "@novirhiza/tether-client";
 
 const Context = createContext<SessionClient | null>(null);
 export function ClientProvider({ client, children }: { client: SessionClient; children: ReactNode }) {

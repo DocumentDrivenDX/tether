@@ -48,8 +48,8 @@ Optional components are separate artifacts in this repository:
 | HTTP API with injected authentication and client provider | `novirhiza-tether-web-api` |
 | Static browser assets and ASGI host | `novirhiza-tether-web-ui` |
 | Databricks Apps composition | `novirhiza-tether-databricks` |
-| Framework-free browser transport | `@tether/client` |
-| Injected React hooks and replaceable components | `@tether/react`, `@tether/ui` |
+| Framework-free browser transport | `@novirhiza/tether-client` |
+| Injected React hooks and replaceable components | `@novirhiza/tether-react`, `@novirhiza/tether-ui` |
 
 The three optional Python distributions are published on PyPI at 0.4.2. The
 three browser packages are versioned `0.4.2` in this checkout and are prepared
