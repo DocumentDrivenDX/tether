@@ -182,6 +182,7 @@ from .interaction import (
     InteractionError,
     ScriptedAnswers,
     ScriptExhausted,
+    ScriptInvalid,
 )
 from .protocol import ClientProtocol, ClientProvider, CredentialProvider
 
@@ -305,6 +306,7 @@ __all__ = [
     "RetrievalDenied",
     "RootBusy",
     "ScriptExhausted",
+    "ScriptInvalid",
     "ScriptedAnswers",
     "SelectiveAuditSink",
     "SessionArchive",

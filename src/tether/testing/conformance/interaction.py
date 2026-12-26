@@ -21,6 +21,10 @@ class InteractionFixture:
 InteractionFactory = Callable[[], AbstractAsyncContextManager[InteractionFixture]]
 
 
+_NOT_RAISED = object()
+_RAISED = object()
+
+
 def _pending() -> PendingConfirmation:
     return PendingConfirmation(
         session_id="fabricated-session",
@@ -54,11 +58,12 @@ async def interaction_suite(
             require(pending.model_dump(mode="json") == before, "interaction_pending_unchanged")
         require(pending == _pending(), "interaction_pending_equal")
         if fixture.exhausts:
+            returned: object = _NOT_RAISED
             try:
-                extra = await driver.decide(pending)
+                returned = await driver.decide(pending)
             except Exception:
-                extra = None
-            require(extra is None, "interaction_exhausted_fails_closed")
+                returned = _RAISED
+            require(returned is _RAISED, "interaction_exhausted_fails_closed")
             require(pending.model_dump(mode="json") == before, "interaction_pending_after_refusal")
         return SuiteReport(
             suite="interaction",

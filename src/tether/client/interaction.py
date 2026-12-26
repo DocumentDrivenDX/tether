@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Protocol
 
+from pydantic import InstanceOf, TypeAdapter, ValidationError
+
 from tether.types.execution import Answer, PendingConfirmation
 
 
@@ -18,6 +20,13 @@ class ScriptExhausted(InteractionError):
     pass
 
 
+class ScriptInvalid(InteractionError):
+    pass
+
+
+_ANSWER = TypeAdapter(InstanceOf[Answer])
+
+
 class AutoApprove:
     async def decide(self, pending: PendingConfirmation) -> Answer:
         return Answer(approved=True)
@@ -30,7 +39,10 @@ class AutoDecline:
 
 class ScriptedAnswers:
     def __init__(self, answers: Iterable[Answer]) -> None:
-        self._answers = tuple(answers)
+        try:
+            self._answers = tuple(_ANSWER.validate_python(item) for item in answers)
+        except (ValidationError, TypeError) as error:
+            raise ScriptInvalid("scripted_answers_invalid") from error
         self._next = 0
 
     async def decide(self, pending: PendingConfirmation) -> Answer:

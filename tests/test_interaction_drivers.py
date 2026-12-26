@@ -10,6 +10,7 @@ from tether.client import (
     InteractionError,
     ScriptedAnswers,
     ScriptExhausted,
+    ScriptInvalid,
 )
 from tether.testing.conformance import ConformanceFailure, InteractionFixture, interaction_suite
 from tether.types.execution import Answer
@@ -62,6 +63,16 @@ class Mutator:
         return Answer(approved=True)
 
 
+class ReturnsNoneWhenExhausted:
+    async def decide(self, pending):
+        return None
+
+
+class ApprovesWhenExhausted:
+    async def decide(self, pending):
+        return Answer(approved=True)
+
+
 class SyncDecide:
     def decide(self, pending):
         return Answer(approved=True)
@@ -79,3 +90,17 @@ def test_negative_controls_fail(driver, check):
     with pytest.raises(ConformanceFailure) as caught:
         run(driver, (True,), False)
     assert str(caught.value) == check
+
+
+@pytest.mark.parametrize("driver", [ReturnsNoneWhenExhausted(), ApprovesWhenExhausted()])
+def test_exhaustion_must_raise(driver):
+    with pytest.raises(ConformanceFailure) as caught:
+        run(driver, (), True)
+    assert str(caught.value) == "interaction_exhausted_fails_closed"
+
+
+@pytest.mark.parametrize("script", [[True], [{"approved": True}], [None], 5])
+def test_scripted_answers_reject_non_answers(script):
+    with pytest.raises(ScriptInvalid) as caught:
+        ScriptedAnswers(script)
+    assert isinstance(caught.value, InteractionError)
