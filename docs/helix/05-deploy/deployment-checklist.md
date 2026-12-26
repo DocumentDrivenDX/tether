@@ -5,7 +5,7 @@ ddx:
   activity: deploy
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-17
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -23,6 +23,7 @@ ddx:
 
 - **Component**: `novirhiza-tether` distribution; `tether` import.
 - **Release version**: `v0.1.0` is published as an immutable [GitHub release](https://github.com/DocumentDrivenDX/tether/releases/tag/v0.1.0), at source commit `e0996bd2c7d7453752c3441f99c8a68a97bb1043`. The [final qualification receipt](../03-test/evidence/p0-qualification-20261028.md#final-010-qualification--2026-10-29) records passing source/installed gates and current PyPI status. The recipe below remains the procedure for a future candidate; do not recreate this tag.
+- **Later releases**: this checklist records only 0.1.0. Later releases keep their own receipts: 0.2.0 ([publication](../03-test/evidence/release-020-publication-20261106.md), [source qualification](../03-test/evidence/release-020-source-qualification-20261029.md)); 0.3.1 ([qualification](../03-test/evidence/release-031-qualification-20261106.md), [publication](../03-test/evidence/release-031-publication-20261108.md)); 0.3.2 ([qualification](../03-test/evidence/release-032-qualification-20261108.md), [publication](../03-test/evidence/release-032-publication-20261108.md)); 0.4.0 ([qualification](../03-test/evidence/release-040-qualification-20261215.md), [publication](../03-test/evidence/release-040-publication-20261215.md)); 0.4.1 ([qualification](../03-test/evidence/release-041-qualification-20261217.md), [publication](../03-test/evidence/release-041-publication-20261217.md)); 0.4.2 ([qualification](../03-test/evidence/release-042-qualification-20261219.md), [publication](../03-test/evidence/release-042-publication-20261219.md)). 0.3.0 has no receipt.
 - **Source of truth**: one reviewed main commit, an annotated stable tag at that commit, and one immutable GitHub release holding the exact wheel, source archive, and `release-manifest.json`.
 - **Publication route**: local Python 3.11 qualification and build, immutable GitHub release, then PyPI upload through the manual `publish.yml` trusted-publisher workflow (environment `pypi`). No tag or release event triggers any job.
 
