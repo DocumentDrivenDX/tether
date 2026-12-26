@@ -261,7 +261,6 @@ FR-54 to FR-64 shipped in v0.2.0 and their executed tests are mapped under Consu
 
 - The Policy, Provider, ResultGuard and HistoryProvider conformance suites named in CONTRACT-002 section 12 and CONTRACT-005 are not shipped in `tether.testing.conformance`.
 - No check refuses environment reads in the core package, and no check refuses blocking I/O in `async def` code.
-- `context_window_exceeded` (CONTRACT-001) has no mapped test.
 - US-001 to US-003 have no `@covers` tags in tests.
 - The web API cannot reach several Problem Details rows in CONTRACT-006: 409 `session_closed`, `turn_in_progress` and `request_conflict`, 413 `limit_exceeded` and the 429 from `ReadLimit`; a `ResolutionConflict` returns 403 where the contract says 409.
 
