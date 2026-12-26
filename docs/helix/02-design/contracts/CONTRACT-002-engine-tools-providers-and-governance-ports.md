@@ -120,7 +120,7 @@ class Engine:                                                                   
                      parent: object | None = None) -> TurnResult: ...
 ```
 
-`attachments` and `TurnStart.attachments` carry the same refs. When both are supplied and differ, `run_turn` refuses with `ExecutionDenied("attachments_conflict")` before any journal append; equal values are accepted.
+`attachments` and `TurnStart.attachments` carry the same refs. When both are supplied and differ, compared after validation, `run_turn` refuses with `ExecutionDenied("attachments_conflict")` before any journal append; equal values are accepted.
 
 `TurnLog` is the live store's write handle for one turn (CONTRACT-003). `Engine.answer` returns `None` when `invocation_id` is not the pending approval or another answer already won, and changes nothing. The engine records denied barrier checks as `authorization` facts with reason `effect_unresolved`; they cannot be overridden by a policy result. `AuthzRequest.resource` for a model call is `model:<tier>` and `purpose` distinguishes answer from summary. The engine decides exclusively from `Decision.allowed`; `reason` is an allow-listed metadata code explaining that decision. An unrecognized or content-bearing reason is normalized to `policy_reason_invalid` without overriding a denial or logging the original text. Neither a reason string nor a provider result can grant authorization. A provider's reason MUST be `x.<provider id>.<reason>`.
 
