@@ -5,7 +5,7 @@ ddx:
   activity: design
   status: draft
   owner: Erik LaBianca
-  updated: 2026-12-18
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -119,6 +119,8 @@ class Engine:                                                                   
     async def resume(self, actor: Actor, log: TurnLog, *, events: EventSink | None = None,
                      parent: object | None = None) -> TurnResult: ...
 ```
+
+`attachments` and `TurnStart.attachments` carry the same refs. When both are supplied and differ, compared after validation, `run_turn` refuses with `ExecutionDenied("attachments_conflict")` before any journal append; equal values are accepted.
 
 `TurnLog` is the live store's write handle for one turn (CONTRACT-003). `Engine.answer` returns `None` when `invocation_id` is not the pending approval or another answer already won, and changes nothing. The engine records denied barrier checks as `authorization` facts with reason `effect_unresolved`; they cannot be overridden by a policy result. `AuthzRequest.resource` for a model call is `model:<tier>` and `purpose` distinguishes answer from summary. The engine decides exclusively from `Decision.allowed`; `reason` is an allow-listed metadata code explaining that decision. An unrecognized or content-bearing reason is normalized to `policy_reason_invalid` without overriding a denial or logging the original text. Neither a reason string nor a provider result can grant authorization. A provider's reason MUST be `x.<provider id>.<reason>`.
 
@@ -482,6 +484,7 @@ The initial v1 is revised before release, including CONTRACT-004 and `RESOLVE_EF
 | `ResultGuard` raises | Result withheld, `<id>_unavailable` | No | Restore the guard |
 | `EventSink` raises | Event dropped, turn unaffected | No | The consumer reconnects and reads the log |
 | Approval digest mismatch | Call denied, `approval_invalid` | Ask again | The person approves what is now requested |
+| `run_turn` `attachments` differ from `TurnStart.attachments` | `ExecutionDenied("attachments_conflict")` before any append | Send one set of attachments | None needed; nothing was written |
 | The tool ran and the result append failed, or the process died | The invocation's outcome is unknown | A present caller resumes; reconcile or resolve | Section 10 |
 | A tool times out | Read-only tool: typed `timeout`; effectful tool: `interrupted` with `outcome_unknown` and durable barrier | Read-only or same-invocation recovery only; new effectful calls require resolution | Section 10 |
 | Turn cancelled | Steps already committed remain; `turn_ended: cancelled` appended; cancellation propagates | The person may resend | The log is consistent |
