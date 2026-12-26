@@ -265,9 +265,12 @@ class Engine:
             spec = spec.model_copy(deep=True)
             start = (start or TurnStart(turn_id=log.turn_id or str(uuid4()))).model_copy(deep=True)
             if attachments:
-                if start.attachments and start.attachments != attachments:
+                checked = tuple(AttachmentRef.model_validate(item) for item in attachments)
+                if start.attachments and start.attachments != checked:
                     raise ExecutionDenied("attachments_conflict")
-                start = start.model_copy(update={"attachments": attachments})
+                start = TurnStart.model_validate(
+                    {**start.model_dump(), "attachments": [a.model_dump() for a in checked]}
+                )
             gov = self._governance(actor, log, start.turn_id)
             gov.spec_id, gov.spec_version = spec.id, spec.version
             await accept_input(gov, spec, text, start)

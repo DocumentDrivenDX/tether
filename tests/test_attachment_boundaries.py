@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from pydantic import ValidationError
 from test_agent_context import fixture
 from test_agent_context_restart import engine, spec
 from test_agent_summaries import fixture as summary_fixture
@@ -249,3 +250,34 @@ async def test_no_attachments_leaves_digest_unchanged(limits):
     assert result.stop_reason == "final"
     assert requests[0].messages[0].attachments == ()
     assert digest_value == digest({"text": "Fabricated", "attachments": [], "spec": None})
+
+
+async def test_attachments_list_equal_to_start_is_accepted_with_same_digest(limits):
+    via_start = await _attached_turn(
+        limits, start=TurnStart(turn_id="same", attachments=(attachment(),))
+    )
+    via_list = await _attached_turn(
+        limits,
+        start=TurnStart(turn_id="same", attachments=(attachment(),)),
+        attachments=[attachment()],
+    )
+    assert via_list[0].stop_reason == "final"
+    assert via_list[1] == via_start[1]
+    assert via_list[3] == via_start[3]
+
+
+async def test_malformed_attachment_refuses_before_any_journal_entry(limits):
+    async with fixture(limits) as h:
+        before = len(h.log.entries)
+        with pytest.raises(ValidationError):
+            await h.engine.run_turn(
+                h.actor,
+                h.log,
+                "Fabricated",
+                spec=h.spec,
+                start=TurnStart(turn_id="malformed"),
+                attachments=[{"ref": "forged"}],
+            )
+        assert len(h.log.entries) == before
+        assert not any("authoriz" in str(e.facts) for e in h.log.entries)
+        assert not h.model.requests
