@@ -243,11 +243,16 @@ tests/packaging/test_closure_text_audits.py::test_relative_file_refuses_unsafe_o
 tests/packaging/test_closure_text_audits.py::test_requirement_edges_demand_authority_tasks_and_criteria
 tests/packaging/test_closure_text_audits.py::test_task_inventory_accepts_chain_and_expands_ranges
 tests/packaging/test_closure_text_audits.py::test_task_inventory_reports_incomplete_duplicate_cyclic_and_unknown
+tests/packaging/test_evidence_gate.py::test_doc_test_reading_removed_comment_keeps_full_evidence
 tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[-0-1]
-tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[["README.md"]-0-0]
-tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[["README.md"]-1-1]
-tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[["README.md"]\n["src/tether/example.py"]-0-2]
 tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[[]-0-1]
+tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[[{"filename": "README.md", "status": "modified"}]-0-0]
+tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[[{"filename": "README.md", "status": "modified"}]-1-1]
+tests/packaging/test_evidence_gate.py::test_light_exemption_requires_successful_nonempty_listing[pages4-0-2]
+tests/packaging/test_evidence_gate.py::test_pure_comment_deletion_skips_full_suite_evidence
+tests/packaging/test_evidence_gate.py::test_removed_doctest_code_block_keeps_full_evidence
+tests/packaging/test_evidence_gate.py::test_source_reading_test_or_build_script_reads_removed_comment_keeps_full_evidence
+tests/packaging/test_evidence_gate.py::test_suppression_removal_keeps_full_evidence
 tests/packaging/test_independent_embedder_controls.py::test_embedder_install_failure_cannot_run_tests_or_emit_result
 tests/packaging/test_independent_embedder_controls.py::test_embedder_requires_exact_nonempty_observed_test_outcomes[empty]
 tests/packaging/test_independent_embedder_controls.py::test_embedder_requires_exact_nonempty_observed_test_outcomes[failed]
