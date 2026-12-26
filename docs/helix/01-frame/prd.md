@@ -176,7 +176,8 @@ This index fixes release scope for every stable functional requirement. FR-44's 
 | P0 | FR-1 to FR-14; FR-16 to FR-20; FR-22 to FR-23; FR-25 to FR-36; FR-38; FR-40 to FR-42; FR-44 to FR-50; FR-52 to FR-53 |
 | P1 | FR-21; FR-24; FR-37; FR-39; FR-43; FR-51; FR-54 to FR-64 (immediately next consumer slice); target-specific reconciliation portion of FR-44 |
 | P2 | FR-15; the separately listed P2 extensions |
-| Delivered (originally P2) | FR-65 to FR-70, shipped as the optional Python packages `novirhiza-tether-web-api`, `novirhiza-tether-web-ui` and `novirhiza-tether-databricks` in 0.4.2 ([publication receipt](../03-test/evidence/release-042-publication-20261219.md), [notes](../../releases/0.4.2.md)). The npm publication of the TypeScript packages is not yet done. |
+| Delivered (originally P2) | FR-65, FR-66, FR-67 and FR-69, shipped as the optional Python packages `novirhiza-tether-web-api`, `novirhiza-tether-web-ui` and `novirhiza-tether-databricks` in 0.4.2 ([publication receipt](../03-test/evidence/release-042-publication-20261219.md), [notes](../../releases/0.4.2.md)). |
+| Built, not yet published (originally P2) | FR-68 and FR-70. The browser packages are built under `packages/client-ts`, `packages/react` and `packages/ui`; npm publication is pending, and the first npm release is prepared separately and untagged. FR-70's Python packages shipped in 0.4.2. |
 
 ## Functional Requirements
 
@@ -266,7 +267,7 @@ This index fixes release scope for every stable functional requirement. FR-44's 
 
 ### Subsystem: Composable Browser Interfaces
 
-- **FR-68** — P2, delivered in 0.4.2: embedders can independently adopt a framework-neutral browser client, React state/hooks, reusable session components or the complete reference application. Each layer has a typed public extension surface, isolated per-user state and observable loading, empty, pending, error and success behavior. Users can complete the supported session, approval and recovery journeys with keyboard access.
+- **FR-68** — P2, built, not yet published (browser packages in `packages/client-ts`, `packages/react` and `packages/ui`; npm publication pending; the `novirhiza-tether-web-ui` wheel shipped in 0.4.2 carries the built reference application): embedders can independently adopt a framework-neutral browser client, React state/hooks, reusable session components or the complete reference application. Each layer has a typed public extension surface, isolated per-user state and observable loading, empty, pending, error and success behavior. Users can complete the supported session, approval and recovery journeys with keyboard access.
 
 ### Subsystem: Databricks Apps Carrier
 
@@ -307,7 +308,7 @@ This index fixes release scope for every stable functional requirement. FR-44's 
 
 ### Subsystem: Interface Distribution and Compatibility
 
-- **FR-70** — P2, delivered in 0.4.2: one source repository produces independently consumable Python and browser packages with explicit compatibility and release contracts. A separately located embedder application can use released artifacts, extend or replace interface layers, and deploy a carrier without checkout-relative imports, private source access or mandatory web dependencies in core.
+- **FR-70** — P2, built, not yet published (the Python packages shipped in 0.4.2; the browser packages in `packages/client-ts`, `packages/react` and `packages/ui` are built and npm publication is pending): one source repository produces independently consumable Python and browser packages with explicit compatibility and release contracts. A separately located embedder application can use released artifacts, extend or replace interface layers, and deploy a carrier without checkout-relative imports, private source access or mandatory web dependencies in core.
 
 ### Feature Map
 
