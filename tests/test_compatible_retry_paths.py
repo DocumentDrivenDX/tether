@@ -108,6 +108,73 @@ def test_retry_delay_honors_numeric_and_http_date_headers() -> None:
     assert 0 <= retry_delay(None, 0.01, 0) <= 0.01
 
 
+async def test_context_length_rejection_maps_to_context_window_exceeded(
+    model_request: ModelRequest, limits: ModelExecutionLimits
+) -> None:
+    marker = "fabricated-marker-text"
+    calls: list[int] = []
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(
+            400,
+            headers={"x-request-id": "fabricated-request"},
+            json={
+                "error": {
+                    "message": marker,
+                    "type": "invalid_request_error",
+                    "param": "messages",
+                    "code": "context_length_exceeded",
+                }
+            },
+        )
+
+    model = _model(limits, handler)
+    try:
+        with pytest.raises(ModelUnavailable) as raised:
+            await complete(model, model_request)
+    finally:
+        await model.aclose()
+    assert raised.value.reason == "context_window_exceeded"
+    assert raised.value.request_id == "fabricated-request"
+    assert marker not in repr(raised.value)
+    assert marker not in str(raised.value)
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"error": {"code": "invalid_api_key", "message": "x"}},
+        {"error": {"code": "rate_limit_exceeded"}},
+        {"error": "context_length_exceeded"},
+        {"code": "context_length_exceeded"},
+        [1],
+    ],
+)
+async def test_other_400_bodies_stay_generic(
+    model_request: ModelRequest, limits: ModelExecutionLimits, body: object
+) -> None:
+    model = _model(limits, lambda _: httpx.Response(400, json=body))
+    try:
+        with pytest.raises(ModelUnavailable, match="http 400"):
+            await complete(model, model_request)
+    finally:
+        await model.aclose()
+
+
+async def test_context_length_code_on_another_status_stays_generic(
+    model_request: ModelRequest, limits: ModelExecutionLimits
+) -> None:
+    body = {"error": {"code": "context_length_exceeded"}}
+    model = _model(limits, lambda _: httpx.Response(413, json=body))
+    try:
+        with pytest.raises(ModelUnavailable, match="http 413"):
+            await complete(model, model_request)
+    finally:
+        await model.aclose()
+
+
 async def test_stream_does_not_retry_a_permanent_status(
     model_request: ModelRequest, limits: ModelExecutionLimits
 ) -> None:
