@@ -1106,6 +1106,7 @@ version = "0.4.2"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
+    { name = "opentelemetry-api" },
     { name = "pydantic" },
     { name = "pydantic-ai-slim" },
 ]
@@ -1188,6 +1189,7 @@ requires-dist = [
     { name = "anyio", specifier = ">=4.15.1,<5" },
     { name = "httpx", marker = "extra == 'remote'", specifier = "==0.28.1" },
     { name = "openai", marker = "extra == 'openai'", specifier = "==3.37.0" },
+    { name = "opentelemetry-api", specifier = ">=1.45.2" },
     { name = "opentelemetry-api", marker = "extra == 'otel'", specifier = "==1.45.2" },
     { name = "opentelemetry-exporter-otlp-proto-common", marker = "extra == 'otel'", specifier = "==1.45.2" },
     { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = "==1.45.2" },
