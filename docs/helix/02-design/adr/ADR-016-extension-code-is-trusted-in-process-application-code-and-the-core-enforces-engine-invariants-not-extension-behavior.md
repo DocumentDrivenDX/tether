@@ -3,9 +3,9 @@ ddx:
   id: ADR-016
   type: adr
   activity: design
-  status: proposed
+  status: accepted
   owner: Erik LaBianca
-  updated: 2026-10-22
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -37,6 +37,8 @@ We will declare that Python tools and providers are trusted application code, an
 - **Hook composition and validation.** Providers run in registration order. `before_request` chains, each receiving the previous output, and its result must be a structural subset of its input (the same or fewer messages, unchanged roles, no new tool calls, attachments a subset); whether a content change is a true redaction is an obligation. `before_call` runs for every provider in order, and the first refusal wins and is recorded with its provider id. `after_call` chains, must keep the message's role, call id, and error flag, and any content change re-runs the guards. A reason without the `x.<provider>.` prefix is normalized. A hook that exceeds the engine's configured time limit fails closed. "Narrow only" applies to authorization and engine decisions, not to prompt content: `prompt_section` adds text.
 - **Context planning.** Strategies are trusted code under the same boundary. Their validated outputs reference source ranges or existing summaries; only the engine creates derived context and invokes bounded summary models (CONTRACT-004). A strategy cannot add executable calls or supply a second model client.
 - **Untrusted extensions.** A deployment that runs code it does not trust isolates it outside the core: in a subprocess or a sandbox tool, or behind the P2 MCP (Model Context Protocol) adapter. The core does not provide it.
+
+**Shipped in 0.4.2**: `BaseProvider` and `provider_hook` in `src/tether/engine/providers.py` (the `Provider` protocol is in `src/tether/types/execution.py`); hook results are validated and copied by the engine before use.
 
 ## Why We Chose This
 

@@ -3,9 +3,9 @@ ddx:
   id: ADR-018
   type: adr
   activity: design
-  status: proposed
+  status: accepted
   owner: Erik LaBianca
-  updated: 2026-10-28
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -48,6 +48,8 @@ We will make authoritative history a replaceable interface, defaulting to local 
 - JSONL is the default content provider; a paired single-writer JSONL journal supports local reference-client restart without a database server. Postgres remains the multiprocess journal option (ADR-020).
 - `create(ref=...)` is idempotent per owner. `send(request_id=...)` compares the canonical accepted input including text, attachments and requested spec, not text alone. The application does not copy the canonical transcript into its own tables.
 - Source codecs, provider bindings and correlation are versioned. A history migration appends new verified bindings and preserves the original source identity. Unknown content remains an explicit hole, not an empty message.
+
+**Shipped in 0.4.2**: The session service and its modules under `src/tether/sessions/` (`service.py`, `feed.py`, `content.py`), with history in `src/tether/history/`.
 
 ## Why We Chose This
 

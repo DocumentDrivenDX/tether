@@ -3,9 +3,9 @@ ddx:
   id: ADR-011
   type: adr
   activity: design
-  status: proposed
+  status: accepted
   owner: Erik LaBianca
-  updated: 2026-10-28
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -37,6 +37,8 @@ We will carry identity as an explicit `Credential` on the `Actor` for each call,
 - **Clients bind an actor.** `Tether.client(actor)` returns a client whose commands that start model calls (`send`, `confirm`, `resume`) use that actor. A follower needs no model credential.
 - **It is never persisted.** The credential is not written to the log, a summary, a cassette, a span, or an audit entry; the recorder strips the actor's identity as well as its credential.
 - **Nothing runs for an absent user.** Because the credential is not stored, the engine cannot act for a user who is not present; resume is an explicit act by a present caller (ADR-010) unless the application opts in and supplies an identity.
+
+**Shipped in 0.4.2**: The `Credential` protocol in `src/tether/types/__init__.py`, carried on the actor and never written to an entry.
 
 ## Why We Chose This
 

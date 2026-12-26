@@ -3,9 +3,9 @@ ddx:
   id: ADR-015
   type: adr
   activity: design
-  status: proposed
+  status: accepted
   owner: Erik LaBianca
-  updated: 2026-10-22
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -44,6 +44,8 @@ We will bind an approval to one invocation, the exact arguments the person was s
 - **Duplicate and concurrent answers.** The answer is appended under the key `approval:<invocation_id>`. The store keeps one; the loser receives `None`, and both attempts are audited.
 - **Across a restart.** The pending state is in the log, and a waiting session holds no lease, so it survives a restart. The answerer presents a live actor (ADR-011); no credential is stored.
 - **After a crash between approval and intent.** Resume continues without asking again, provided the digests and the gates still pass.
+
+**Shipped in 0.4.2**: Tool and spec digest bindings in `src/tether/engine/edits.py` and `src/tether/engine/inspection.py`, with confirmation in `src/tether/engine/confirmations.py`.
 
 ## Why We Chose This
 

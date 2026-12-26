@@ -3,9 +3,9 @@ ddx:
   id: ADR-001
   type: adr
   activity: design
-  status: proposed
+  status: accepted
   owner: Erik LaBianca
-  updated: 2026-10-23
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -41,6 +41,12 @@ We will make the engine, the session service, the client API, and every port tha
 - **Worker lifetime.** Executor permits are released only when the underlying function actually exits. A cancelled await cannot free capacity; queued work is bounded and cancellable before it starts. A live worker holds a process-local session-busy marker, so replacement turns or resolution for that session raise `WorkerOutstanding`. Late results never use a stale writer or silently clear an unknown outcome. Cross-process safety still depends on durable intents, the unresolved-effect barrier and target-system fencing.
 - **Bounded shutdown.** A configured finite deadline bounds waiting for cleanup. Remaining threads are reported as outstanding; closing Tether cannot promise their effects stopped.
 - **The engine never blocks the loop.** The project's lint selects ruff's `ASYNC` rules, which flag a blocking call inside an `async def`.
+
+**Shipped in 0.4.2**: The `ASYNC` ruff rules are selected in `pyproject.toml`; `src/tether/engine/workers.py` (`Workers`, constructed in `src/tether/engine/agent.py`) offloads synchronous tool and hook code through `run_in_executor`.
+
+**Status note (2026-12-25)**: The event sink and the interaction port (`drive`) named above are not yet built; they are pending build slices and are not part of the 0.4.2 code. This decision stays accepted for the ports that exist.
+
+**Amendment (2026-12-25)**: The synchronous-code offload described above is implemented by `Workers` (`src/tether/engine/workers.py`) with `run_in_executor`, a bounded permit count and retained worker lifetimes, not by `anyio.to_thread`. The decision, an asynchronous library that offloads synchronous tool code, is unchanged.
 
 ## Why We Chose This
 
