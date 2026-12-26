@@ -4,9 +4,7 @@
 
 - The `otel` extra pins `opentelemetry-api`, `opentelemetry-sdk` and
   `opentelemetry-exporter-otlp-proto-common` to 1.45.2, which fixes GHSA-mf5v-w3w3-f6cg (quadratic-time
-  `traceparent` parsing). Tether never calls the affected extractor. A base install without the extra still
-  gets `opentelemetry-api` through `pydantic-ai-slim` and can resolve 1.45.1; require 1.45.2 or later in
-  your own dependencies to exclude it.
+  `traceparent` parsing). Tether never calls the affected extractor.
 - `SqliteStore` creates its database and missing parent directories private to the owner. Opening an existing database removes group and other access from it and its `-wal`, `-shm` and
   `-journal` files when this user owns them and they are not symlinks. This also applies to a database you
   had deliberately shared with a group. Existing directories are not changed. These changes assume that
