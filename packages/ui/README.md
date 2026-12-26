@@ -1,8 +1,8 @@
 # `@tether/ui`
 
-This is an unreleased npm workspace package. The package name describes the
-planned external artifact; use the repository workspace until a matching
-release is published.
+```sh
+npm install @tether/client @tether/react @tether/ui react react-dom
+```
 
 Composable React components for a Tether session workspace. The package exports
 `SessionWorkspace`, `SessionList`, `SessionView`, `Composer`, `Confirmation`,

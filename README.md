@@ -52,7 +52,9 @@ Optional components are separate artifacts in this repository:
 | Injected React hooks and replaceable components | `@tether/react`, `@tether/ui` |
 
 The three optional Python distributions are published on PyPI at 0.4.2. The
-browser packages in this checkout use the `0.2.0-dev.0` development version.
+three browser packages are versioned `0.4.2` in this checkout and are prepared
+for their first npm release: see the [npm release notes](docs/releases/npm-0.4.2.md).
+Until that release is tagged, use the repository workspace.
 See the [0.4.2 publication receipt](docs/helix/03-test/evidence/release-042-publication-20261219.md).
 
 The implementation plan tracks source, installed consumer, browser and live

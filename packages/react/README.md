@@ -1,8 +1,8 @@
 # `@tether/react`
 
-This is an unreleased npm workspace package. The package name describes the
-planned external artifact; use the repository workspace until a matching
-release is published.
+```sh
+npm install @tether/client @tether/react react react-dom
+```
 
 React integration for the public `@tether/client` package. It exports
 `ClientProvider`, `useTetherClient`, the session/capabilities query hooks,

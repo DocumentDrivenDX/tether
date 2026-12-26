@@ -25,18 +25,20 @@ authentication, routing, and composition.
 
 ## Install the packages
 
-The browser packages are currently unreleased workspace artifacts. In this
-checkout, install the locked workspace dependencies from the repository root
-and build them:
+The browser packages are not on npm yet. Their first release, `0.4.2`, is
+prepared and waits for the maintainers' tag ([release notes](releases/npm-0.4.2.md)).
+Until it is published, install the locked workspace dependencies from the
+repository root and build them:
 
 ```sh
 npm ci
 npm run build
 ```
 
-After release, install `@tether/client`, `@tether/react`, and `@tether/ui` with
-the application's React dependencies. This workspace tests React 19.3.1; check
-the release compatibility matrix before selecting another version.
+After the first npm release, install `@tether/client`, `@tether/react`, and
+`@tether/ui` with the application's React dependencies. This workspace tests
+React 19.3.1; check the release compatibility matrix before selecting another
+version.
 
 ```sh
 npm install @tether/client @tether/react @tether/ui react react-dom

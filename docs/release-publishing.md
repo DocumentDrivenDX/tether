@@ -15,3 +15,9 @@ Before tagging, also dispatch the **Release gate** workflow (`.github/workflows/
 Release and merge commits do not carry `[skip ci]`. Pull request checks are the only automatic CI, so the marker never saved a run; it only made a release commit look unchecked.
 
 PyPI will not replace an existing filename. If a published release is broken, yank it and publish a corrected new version; keep the original tag, release assets, and manifest unchanged.
+
+## npm release path
+
+The TypeScript packages `@tether/client`, `@tether/react` and `@tether/ui` share one version and publish together from `.github/workflows/publish-npm.yml`. Only a tag named `npm-vX.Y.Z` starts a real publication; the `npm-` prefix keeps it apart from the Python tags above. The owner pushes that tag, and nothing else creates it. A manual run of the workflow always passes `--dry-run`.
+
+On a tag, the workflow checks that the tag's commit is on `main` and that all three `package.json` versions equal the tag, builds and tests the three packages, then runs `npm publish --access public --provenance` for `@tether/client`, `@tether/react` and `@tether/ui`, in that order. The job runs in the GitHub environment `npm` and holds `id-token: write` for provenance. Publishing uses npm trusted publishing for each package, bound to this repository, the workflow file and the `npm` environment. A package that does not exist yet cannot have a trusted publisher, so the first publication may need a repository secret named `NPM_TOKEN`; remove it once each package has its trusted publisher. The [release notes](releases/npm-0.4.2.md) describe the first release.
