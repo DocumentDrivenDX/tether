@@ -22,6 +22,9 @@ from functional_watchdog import (
     FUNCTIONAL_WATCHDOG_ENV as FUNCTIONAL_WATCHDOG_ENV,
 )
 from functional_watchdog import (
+    FUNCTIONAL_WATCHDOG_SUPERVISED_ENV as SUPERVISION_ENV,
+)
+from functional_watchdog import (
     MAX_FUNCTIONAL_WATCHDOG_MS as MAX_FUNCTIONAL_WATCHDOG_MS,
 )
 from functional_watchdog import (
@@ -172,9 +175,9 @@ async def command(
 ) -> int:
     print("+ " + " ".join(arguments), flush=True)
     # The tooling runner is the boundary that carries ownership into npm.
-    previous_supervision = os.environ.get("TETHER_FUNCTIONAL_WATCHDOG_SUPERVISED")  # noqa: TID251
+    previous_supervision = os.environ.get(SUPERVISION_ENV)  # noqa: TID251 -- save ambient value
     if externally_supervised:
-        os.environ["TETHER_FUNCTIONAL_WATCHDOG_SUPERVISED"] = "1"  # noqa: TID251
+        os.environ[SUPERVISION_ENV] = "1"  # noqa: TID251 -- npm runner inherits handoff
     try:
         if cwd is not None:
             result = await run_command(
@@ -195,9 +198,9 @@ async def command(
     finally:
         if externally_supervised:
             if previous_supervision is None:
-                os.environ.pop("TETHER_FUNCTIONAL_WATCHDOG_SUPERVISED", None)  # noqa: TID251
+                os.environ.pop(SUPERVISION_ENV, None)  # noqa: TID251 -- restore env
             else:
-                os.environ["TETHER_FUNCTIONAL_WATCHDOG_SUPERVISED"] = previous_supervision  # noqa: TID251
+                os.environ[SUPERVISION_ENV] = previous_supervision  # noqa: TID251 -- restore env
 
 
 async def run_npm(
@@ -463,6 +466,7 @@ async def main() -> int:
     parser.add_argument("--live-receipt", type=Path)
     parser.add_argument("--app-origin")
     args = parser.parse_args()
+    watchdog_seconds = functional_watchdog_seconds(os.environ)  # noqa: TID251 -- env watchdog input
     try:
         return await execute(
             Path.cwd(),
@@ -471,7 +475,7 @@ async def main() -> int:
             args.profile,
             args.package_workdir,
             platform=PlatformEvidence(args.live_receipt, args.app_origin),
-            deadline_seconds=functional_watchdog_seconds(os.environ),  # noqa: TID251
+            deadline_seconds=watchdog_seconds,
         )
     except CommandIncompleteError as error:
         print(f"Web gate incomplete: {error.reason} in {error.phase}", file=sys.stderr)
