@@ -5,7 +5,7 @@ ddx:
   activity: frame
   status: draft
   owner: Erik LaBianca
-  updated: 2026-10-29
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -94,6 +94,8 @@ HTTP-10. The API must check current owner and read policy for each request and s
 HTTP-11. History readiness, denial, partiality, and outage must remain explicit. The API must not present absent or unavailable content as a successful empty transcript.
 
 HTTP-12. The optional Python remote client must use an explicit endpoint and injected credential provider, implement the public Client protocol, and keep transport dependencies out of the base install and API package runtime.
+
+Shipped in 0.4.2, recorded as fact and not as a new requirement: the in-process `Client` offers the FR-54 client-origin tool command as `Client.invoke_tool` (`src/tether/client/operations.py`). It is not part of `ClientProtocol`, and neither the HTTP API nor the remote client exposes it.
 
 ### Non-functional requirements
 

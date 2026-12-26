@@ -110,7 +110,7 @@ A platform engineer can install the optional carrier, configure an app with the 
 
 ## Dependencies
 
-- **Other features**: FEAT-009 Reference Clients; FEAT-014 HTTP API; FEAT-015 Browser UI; FEAT-017 Packaging and Compatibility.
+- **Other features**: Reference Clients (governed by the PRD; no FEAT-009 exists); FEAT-014 HTTP API; FEAT-015 Browser UI; FEAT-017 Packaging and Compatibility.
 - **External services**: Databricks Apps ingress and authorization, selected Databricks SDK capabilities, and a separately qualified Postgres-compatible service such as Lakebase.
 - **PRD requirements**: FR-65 through FR-70 and NFR-9.
 - **Contracts/design**: CONTRACT-003, CONTRACT-006, CONTRACT-007, SD-003.
