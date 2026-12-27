@@ -4,7 +4,7 @@ ddx:
   type: competitive-analysis
   activity: discover
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-22
   authoring:
     home: repo
@@ -141,8 +141,8 @@ These are proposed future tests, not observed outcomes. Performance budgets, dat
 
 | Decision | Current constraint | Route / owner |
 |----------|--------------------|---------------|
-| Package and maintenance ownership | `tether-databricks` is a proposed name; extra versus separate distribution is undecided | Erik LaBianca; integration ADR |
-| SDK scope | ADR-013 permits Databricks SDK authentication/host discovery only | Erik LaBianca; amend deliberately before adding broader SDK clients or dependencies |
+| Package and maintenance ownership | `tether-databricks` is a proposed name; extra versus separate distribution is undecided | Project owner; integration ADR |
+| SDK scope | ADR-013 permits Databricks SDK authentication/host discovery only | Project owner; amend deliberately before adding broader SDK clients or dependencies |
 | Identity per operation | ADR-011 requires explicit, nonpersisted credentials and fresh-identity continuation | Identity matrix and auth spike; operator settles user/application modes and unattended work |
 | Retention and archive authority | ADR-018/019 and CONTRACT-005 separate external exchange authority from original transcript and archive; lifecycle numbers remain unqualified | Operator policy and explicit source/retention profile; no eviction until equivalent durable bindings or authoritative export are verified |
 | Supported services and deployment variants | This assessment does not establish a cloud/region/version support matrix | Select initial Apps, Gateway, Lakebase, MCP, and trace interfaces; record exact tested versions and permissions |

@@ -4,7 +4,7 @@ ddx:
   type: contract
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-12-18
   authoring:
     home: repo
@@ -414,7 +414,7 @@ The package ships `tether.testing.conformance`, as asynchronous tests run with t
 
 ## Next consumer contract slice (development revision 4)
 
-Erik LaBianca authorized implementation of this post-0.1 scope on 2026-10-29. These paragraphs govern development revision 4; the published 0.1.0 artifacts are unchanged. They preserve the current runner, policy, history and execution authorities. Application deployment choices in the PRD remain open. The implementation authorization accepts the reference-derived defaults recorded in the implementation plan; it does not choose a consumer deployment or widen dependency support.
+The project owner authorized implementation of this post-0.1 scope on 2026-10-29. These paragraphs govern development revision 4; the published 0.1.0 artifacts are unchanged. They preserve the current runner, policy, history and execution authorities. Application deployment choices in the PRD remain open. The implementation authorization accepts the reference-derived defaults recorded in the implementation plan; it does not choose a consumer deployment or widen dependency support.
 
 ### Client-origin tool invocation
 
@@ -525,9 +525,9 @@ def send_email(ctx: ToolContext, to: str, body: str) -> str:
 
 | Item | Owner |
 |------|-------|
-| The time limit for a provider hook, the default tool timeout, and `approval_ttl`, if any | Erik LaBianca |
+| The time limit for a provider hook, the default tool timeout, and `approval_ttl`, if any | Project owner |
 | Target-specific adapters and cross-session business-effect deduplication remain the tool author's; the core check records evidence and never infers equivalence | Application/tool author |
-| Whether `tether.scope` matches the first downstream platform's needs, checked in its parity run | Erik LaBianca |
+| Whether `tether.scope` matches the first downstream platform's needs, checked in its parity run | Project owner |
 
 The session integration may supply a validated `TurnStart` with the journal lease/handle's
 turn id, request id, requested spec and immutable attachment refs. Engine computes the canonical

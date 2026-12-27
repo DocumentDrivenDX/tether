@@ -4,7 +4,7 @@ ddx:
   type: contract
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-29
   authoring:
     home: repo
@@ -297,7 +297,7 @@ After an accepted specification transition between completed call groups, the ne
 
 An application-scheduled auxiliary purpose/profile uses the same source-addressed coverage, current-read authorization, full-payload estimation and explicit deadline/byte/call bounds. It pins the authorized source frontier and profile revision/digest, offers no tools for naming/suggestions, and refuses an unavailable estimator or unknown per-tier capacity. It cannot borrow an unbounded summary allowance or use a stale answer projection after read revocation. The application supplies scheduling and the live caller credential; core records the accepted context/attempt/usage facts under its own lease operation.
 
-Acceptance MUST combine transition with cached-summary reuse, changed source access, new tool schemas and exact fit/overflow; verify original source immutability and zero egress on incompatible bindings. Auxiliary tests MUST revoke access between scheduling and estimation/egress, exhaust configured bounds, cancel retained counting work and reopen accepted versus uncertain context facts. Erik LaBianca authorized implementation of these post-0.1 obligations on 2026-10-29; executed evidence governs the declared development subset.
+Acceptance MUST combine transition with cached-summary reuse, changed source access, new tool schemas and exact fit/overflow; verify original source immutability and zero egress on incompatible bindings. Auxiliary tests MUST revoke access between scheduling and estimation/egress, exhaust configured bounds, cancel retained counting work and reopen accepted versus uncertain context facts. The project owner authorized implementation of these post-0.1 obligations on 2026-10-29; executed evidence governs the declared development subset.
 
 ## Precedence and Compatibility
 

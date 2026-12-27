@@ -4,7 +4,7 @@ ddx:
   type: architecture
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-12-25
   authoring:
     home: repo

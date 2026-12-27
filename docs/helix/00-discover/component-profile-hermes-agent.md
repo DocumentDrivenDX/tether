@@ -4,7 +4,7 @@ ddx:
   type: component-profile
   activity: discover
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-23
   authoring:
     home: repo

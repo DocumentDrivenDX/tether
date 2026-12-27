@@ -4,7 +4,7 @@ ddx:
   type: implementation-plan
   activity: build
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-29
   authoring:
     home: repo
@@ -43,7 +43,7 @@ qualification.
 
 This slice implements the requested consumer capabilities after 0.1 publication. FR-54 to FR-61 cover the eight requested consumer seams; FR-62 to FR-64 cover configuration, dependency and telemetry compatibility. The governing PRD, SD-001, CONTRACT-001 to CONTRACT-005 and TP-001 remain authoritative. CONTRACT-002/003/005 own the primary seam paragraphs; CONTRACT-001/004 add the required purpose/profile and context-transition bindings. The merged proposal is implemented in the development revision described below; it does not change the published 0.1.0 API or reopen its P0 qualification.
 
-Erik LaBianca authorized implementation of all remaining C-01–05 capabilities on 2026-10-29, following the merged contract packet (#76). This accepts the requested runtime scope and reference-derived configuration baseline. Resolve concrete transaction/operation state and versioning in the governed design before each dependent source change. Application cutover and release/signing choices remain separate.
+The project owner authorized implementation of all remaining C-01–05 capabilities on 2026-10-29, following the merged contract packet (#76). This accepts the requested runtime scope and reference-derived configuration baseline. Resolve concrete transaction/operation state and versioning in the governed design before each dependent source change. Application cutover and release/signing choices remain separate.
 
 ## Shared Constraints
 
@@ -124,7 +124,7 @@ Qualification of the separately routed dependency/full consumer runtime, wider d
 
 ## Validation Plan
 
-- [x] Erik LaBianca authorizes implementation of the merged contract packet and all remaining slices (2026-10-29).
+- [x] The project owner authorizes implementation of the merged contract packet and all remaining slices (2026-10-29).
 - [x] Resolve the choices needed by C-01–05 in TD-001–003 and the accepted reference baseline; preserve current read-permission protections. Application deployment choices remain explicit and separate.
 - [x] Validate every changed artifact and deliberate traceability edge; review current versus proposed claims.
 - [x] Execute each accepted slice's refusal/crash/conformance cases and the required final source/artifact gate.

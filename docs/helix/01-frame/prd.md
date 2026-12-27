@@ -4,7 +4,7 @@ ddx:
   type: prd
   activity: frame
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-12-12
   authoring:
     home: repo
@@ -148,7 +148,7 @@ Each requirement traces to the vision's value propositions. Exact signatures, en
 
 ### Should Have (P1)
 
-The immediately next slice after 0.1 publication is the consumer contract and compatibility work in FR-54 to FR-64. It precedes consumer integration and the other P1 enhancements below. Erik LaBianca authorized development implementation of the merged contract packet on 2026-10-29. Its contracts, technical designs and implementation evidence govern that development revision; this does not reopen 0.1 P0 qualification.
+The immediately next slice after 0.1 publication is the consumer contract and compatibility work in FR-54 to FR-64. It precedes consumer integration and the other P1 enhancements below. The project owner authorized development implementation of the merged contract packet on 2026-10-29. Its contracts, technical designs and implementation evidence govern that development revision; this does not reopen 0.1 P0 qualification.
 
 1. Measured performance budgets for the client API, protected by a separate opt-in controlled performance qualification after host admission (FR-21).
 2. The OpenTelemetry adapter (FR-24).
@@ -581,7 +581,7 @@ From 0.3.1 the base metadata publishes ranges that passed the complete suite at 
 
 ### Consumer decisions recorded 2026-11-08
 
-Erik LaBianca accepted these proposed defaults on 2026-11-08, answering consumer review request R3-4. Each holds for the 0.3.x line; a later release changes one only through a new decision recorded here.
+The project owner accepted these proposed defaults on 2026-11-08, answering consumer review request R3-4. Each holds for the 0.3.x line; a later release changes one only through a new decision recorded here.
 
 | Decision | Recorded answer | Affected action |
 |---|---|---|
@@ -591,15 +591,15 @@ Erik LaBianca accepted these proposed defaults on 2026-11-08, answering consumer
 | Synchronous callers | Bridging a synchronous caller to the event loop is the application's job (for example an anyio blocking portal it owns). Tether ships no blocking facade or `run_sync` helper (ADR-001); the embedding guide shows the pattern | A synchronous consumer owns its portal and its lifetime |
 | Batch approval for cutover | Not required; approvals are answered one at a time | None for cutover; batch approval stays a nonblocking enhancement |
 
-### Consumer decisions awaiting Erik LaBianca
+### Consumer decisions awaiting the project owner
 
 The supplied consumer proposal labels these choices as assumptions. They remain open; none is silently accepted by this plan or a release. Only dependent implementation/integration work waits for the relevant choice.
 
 | Decision | Proposed default from consumer request | Owner / state |
 |---|---|---|
-| Application PostgreSQL settlement profile | Shared transaction when the verified root is shared | Erik LaBianca — open |
-| Original-transcript versus exchange-payload read permission | Keep two actions, matching the current implementation | Erik LaBianca — open; current protections remain enforced |
-| Ongoing release channel and signing authority | PyPI through the existing local publication route; signing authority unspecified | Erik LaBianca — open; the separately authorized 0.1 publication does not establish a signing policy |
+| Application PostgreSQL settlement profile | Shared transaction when the verified root is shared | Project owner — open |
+| Original-transcript versus exchange-payload read permission | Keep two actions, matching the current implementation | Project owner — open; current protections remain enforced |
+| Ongoing release channel and signing authority | PyPI through the existing local publication route; signing authority unspecified | Project owner — open; the separately authorized 0.1 publication does not establish a signing policy |
 
 Batch approval, immutable retraction, summary facets/bulk lookup, existing-session import and cross-process live text remain nonblocking cutover enhancements. A second process/window sees committed entries when their step commits; token-by-token live delivery requires a separately qualified transport. Committed-result fallback remains authoritative.
 

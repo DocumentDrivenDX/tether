@@ -4,7 +4,7 @@ ddx:
   type: tech-spike
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-23
   authoring:
     home: repo
@@ -31,7 +31,7 @@ ddx:
 
 # Technical Spike: Pydantic AI Agent SDK Reuse
 
-**Spike ID**: SPIKE-003 | **Lead**: Erik LaBianca | **Time Budget**: one investigation session, capped at half a day | **Status**: Completed 2026-10-23 (corrected-requirements evaluation and targeted offline checks; full adoption qualification remains open)
+**Spike ID**: SPIKE-003 | **Lead**: project owner | **Time Budget**: one investigation session, capped at half a day | **Status**: Completed 2026-10-23 (corrected-requirements evaluation and targeted offline checks; full adoption qualification remains open)
 
 ## Objective
 

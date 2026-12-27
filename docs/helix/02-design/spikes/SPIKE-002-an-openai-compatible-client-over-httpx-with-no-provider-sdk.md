@@ -4,7 +4,7 @@ ddx:
   type: tech-spike
   activity: design
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-22
   authoring:
     home: repo
@@ -23,7 +23,7 @@ ddx:
 
 > Handling: the probe runs against a server the probe starts on the loopback interface. It holds no credential or private data; the bearer values are variables the probe sets, and the "secret content" string is a marker used to test that error bodies do not leak.
 
-**Spike ID**: SPIKE-002 | **Lead**: Erik LaBianca | **Time Budget**: two hours | **Status**: Completed 2026-10-22 (a local test server only; no real model server was available and none was exercised)
+**Spike ID**: SPIKE-002 | **Lead**: project owner | **Time Budget**: two hours | **Status**: Completed 2026-10-22 (a local test server only; no real model server was available and none was exercised)
 
 ## Objective
 

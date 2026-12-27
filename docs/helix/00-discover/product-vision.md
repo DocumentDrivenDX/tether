@@ -4,7 +4,7 @@ ddx:
   type: product-vision
   activity: discover
   status: draft
-  owner: Erik LaBianca
+  owner: project owner
   updated: 2026-10-29
   authoring:
     home: repo
@@ -83,7 +83,7 @@ All rows are assumptions to validate in `frame`; the survey ([competitive analys
 | A qualified durable profile preserves accepted steps and resumes with explicit blocked/unknown outcomes | Passes in CI (a prefix test over every shipped scenario and a real-process kill test) |
 | Session list, transcript page, append, and change-feed latency and memory | The proposed budgets in the PRD (NFR-7), replaced by measured budgets after the first benchmark baseline; measured by the benchmark suite in CI, with no regression |
 | Time from a fresh clone to a running terminal UI on the demo model, warm package cache | At most 10 s (proposed 2026-10-22; validated by the first measurement); measured by the quickstart test in CI |
-| The first downstream platform runs on a tether release in place of its in-house loop | Binary, owned by Erik LaBianca |
+| The first downstream platform runs on a tether release in place of its in-house loop | Binary, owned by the project owner |
 
 ## Why Now
 
