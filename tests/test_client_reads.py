@@ -15,7 +15,7 @@ from tether.history.messages import MessageHistoryAdapter
 from tether.models.testing import ScriptedModel
 from tether.stores.jsonl import JsonlRoot, JsonlSessionStore
 from tether.stores.memory import MemoryFiles
-from tether.types.client import ReadLimit, UnknownModelCall
+from tether.types.client import OfferedTool, ReadLimit, UnknownModelCall
 from tether.types.execution import (
     Actor,
     AgentSpec,
@@ -187,6 +187,44 @@ async def test_current_read_policy_and_owner_scope_cover_every_read(harness):
     ):
         with pytest.raises(ExecutionDenied, match="policy_denied"):
             await operation()
+
+
+async def test_tool_listing_returns_pinned_metadata_without_writing_journal(harness):
+    h, sid = harness, harness.session.id
+    before = await h.client.snapshot(sid)
+    requests = len(h.model.requests)
+    listing = await h.client.tools(sid)
+    pinned = h.engine.registry.tools[h.tool.name]
+    assert (listing.spec_id, listing.spec_version) == ("demo", "1")
+    assert listing.registry_generation == h.engine.registry.generation
+    assert listing.items == (
+        OfferedTool(
+            name="write",
+            version="1",
+            description="Fabricated write.",
+            effect="effectful",
+            replay="unsafe",
+            always_ask=False,
+            model_visible=True,
+            tool_digest=pinned.sha256,
+        ),
+    )
+    assert set(listing.items[0].model_dump()) == set(OfferedTool.model_fields)
+    assert "input_schema" not in str(listing.model_dump(mode="json"))
+    assert not h.tool.calls
+    assert len(h.model.requests) == requests
+    assert await h.client.snapshot(sid) == before
+
+
+async def test_tool_listing_requires_current_read_and_known_owned_session(harness):
+    h, sid = harness, harness.session.id
+    with pytest.raises(UnknownSession):
+        await h.client.tools("missing")
+    with pytest.raises(UnknownSession):
+        await h.app.client(Actor(id="other")).tools(sid)
+    h.policy.read = False
+    with pytest.raises(ExecutionDenied, match="policy_denied"):
+        await h.client.tools(sid)
 
 
 async def test_missing_or_corrupt_sources_are_explicit_not_empty_messages(harness, monkeypatch):

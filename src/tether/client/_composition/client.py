@@ -6,17 +6,26 @@ from tether.sessions.access import SessionAccess
 from tether.sessions.metadata import MetadataCommands
 from tether.sessions.service import SessionService
 from tether.types import AttachmentRef, JsonValue
-from tether.types.client import UNSET, Change, ClientCapabilities, TurnHandle, Unset
+from tether.types.client import (
+    UNSET,
+    Change,
+    ClientCapabilities,
+    OfferedTool,
+    SessionTools,
+    TurnHandle,
+    Unset,
+)
 from tether.types.execution import (
     Actor,
     Answer,
     Entry,
+    ExecutionDenied,
     HistoryRef,
     PendingConfirmation,
     Resolution,
     TurnResult,
 )
-from tether.types.storage import SessionInit, SessionPatch, SessionSummary
+from tether.types.storage import SessionInit, SessionPatch, SessionSummary, UnknownSession
 
 from ..operations import OperationClient
 from .reads import ClientReads
@@ -88,6 +97,40 @@ class ClientTurnOperations:
                 self._access, self._service.engine, self._actor, session_id
             ),
             session_id=session_id,
+        )
+
+    async def tools(self, session_id: str) -> SessionTools:
+        async def operation() -> SessionTools:
+            view = await self._access.store_for(self._actor).get(session_id, self._actor.id)
+            if view is None:
+                raise UnknownSession("unknown_session")
+            selected = view.summary.spec_id or self._service.turns.default_spec
+            if selected is None:
+                raise ExecutionDenied("spec_unavailable")
+            spec = self._service.engine.spec(selected)
+            registry = self._service.engine.registry
+            return SessionTools(
+                spec_id=spec.id,
+                spec_version=spec.version,
+                registry_generation=registry.generation,
+                items=tuple(
+                    OfferedTool(
+                        name=name,
+                        version=pinned.tool.version,
+                        description=pinned.tool.description,
+                        effect=pinned.tool.effect,
+                        replay=pinned.tool.replay,
+                        always_ask=pinned.tool.always_ask,
+                        model_visible=pinned.tool.model_visible,
+                        tool_digest=pinned.sha256,
+                    )
+                    for name in dict.fromkeys(spec.tools)
+                    if (pinned := registry.tools.get(name)) is not None
+                ),
+            )
+
+        return await self._access.metadata(
+            self._actor, session_id, operation, session_id=session_id
         )
 
     def follow(

@@ -67,11 +67,18 @@ packages/databricks/tests/test_lifecycle_ownership.py::test_incomplete_owner_ret
 packages/databricks/tests/test_lifecycle_ownership.py::test_incomplete_owner_retains_dependencies_then_retries_only_remaining[incomplete]
 packages/databricks/tests/test_postgres_resources.py::test_public_postgres_resources_borrow_pool_and_scope_store_operations
 packages/web-api/tests/test_api_contract.py::test_accepted_result_url_keeps_the_external_mount_prefix
+packages/web-api/tests/test_api_contract.py::test_client_failures_map_to_contract_problem_details[error0-429-capacity_limited-True]
+packages/web-api/tests/test_api_contract.py::test_client_failures_map_to_contract_problem_details[error1-501-unsupported-False]
+packages/web-api/tests/test_api_contract.py::test_client_failures_map_to_contract_problem_details[error2-503-unavailable-True]
+packages/web-api/tests/test_api_contract.py::test_client_failures_map_to_contract_problem_details[error3-400-read_limit-False]
 packages/web-api/tests/test_api_contract.py::test_create_maps_request_id_to_public_client_ref
 packages/web-api/tests/test_api_contract.py::test_expected_unknown_owner_is_handled_but_unexpected_failure_still_raises
 packages/web-api/tests/test_api_contract.py::test_invalid_request_returns_problem_details_and_schema_is_published
+packages/web-api/tests/test_api_contract.py::test_only_last_in_commit_sse_frame_carries_an_id
 packages/web-api/tests/test_api_contract.py::test_openapi_response_registry_covers_every_public_route
 packages/web-api/tests/test_api_contract.py::test_send_accepts_idempotently_and_result_is_nullable_until_complete
+packages/web-api/tests/test_api_contract.py::test_sse_heartbeat_frame_carries_no_id
+packages/web-api/tests/test_api_contract.py::test_timeout_after_send_acceptance_attempt_is_outcome_uncertain_with_locator
 packages/web-api/tests/test_api_contract.py::test_unknown_turn_and_auth_failure_are_content_free_problems
 packages/web-api/tests/test_api_contract.py::test_versioned_openapi_references_wire_response_and_problem_schemas
 packages/web-api/tests/test_factory_protocol.py::test_factory_contract_accepts_an_asgi_application_without_fastapi
@@ -122,6 +129,7 @@ tests/client/test_remote_client.py::test_remote_result_survives_api_and_host_res
 tests/client/test_remote_client.py::test_remote_settings_reject_non_finite_timeout[-inf]
 tests/client/test_remote_client.py::test_remote_settings_reject_non_finite_timeout[inf]
 tests/client/test_remote_client.py::test_remote_settings_reject_non_finite_timeout[nan]
+tests/client/test_remote_client.py::test_remote_tool_listing_is_unsupported_without_a_request
 tests/client/test_remote_client.py::test_resync_ends_and_closes_nested_http_stream
 tests/client/test_remote_client.py::test_resync_required_ends_remote_feed_for_snapshot_recovery
 tests/client/test_remote_client.py::test_retained_local_and_remote_result_reads_recheck_current_policy
@@ -1074,6 +1082,10 @@ tests/test_client_reads.py::test_source_retry_hint_is_finite_before_client_discl
 tests/test_client_reads.py::test_source_retry_hint_is_finite_before_client_disclosure[memory-0.25-pending]
 tests/test_client_reads.py::test_source_retry_hint_is_finite_before_client_disclosure[memory-inf-unavailable]
 tests/test_client_reads.py::test_source_retry_hint_is_finite_before_client_disclosure[memory-nan-unavailable]
+tests/test_client_reads.py::test_tool_listing_requires_current_read_and_known_owned_session[jsonl]
+tests/test_client_reads.py::test_tool_listing_requires_current_read_and_known_owned_session[memory]
+tests/test_client_reads.py::test_tool_listing_returns_pinned_metadata_without_writing_journal[jsonl]
+tests/test_client_reads.py::test_tool_listing_returns_pinned_metadata_without_writing_journal[memory]
 tests/test_client_resolve.py::test_concurrent_resolution_has_one_record_and_conflict_refuses[jsonl]
 tests/test_client_resolve.py::test_concurrent_resolution_has_one_record_and_conflict_refuses[memory]
 tests/test_client_resolve.py::test_conflicting_resolution_never_replaces_original[jsonl-outcome]
@@ -2185,6 +2197,41 @@ tests/test_layers.py::test_core_forbidden_imports[import importlib as loader\nlo
 tests/test_layers.py::test_core_forbidden_imports[import openai]
 tests/test_layers.py::test_core_forbidden_imports[import sqlite3]
 tests/test_layers.py::test_core_forbidden_imports[import tiktoken]
+tests/test_layers.py::test_core_rejects_environment_reads[def f():\n import os\n return os.getenv('A')]
+tests/test_layers.py::test_core_rejects_environment_reads[from os import environ as env\nx = env.get('A')]
+tests/test_layers.py::test_core_rejects_environment_reads[from os import environ]
+tests/test_layers.py::test_core_rejects_environment_reads[from os import getenv as read\nx = read('A')]
+tests/test_layers.py::test_core_rejects_environment_reads[from os import path\nx = path.os.environ]
+tests/test_layers.py::test_core_rejects_environment_reads[from posix import environ]
+tests/test_layers.py::test_core_rejects_environment_reads[import ctypes\nx = ctypes.CDLL(None).getenv(b'A')]
+tests/test_layers.py::test_core_rejects_environment_reads[import importlib\nm = importlib.import_module('os')]
+tests/test_layers.py::test_core_rejects_environment_reads[import nt]
+tests/test_layers.py::test_core_rejects_environment_reads[import os as x\ny = x.environ]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nm = os\nx = m.environ]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nos.putenv('A', 'b')]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nos.unsetenv('A')]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = 'A' in os.environ]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = getattr(os, 'environ')]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = getattr(os, name)]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = getattr(os.path, 'os').environ]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = os.__dict__['environ']]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = os.environ.get('A')]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = os.environ['A']]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = os.environ]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = os.environb]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = os.getenv('A')]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = os.getenvb(b'A')]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = os.path.os.environ]
+tests/test_layers.py::test_core_rejects_environment_reads[import os\nx = vars(os)['environ']]
+tests/test_layers.py::test_core_rejects_environment_reads[import posix\nx = posix.environ]
+tests/test_layers.py::test_core_rejects_environment_reads[import posixpath\nx = posixpath.os.getenv('A')]
+tests/test_layers.py::test_core_rejects_environment_reads[import shutil\nx = getattr(shutil.os, 'environ')]
+tests/test_layers.py::test_core_rejects_environment_reads[import shutil\nx = shutil.os.environ]
+tests/test_layers.py::test_core_rejects_environment_reads[import sys\nx = sys.modules.get('os').environ]
+tests/test_layers.py::test_core_rejects_environment_reads[import sys\nx = sys.modules['os']]
+tests/test_layers.py::test_core_rejects_environment_reads[m = __import__('os')]
+tests/test_layers.py::test_core_without_environment_reads_passes
+tests/test_layers.py::test_environment_rule_is_scoped_to_tether
 tests/test_layers.py::test_literal_and_forward_annotations_are_distinct
 tests/test_layers.py::test_missing_unknown_or_unparseable_source_fails_closed[files0]
 tests/test_layers.py::test_missing_unknown_or_unparseable_source_fails_closed[files1]

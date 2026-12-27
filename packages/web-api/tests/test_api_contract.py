@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Any, cast
@@ -15,10 +16,19 @@ from tether_web_api.errors import ApiFailure
 from tether.client import (
     Actor,
     ClientProvider,
+    EntriesAppended,
+    LeaseLost,
+    ReadLimit,
+    ReplyReset,
+    ReplyText,
+    RootBusy,
+    SessionRemoved,
     SessionSummary,
+    SessionUpdated,
     TurnResult,
     UnknownSession,
     UnknownTurn,
+    Unsupported,
 )
 
 
@@ -359,3 +369,118 @@ async def test_openapi_response_registry_covers_every_public_route() -> None:
     assert confirmation["responses"]["202"]["content"]["application/json"]["schema"][
         "$ref"
     ].endswith("/AcceptedTurn")
+
+
+_PRIVATE_TEXT = "fabricated-secret-content"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("error", "status", "code", "retryable"),
+    [
+        (RootBusy(_PRIVATE_TEXT), 429, "capacity_limited", True),
+        (Unsupported(_PRIVATE_TEXT), 501, "unsupported", False),
+        (LeaseLost(_PRIVATE_TEXT), 503, "unavailable", True),
+        (ReadLimit(_PRIVATE_TEXT), 400, "read_limit", False),
+    ],
+)
+async def test_client_failures_map_to_contract_problem_details(
+    error: Exception, status: int, code: str, retryable: bool
+) -> None:
+    class FailingClient(FakeClient):
+        async def get(self, session_id: str, **kwargs: Any) -> Any:
+            raise error
+
+    app = create_api(
+        clients=cast(ClientProvider, lambda actor: FailingClient()),
+        authenticator=FakeAuthenticator(),
+        settings=ApiSettings(),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        response = await http.get("/api/v1/sessions/s-1")
+    assert response.status_code == status
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = response.json()
+    assert body["status"] == status
+    assert body["code"] == code
+    assert body["retryable"] is retryable
+    assert body["locator"] is None
+    assert _PRIVATE_TEXT not in response.text
+
+
+@pytest.mark.anyio
+async def test_timeout_after_send_acceptance_attempt_is_outcome_uncertain_with_locator() -> None:
+    class HangingClient(FakeClient):
+        async def send(self, *args: Any, **kwargs: Any) -> FakeHandle:
+            await asyncio.Event().wait()
+            raise AssertionError("unreachable")
+
+    app = create_api(
+        clients=cast(ClientProvider, lambda actor: HangingClient()),
+        authenticator=FakeAuthenticator(),
+        settings=ApiSettings(request_timeout_seconds=0.05),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        response = await http.post(
+            "/api/v1/sessions/s-1/turns", json={"request_id": "r-1", "text": _PRIVATE_TEXT}
+        )
+    assert response.status_code == 503
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = response.json()
+    assert body["code"] == "outcome_uncertain"
+    assert body["retryable"] is True
+    assert body["locator"] == {"session_id": "s-1", "request_id": "r-1"}
+    assert _PRIVATE_TEXT not in response.text
+
+
+@pytest.mark.anyio
+async def test_only_last_in_commit_sse_frame_carries_an_id() -> None:
+    class FollowingClient(FakeClient):
+        async def follow(self, **kwargs: Any) -> AsyncIterator[Any]:
+            yield SessionUpdated(seq=7, summary=summary(), last_in_commit=False)
+            yield EntriesAppended(seq=7, session_id="s-1", entries=(), last_in_commit=False)
+            yield ReplyText(session_id="s-1", turn_id="t-1", attempt_id="a-1", offset=0, text="x")
+            yield EntriesAppended(seq=7, session_id="s-1", entries=(), last_in_commit=True)
+            yield ReplyReset(session_id="s-1", turn_id="t-1", attempt_id="a-1", reason="outage")
+            yield SessionRemoved(seq=8, session_id="s-1", last_in_commit=False)
+            yield SessionRemoved(seq=8, session_id="s-1", last_in_commit=True)
+
+    app = create_api(
+        clients=cast(ClientProvider, lambda actor: FollowingClient()),
+        authenticator=FakeAuthenticator(),
+        settings=ApiSettings(),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        response = await http.get("/api/v1/events")
+    frames = [frame for frame in response.text.split("\n\n") if frame]
+    ids = [[line for line in frame.split("\n") if line.startswith("id:")] for frame in frames]
+    assert ids == [[], [], [], ["id: 7"], [], [], ["id: 8"]]
+
+
+@pytest.mark.anyio
+async def test_sse_heartbeat_frame_carries_no_id() -> None:
+    class QuietClient(FakeClient):
+        async def follow(self, **kwargs: Any) -> AsyncIterator[Any]:
+            await asyncio.sleep(0.3)
+            yield SessionRemoved(seq=9, session_id="s-1", last_in_commit=True)
+
+    app = create_api(
+        clients=cast(ClientProvider, lambda actor: QuietClient()),
+        authenticator=FakeAuthenticator(),
+        settings=ApiSettings(heartbeat_seconds=0.02),
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as http:
+        response = await http.get("/api/v1/events")
+    frames = [frame for frame in response.text.split("\n\n") if frame]
+    heartbeats = [frame for frame in frames if frame.startswith(":")]
+    assert heartbeats
+    assert all("id:" not in frame for frame in heartbeats)
+    assert frames[-1].count("id: 9") == 1

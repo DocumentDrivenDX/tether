@@ -13,7 +13,9 @@ from tether.client import (
     SessionQuery,
     SessionSnapshot,
     SessionSummary,
+    SessionTools,
     SessionView,
+    Unsupported,
 )
 
 from .base import RemoteOperations
@@ -106,6 +108,9 @@ class RemoteReads(RemoteOperations):
             EffectPage,
             params={"start": start, "limit": limit},
         )
+
+    async def tools(self, session_id: str) -> SessionTools:
+        raise Unsupported("unsupported")
 
     async def call_detail(
         self, session_id: str, model_call_ids: Sequence[str]

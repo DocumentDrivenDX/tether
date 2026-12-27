@@ -649,6 +649,33 @@ async def test_remote_capability_decode_redacts_runtime_payload_marker() -> None
     assert caught.value.__suppress_context__ is True
 
 
+@pytest.mark.anyio
+async def test_remote_tool_listing_is_unsupported_without_a_request() -> None:
+    paths: list[str] = []
+
+    async def respond(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        return httpx.Response(
+            200, json={"methods": {}, "tiers": {"live": "available", "archive": "unavailable"}}
+        )
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(respond), base_url="https://tether.example.test"
+    ) as http:
+        remote = await RemoteClient.open(
+            RemoteClientSettings("https://tether.example.test", TokenProvider("alice")),
+            http_client=http,
+        )
+        try:
+            with pytest.raises(Unsupported, match="unsupported"):
+                await remote.tools("fabricated-session")
+            assert "tools" not in remote.capabilities.methods
+        finally:
+            await remote.aclose()
+    assert len(paths) == 1
+    assert paths[0].endswith("/capabilities")
+
+
 def test_remote_decode_redacts_invalid_payload_marker() -> None:
     from tether.client.remote.wire import decode
 
