@@ -9,7 +9,12 @@ name: Checks
 #   2. commit .ci/evidence/full-suite.json as the LAST commit (excluded from the content hash);
 #   3. `evidence-gate` recomputes the hash on the PR head and passes on a match.
 # It also passes for PRs that only touch docs/markdown/.github, or when the PR carries
-# `ci:full` and the `web` job is green. Release workflows ignore evidence.
+# `ci:full` and the `web` job is green. A PR also skips full-suite evidence when a
+# tool-checked AST diff shows only comments changed and every guard holds: no doc-test
+# reads a removed comment, no source-reading test or build script reads a removed
+# comment, and no doctest code block is removed. Suppression changes (noqa, type: ignore,
+# pragma, nolint, ...) are never comment-only, and any change the checker cannot verify
+# keeps full evidence (fail closed). Release workflows ignore evidence.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -111,22 +116,216 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
       - name: Evidence gate
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
           RESULTS: ${{ needs.web.result }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           light='^(docs/|scripts/verify-full\.sh$|\.ci/evidence/|\.github/|LICENSE|NOTICE)|\.md$'
-          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq 'map(.filename)') || {
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq 'map({filename, status})') || {
             echo "::error::Could not list pull request files"; exit 1
           }
-          if ! printf '%s' "$files" | jq -se 'add | length > 0 and all(.[]; type == "string" and length > 0)' >/dev/null; then
+          if ! printf '%s' "$files" | jq -se 'add | length > 0 and all(.[]; type == "object" and (.filename | type == "string" and length > 0) and (.status | type == "string"))' >/dev/null; then
             echo "::error::Missing or invalid pull request files"; exit 1
           fi
-          if printf '%s' "$files" | jq -se --arg light "$light" 'add | all(.[]; test($light))' >/dev/null; then
+          if printf '%s' "$files" | jq -se --arg light "$light" 'add | all(.[]; .filename | test($light))' >/dev/null; then
             echo "pass (c): no paths covered by the heavy tier"; exit 0
+          fi
+          if GATE_BASE_SHA="$BASE_SHA" GATE_FILES="$files" GATE_LIGHT="$light" python3 - <<'PYCHECK'
+          import ast
+          import io
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import tokenize
+          from collections import Counter
+          from pathlib import Path
+
+          SUPPRESSION = re.compile(
+              r"noqa|type:\s*ignore|ty:\s*ignore|pyright:\s*ignore|pylint:\s*disable|mypy:\s*ignore-errors"
+              r"|pragma:\s*no\s+(?:cover|branch)|nolint|lint:ignore|nosec|shellcheck\s+disable"
+              r"|eslint-disable|stylelint-disable|biome-ignore|deno-lint-ignore|@ts-(?:ignore|expect-error|nocheck)"
+              r"|scalafix:(?:off|ok)",
+              re.IGNORECASE,
+          )
+          READER_ROOTS = ("tests", "scripts")
+          READER_NAMES = ("Makefile", "package.json", "pyproject.toml")
+          MAX_READER_BYTES = 1024 * 1024
+
+
+          def refuse(reason: str) -> None:
+              print(f"comment-only determination unavailable: {reason}", file=sys.stderr)
+              raise SystemExit(1)
+
+
+          def git_text(*arguments: str) -> str:
+              try:
+                  completed = subprocess.run(
+                      ("git", "--literal-pathspecs", *arguments), capture_output=True, timeout=60
+                  )
+              except (OSError, subprocess.SubprocessError):
+                  refuse("base revision content could not be read")
+              if completed.returncode != 0:
+                  refuse("base revision content could not be read")
+              try:
+                  return completed.stdout.decode("utf-8")
+              except UnicodeDecodeError:
+                  refuse("base revision content is not UTF-8 text")
+
+
+          def comments(text: str) -> list[tokenize.TokenInfo]:
+              return [
+                  token
+                  for token in tokenize.generate_tokens(io.StringIO(text).readline)
+                  if token.type == tokenize.COMMENT
+              ]
+
+
+          def skeleton(text: str) -> list[str]:
+              lines = text.splitlines()
+              removals: dict[int, list[tuple[int, int]]] = {}
+              alone: set[int] = set()
+              for token in comments(text):
+                  row, column = token.start[0] - 1, token.start[1]
+                  if token.end[0] != token.start[0]:
+                      refuse("unexpected multiline comment token")
+                  removals.setdefault(row, []).append((column, token.end[1]))
+                  if not lines[row][:column].strip():
+                      alone.add(row)
+              kept: list[str] = []
+              for index, line in enumerate(lines):
+                  if index in alone:
+                      continue
+                  pieces, position = [], 0
+                  for start, end in sorted(removals.get(index, ())):
+                      pieces.append(line[position:start])
+                      position = end
+                  pieces.append(line[position:])
+                  kept.append("".join(pieces).rstrip())
+              return kept
+
+
+          def doctest_blocks(text: str) -> list[str]:
+              blocks: list[str] = []
+              run: list[str] = []
+              for line in text.splitlines():
+                  if line.lstrip().startswith((">>>", "...")):
+                      run.append(line)
+                  elif run:
+                      blocks.append("\n".join(run))
+                      run = []
+              if run:
+                  blocks.append("\n".join(run))
+              return blocks
+
+
+          def readers() -> list[tuple[Path, str]]:
+              paths: list[Path] = []
+              for root in READER_ROOTS:
+                  directory = Path(root)
+                  if directory.is_dir():
+                      paths.extend(
+                          sorted(
+                              path
+                              for path in directory.rglob("*")
+                              if path.is_file() and "__pycache__" not in path.parts
+                          )
+                      )
+              paths.extend(Path(name) for name in READER_NAMES if Path(name).is_file())
+              found: list[tuple[Path, str]] = []
+              for path in paths:
+                  try:
+                      if path.stat().st_size > MAX_READER_BYTES:
+                          continue
+                      content = path.read_bytes().decode("utf-8", errors="replace")
+                  except OSError:
+                      refuse(f"reader content could not be inspected ({path})")
+                  found.append((path, content))
+              return found
+
+
+          def main() -> int:
+              base = os.environ.get("GATE_BASE_SHA", "")
+              light_source = os.environ.get("GATE_LIGHT", "")
+              raw_files = os.environ.get("GATE_FILES", "")
+              if not base or not light_source or not raw_files:
+                  refuse("comparison inputs are missing")
+              try:
+                  entries = json.loads(raw_files)
+                  light = re.compile(light_source)
+              except (json.JSONDecodeError, TypeError, re.error):
+                  refuse("comparison inputs are invalid")
+              if not isinstance(entries, list) or not entries:
+                  refuse("pull request file list is empty")
+              removed_bodies: list[str] = []
+              scanned_readers: list[tuple[Path, str]] | None = None
+              for entry in entries:
+                  if not isinstance(entry, dict):
+                      refuse("pull request file entries must be objects")
+                  name = entry.get("filename")
+                  if not isinstance(name, str) or not name:
+                      refuse("pull request file names must be nonempty strings")
+                  if light.match(name):
+                      continue
+                  if not name.endswith(".py"):
+                      refuse(f"{name} cannot be checked with the AST tools")
+                  if entry.get("status") != "modified":
+                      refuse(f"{name} was not modified in place")
+                  old = git_text("show", f"{base}:{name}")
+                  try:
+                      new = Path(name).read_text(encoding="utf-8")
+                  except (OSError, UnicodeDecodeError):
+                      refuse(f"{name} is not readable UTF-8 text")
+                  for block in doctest_blocks(old):
+                      if block not in new:
+                          refuse(f"{name} removed a doctest code block")
+                  try:
+                      if ast.dump(ast.parse(old)) != ast.dump(ast.parse(new)):
+                          refuse(f"{name} changed code or docstrings")
+                      before = [token.string for token in comments(old)]
+                      after = [token.string for token in comments(new)]
+                      if skeleton(old) != skeleton(new):
+                          refuse(f"{name} changed lines that are not comments")
+                  except (SyntaxError, ValueError, tokenize.TokenError) as error:
+                      refuse(f"{name} could not be parsed: {error}")
+                  removed = Counter(before) - Counter(after)
+                  added = Counter(after) - Counter(before)
+                  for body in list(removed) + list(added):
+                      if SUPPRESSION.search(body):
+                          refuse(f"{name} changed a suppression comment")
+                  for comment in removed:
+                      body = comment.lstrip("#").strip()
+                      if len(body) >= 4:
+                          removed_bodies.append(body)
+              if removed_bodies:
+                  if scanned_readers is None:
+                      scanned_readers = readers()
+                  for body in removed_bodies:
+                      for path, content in scanned_readers:
+                          if body in content:
+                              refuse(
+                                  "a doc-test, source-reading test or build script still "
+                                  f"references a removed comment ({path})"
+                              )
+              return 0
+
+
+          if __name__ == "__main__":
+              try:
+                  sys.exit(main())
+              except SystemExit:
+                  raise
+              except Exception as error:
+                  refuse(f"checker failed: {error!r}")
+          PYCHECK
+          then
+            echo "pass (d): tool-checked comment-only change; full-suite evidence not required"; exit 0
           fi
           h=$(git ls-files -z -- . ':!.ci/evidence' | while IFS= read -r -d '' f; do [ -f "$f" ] || continue; printf '%s\0' "$f"; cat -- "$f"; done | sha256sum | cut -d' ' -f1)
           if [ -f .ci/evidence/full-suite.json ] && [ "$(jq -r .content_hash .ci/evidence/full-suite.json)" = "$h" ]; then
