@@ -259,8 +259,8 @@ Use fabricated messages, documents, tools, actors and effects only. Build any cr
 
 FR-54 to FR-64 shipped in v0.2.0 and their executed tests are mapped under Consumer Development Revision Qualification below. They are not among the sixteen P0 paths, which remain the 0.1 allocation. Remaining open items are Gateway live evidence (Q9, P1), actual operating-system power-cut behavior and the Client performance budgets (NFR-7), each stated below. The mapping table above is not exhaustive. These gaps are open:
 
-- The Policy, Provider, ResultGuard and HistoryProvider conformance suites named in CONTRACT-002 section 12 and CONTRACT-005 are not shipped in `tether.testing.conformance`.
-- No check refuses environment reads in the core package, and no check refuses blocking I/O in `async def` code.
+- The Provider and ResultGuard conformance suites named in CONTRACT-002 section 12 and CONTRACT-005 are not shipped in `tether.testing.conformance`.
+- Ruff's `ASYNC` rules refuse the blocking calls they recognize in `async def` code; no repository check covers other blocking I/O.
 - `context_window_exceeded` (CONTRACT-001) has no mapped test.
 - US-001 to US-003 have no `@covers` tags in tests.
 - The web API cannot reach several Problem Details rows in CONTRACT-006: 409 `session_closed`, `turn_in_progress` and `request_conflict`, 413 `limit_exceeded` and the 429 from `ReadLimit`; a `ResolutionConflict` returns 403 where the contract says 409.
