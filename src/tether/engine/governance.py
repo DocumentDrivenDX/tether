@@ -11,7 +11,9 @@ from tether.types.approval_edits import ArgumentTransform
 from tether.types.canonical import digest
 from tether.types.execution import (
     Actor,
+    AgentSpec,
     AuthzRequest,
+    Bound,
     Clock,
     Decision,
     Entry,
@@ -19,8 +21,10 @@ from tether.types.execution import (
     ExecutionLimits,
     HistoryRef,
     MessageHistory,
+    NeedsInput,
     NewEntry,
     Policy,
+    SessionState,
     TurnLog,
     copy_actor,
 )
@@ -46,6 +50,32 @@ def utc_now() -> datetime:
 class AllowAll:
     async def authorize(self, request: AuthzRequest) -> Decision:
         return Decision(allowed=True, reason="allowed")
+
+
+class NoScope:
+    async def bind(
+        self, actor: Actor, session: SessionState, text: str, spec: AgentSpec
+    ) -> Bound | NeedsInput:
+        return Bound()
+
+
+class FixedSpec:
+    def __init__(self, spec: AgentSpec) -> None:
+        self._spec = spec.model_copy(deep=True)
+
+    async def resolve(
+        self, actor: Actor, session: SessionState, text: str, requested: AgentSpec | None
+    ) -> AgentSpec | NeedsInput:
+        return self._spec.model_copy(deep=True)
+
+
+class RequestedSpec:
+    async def resolve(
+        self, actor: Actor, session: SessionState, text: str, requested: AgentSpec | None
+    ) -> AgentSpec | NeedsInput:
+        if requested is None:
+            raise ExecutionDenied("spec_unavailable")
+        return requested.model_copy(deep=True)
 
 
 def coverage(sources: Sequence[Entry]) -> dict[str, JsonValue]:

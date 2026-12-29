@@ -267,6 +267,26 @@ class Policy(Protocol):
     async def authorize(self, request: AuthzRequest) -> Decision: ...
 
 
+class Bound(Payload):
+    updates: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+
+
+class NeedsInput(Payload):
+    reply: str = Field(min_length=1)
+
+
+class ScopeBinder(Protocol):
+    async def bind(
+        self, actor: Actor, session: SessionState, text: str, spec: AgentSpec
+    ) -> Bound | NeedsInput: ...
+
+
+class SpecResolver(Protocol):
+    async def resolve(
+        self, actor: Actor, session: SessionState, text: str, requested: AgentSpec | None
+    ) -> AgentSpec | NeedsInput: ...
+
+
 class TurnLog(Protocol):
     @property
     def turn_id(self) -> str | None: ...
