@@ -12,7 +12,7 @@ license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 dependencies = [
   "novirhiza-tether==0.4.2",
-  "fastapi==0.162.0",
+  "fastapi==0.162.7",
 ]
 
 [tool.hatch.build.targets.wheel]
