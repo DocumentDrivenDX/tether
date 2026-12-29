@@ -38,29 +38,30 @@ class ApiFailure(Exception):
         super().__init__(code)
 
 
-def _classify(error: Exception, code: str) -> tuple[int, str, bool]:
-    status, retryable = 500, False
-    result_code = "internal_error"
+_CLASS_ROWS: tuple[tuple[type[Exception], int, str, bool], ...] = (
+    (ResolutionConflict, 409, "resolution_conflict", False),
+    (ExecutionDenied, 403, "denied", False),
+    (RequestConflict, 409, "request_conflict", False),
+    (TurnInProgress, 409, "turn_in_progress", False),
+    (SessionClosed, 409, "session_closed", False),
+    (RootBusy, 429, "capacity_limited", True),
+    (LeaseLost, 503, "unavailable", True),
+    (Unsupported, 501, "unsupported", False),
+    (ChangeGap, 409, "resync_required", True),
+)
+
+
+def _classify(error: Exception) -> tuple[int, str, bool]:
     if isinstance(error, ApiFailure):
-        status, result_code, retryable = error.status, error.code, error.retryable
-    elif isinstance(error, (UnknownSession, UnknownTurn, UnknownModelCall)):
-        status, result_code = 404, _unknown_code(error)
-    elif isinstance(error, ExecutionDenied):
-        status, result_code = 403, "denied"
-    elif isinstance(error, (RequestConflict, ResolutionConflict, TurnInProgress, SessionClosed)):
-        allowed = {"request_conflict", "resolution_conflict", "turn_in_progress", "session_closed"}
-        status, result_code = 409, code if code in allowed else "conflict"
-    elif isinstance(error, ReadLimit):
-        status, result_code, retryable = _read_limit(code)
-    elif isinstance(error, RootBusy):
-        status, result_code, retryable = 429, "capacity_limited", True
-    elif isinstance(error, LeaseLost):
-        status, result_code, retryable = 503, "unavailable", True
-    elif isinstance(error, Unsupported):
-        status, result_code = 501, "unsupported"
-    elif isinstance(error, ChangeGap):
-        status, result_code, retryable = 409, "resync_required", True
-    return status, result_code, retryable
+        return error.status, error.code, error.retryable
+    if isinstance(error, (UnknownSession, UnknownTurn, UnknownModelCall)):
+        return 404, _unknown_code(error), False
+    if isinstance(error, ReadLimit):
+        return _read_limit(_message_code(error))
+    for kind, status, code, retryable in _CLASS_ROWS:
+        if isinstance(error, kind):
+            return status, code, retryable
+    return 500, "internal_error", False
 
 
 def _unknown_code(error: Exception) -> str:
@@ -69,6 +70,11 @@ def _unknown_code(error: Exception) -> str:
     if isinstance(error, UnknownModelCall):
         return "unknown_model_call"
     return "unknown_session"
+
+
+def _message_code(error: Exception) -> str:
+    first = error.args[0] if error.args else None
+    return first if isinstance(first, str) else ""
 
 
 def _read_limit(code: str) -> tuple[int, str, bool]:
@@ -80,9 +86,7 @@ def _read_limit(code: str) -> tuple[int, str, bool]:
 
 
 def problem_for(error: Exception) -> ProblemDetails:
-    reason = getattr(error, "reason", None)
-    initial_code = str(reason or error.__class__.__name__).strip().lower()
-    status, code, retryable = _classify(error, initial_code)
+    status, code, retryable = _classify(error)
     titles = {
         400: "Invalid request",
         401: "Authentication required",
