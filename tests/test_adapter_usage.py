@@ -143,3 +143,42 @@ def test_terminal_failure_records_physical_coverage_without_phantom_missing(limi
             await model.aclose()
 
     asyncio.run(scenario())
+
+
+def test_context_window_rejection_ends_the_turn_with_the_contract_reason(limits):
+    marker = "fabricated-marker-text"
+
+    async def scenario():
+        files = MemoryFiles()
+        store = await JsonlSessionStore.open(files)
+        provider = await JsonlHistory.open(files)
+        actor = Actor(id="owner", credential=CredentialProbe())
+        session = await store.create(actor.id, SessionInit())
+        model = adapter(
+            limits,
+            lambda request: httpx.Response(
+                400, json={"error": {"code": "context_length_exceeded", "message": marker}}
+            ),
+        )
+        engine = Engine(
+            **fabricated_context(),
+            model=model,
+            history=MessageHistoryAdapter(provider),
+            history_provider=provider,
+            model_limits=limits,
+        )
+        spec = AgentSpec(
+            id="fixture", version="1", title="Fixture", instructions="Fabricated", model="demo"
+        )
+        try:
+            async with store.turn(session.id, actor.id, turn_id="turn") as log:
+                result = await engine.run_turn(actor, log, "Fabricated", spec=spec)
+                assert result.stop_reason == "model_unavailable"
+                assert result.reason == "context_window_exceeded"
+                assert marker not in repr(result)
+                assert all(marker not in repr(e.facts) for e in log.entries)
+        finally:
+            assert await engine.aclose()
+            await model.aclose()
+
+    asyncio.run(scenario())

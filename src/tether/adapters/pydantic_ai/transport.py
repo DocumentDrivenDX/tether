@@ -336,7 +336,9 @@ class AttemptTransport(httpx.AsyncBaseTransport):
                 usage=observed_usage(data),
             )
             raise ModelUnavailable(
-                f"http {response.status_code}", receipt.provider_request_id, receipt
+                rejection_reason(response.status_code, data),
+                receipt.provider_request_id,
+                receipt,
             )
         try:
             normalized = validate_wire(data, self.request.tools, self.limits)
@@ -368,6 +370,19 @@ class AttemptTransport(httpx.AsyncBaseTransport):
                 raise ModelUnavailable("response_too_large", receipt=self.receipt)
             data.extend(chunk)
         return bytes(data)
+
+
+def rejection_reason(status: int, data: bytes) -> str:
+    if status == 400:
+        try:
+            body: JsonValue = json.loads(data, object_pairs_hook=json_object)
+        except (ValueError, UnicodeError):
+            return "http 400"
+        if isinstance(body, dict):
+            error = body.get("error")
+            if isinstance(error, dict) and error.get("code") == "context_length_exceeded":
+                return "context_window_exceeded"
+    return f"http {status}"
 
 
 def wire_observation(status: int, data: bytes) -> JsonValue:
