@@ -14,6 +14,7 @@ PLAN = "docs/helix/04-build/web-platform-implementation-plan.md"
 STP = "docs/helix/03-test/test-plans/STP-001-web-platform-acceptance.md"
 PRD = "docs/helix/01-frame/prd.md"
 MANIFEST = "docs/helix/04-build/evidence/web-platform/acceptance-closure.json"
+STORIES = (1, 2, 3, *range(65, 70))
 REQUIREMENTS = {*(f"FR-{number}" for number in range(65, 71)), "NFR-9"}
 # These run this audit or prepare the subsequent authorized disposition; requiring
 # their own completed checkboxes here would make the release gate circular.
@@ -36,7 +37,7 @@ class Task(TypedDict):
 
 def ac_inventory(root: Path) -> tuple[set[str], list[str]]:
     values = []
-    for number in range(65, 70):
+    for number in STORIES:
         files = list((root / "docs/helix/01-frame/user-stories").glob(f"US-{number:03}-*.md"))
         if len(files) != 1:
             raise ValueError(f"one_governing_story_required:US-{number:03}")

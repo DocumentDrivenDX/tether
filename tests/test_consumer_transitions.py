@@ -17,6 +17,7 @@ def anyio_backend():
 
 
 async def test_transition_updates_snapshot_and_next_request_and_retries_without_model(tmp_path):
+    """@covers US-003-AC2: the next request uses the accepted specification."""
     model = ScriptedModel([final(), final()])
     async with composition(tmp_path, DemoTool(), model=model) as (client, app, _model):
         new = AgentSpec(

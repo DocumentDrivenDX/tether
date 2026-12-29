@@ -31,6 +31,7 @@ def anyio_backend():
     return "asyncio"
 
 
+# @covers US-001-AC3
 @pytest.mark.parametrize("decision", ["commit", "rollback"])
 @pytest.mark.parametrize("mode", ["decision", "effect"])
 async def test_reconcile_reuses_durable_decision_after_independent_peer_death(

@@ -75,6 +75,7 @@ async def composition(
 
 
 async def test_direct_tool_has_no_model_or_assistant_provenance_and_retry_survives_reopen(tmp_path):
+    """@covers US-002-AC3: one source-bound invocation executes and retries without a model call."""
     tool = DemoTool()
     async with composition(tmp_path, tool) as (client, _app, model):
         session = await client.create()
@@ -137,6 +138,7 @@ class PausedPreparation:
 
 @pytest.mark.parametrize("state", ["ready", "needs_input", "refused"])
 async def test_preparation_runs_once_after_acceptance_and_before_model(tmp_path, state):
+    """@covers US-002-AC1 @covers US-002-AC2: only a ready preparation reaches the model."""
     participant = PausedPreparation(state)
     async with composition(
         tmp_path, DemoTool(), model=ScriptedModel([final()]), prepare=participant
@@ -158,6 +160,7 @@ async def test_preparation_runs_once_after_acceptance_and_before_model(tmp_path,
 async def test_derived_preparation_reference_is_verified_without_replacing_accepted_input(
     tmp_path, foreign
 ):
+    """@covers US-002-AC1: the original accepted input is retained after preparation."""
     from tether.types import Message
     from tether.types.execution import Actor
     from tether.types.history import HistoryProvider, HistoryRecord

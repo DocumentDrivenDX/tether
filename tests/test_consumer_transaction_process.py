@@ -45,6 +45,7 @@ async def create_application_stage(h, decision):
 async def test_killed_peer_never_publishes_partial_history_application_journal_or_feed(
     database, postgres_server, mode, decision
 ):
+    """@covers US-001-AC4: after a killed peer, content, application row, journal and feed agree."""
     h = database
     await create_application_stage(h, decision)
     store = PostgresSessionStore(h.root).for_actor(h.actor)

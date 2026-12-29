@@ -44,6 +44,7 @@ async def test_registry_publication_is_atomic_and_pending_definition_replacement
 
 
 async def test_registry_retains_generation_until_actual_cancelled_worker_exits(limits):
+    """@covers US-003-AC1: an admitted invocation keeps its generation until the worker exits."""
     entered, release = asyncio.Event(), asyncio.Event()
     tool = DemoTool()
 
@@ -87,6 +88,7 @@ async def test_registry_retains_generation_until_actual_cancelled_worker_exits(l
 
 
 async def test_edited_approval_preserves_proposal_shown_and_normalized_executable_bindings(limits):
+    """@covers US-003-AC3: original, shown and executable inputs stay independently identifiable."""
     h = Harness(limits, manual=True, approval_transforms={"write": NarrowCount()})
     pending = (await h.run()).pending[0]
     result = await h.engine.answer(

@@ -1,5 +1,6 @@
 import hashlib
 import json
+from pathlib import Path
 
 import pytest
 import web_closure
@@ -13,6 +14,7 @@ from web_closure import (
     STP,
     _expected_reference_nodes,
     _performance_union_errors,
+    ac_inventory,
     audit,
     case_errors,
     read_receipt,
@@ -26,8 +28,8 @@ def fixture_project(root):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(text)
 
-    criteria = [f"US-{n:03}-AC1" for n in range(65, 70)]
-    for number, ac in zip(range(65, 70), criteria, strict=True):
+    criteria = [f"US-{n:03}-AC1" for n in web_closure.STORIES]
+    for number, ac in zip(web_closure.STORIES, criteria, strict=True):
         write(
             f"docs/helix/01-frame/user-stories/US-{number:03}-fabricated.md",
             f"- [ ] **{ac}** — Fabricated criterion\n",
@@ -46,9 +48,10 @@ def fixture_project(root):
     lines += [
         f"| {requirement} | {ac} | WP-08 |"
         for requirement, ac in zip(
-            ["FR-66", "FR-65/67", "FR-68", "FR-69", "FR-70"], criteria, strict=True
+            ["FR-66", "FR-65/67", "FR-68", "FR-69", "FR-70"], criteria[3:], strict=True
         )
     ]
+    lines += [f"| FR-{54 + n} | {ac} | WP-08 |" for n, ac in enumerate(criteria[:3])]
     lines += ["| NFR-9 | All five story sets | WP-01/WP-39 |"]
     write(PLAN, "\n".join(lines))
     write("src/tether/fabricated.py", "# Explicit unit fixture, not a release receipt.\n")
@@ -604,3 +607,26 @@ def test_missing_governing_requirement_edge_refuses_structural_closure(tmp_path,
     result = audit(tmp_path, inventory_only=True)
     assert result["requirement_count"] == 7
     assert result["errors"]
+
+
+def test_consumer_story_criteria_are_inventoried_and_cited_by_their_proving_tests():
+    root = Path(__file__).resolve().parents[2]
+    criteria, errors = ac_inventory(root)
+    consumer = {ac for ac in criteria if ac.startswith(("US-001-", "US-002-", "US-003-"))}
+    assert errors == []
+    assert len(consumer) == 12
+    cases = json.loads((root / MANIFEST).read_text())["cases"]
+    assert consumer <= set(cases)
+    for ac in sorted(consumer):
+        sources = {test.split("::", 1)[0] for test in cases[ac]["tests"]}
+        assert any("@covers " + ac in (root / source).read_text() for source in sources), ac
+
+
+@pytest.mark.parametrize("cited", [True, False])
+def test_removed_consumer_covers_tag_fails_the_closure_case(tmp_path, cited):
+    manifest, _ = fixture_project(tmp_path)
+    tag = "# @covers US-001-AC1\n" if cited else ""
+    (tmp_path / "tests/test_fabricated.py").write_text(tag + "def test_fabricated(): pass\n")
+    case = manifest["cases"]["US-065-AC1"]
+    errors = case_errors(tmp_path, "US-001-AC1", case, "WP-08", inventory(tmp_path))
+    assert any("@covers citation absent" in error for error in errors) is not cited

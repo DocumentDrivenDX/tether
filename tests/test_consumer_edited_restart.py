@@ -22,6 +22,7 @@ def anyio_backend():
 
 
 async def test_edited_confirmation_restarts_with_the_accepted_executable_digest(tmp_path):
+    """@covers US-003-AC4: after reopen only the accepted executable arguments run."""
     files = await JsonlRoot.open(tmp_path)
     store, history = await JsonlSessionStore.open(files), await JsonlHistory.open(files)
     tool, actor = DemoTool(), Actor(id="owner")

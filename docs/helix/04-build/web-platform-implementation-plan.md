@@ -502,6 +502,9 @@ WP-44 checks it against the actual story/case inventory before execution closes.
 | FR-70 / FEAT-017 | US-069-AC4 | WP-43 (separate embedder and substitution) |
 | FR-70 / FEAT-017 | US-069-AC5, AC6 | WP-33 (manifest compatibility and explicit failure) |
 | FR-70 / FEAT-017 | US-069-AC8 | WP-37 (claims grounded in exact evidence) |
+| FR-56/61 / consumer C-02 | US-001-AC1, AC2, AC3, AC4 | WP-44 (closure audit of existing consumer tests) |
+| FR-54/55/59 / consumer C-03 | US-002-AC1, AC2, AC3, AC4 | WP-44 (closure audit of existing consumer tests) |
+| FR-57/58/60 / consumer C-04 | US-003-AC1, AC2, AC3, AC4 | WP-44 (closure audit of existing consumer tests) |
 | NFR-9 | All five story sets | WP-01/WP-39 (enforced boundaries and semantic review) |
 
 ### Command contract
