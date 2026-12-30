@@ -449,7 +449,7 @@ def main() -> int:
         help="Optional per-observation emergency limit; exhaustion reports incomplete.",
     )
     args = parser.parse_args()
-    source = dict(os.environ)  # noqa: TID251
+    source = dict(os.environ)  # noqa: TID251 -- live children inherit operator env
     try:
         policy = LiveObservationPolicy(args.observation_watchdog_seconds)
         with use_live_observation_policy(policy):
