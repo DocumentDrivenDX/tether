@@ -97,7 +97,7 @@ External evidence is official documentation and selected public source/manifest 
 
 ## Finalized language and runtime decision
 
-[ADR-003](../02-design/adr/ADR-003-tether-is-a-library-of-ports-and-providers-and-builds-its-own-loop.md) retains the Python/library and existing-server direction and excludes an AgentKit wrapper; the underlying loop implementation is reopened under ADR-002. Python embedding and human-facing UI are equally important. Acceptance selects the implementation path; it is not delivery or conformance evidence. The scoped contract comparison below records the reviewed snapshot; concurrent design revisions may address individual findings and must be checked before treating them as current gaps.
+[ADR-003](../02-design/adr/ADR-003-tether-is-an-embedded-python-library-built-on-pydantic-ai-agent.md) retains the Python/library and existing-server direction and excludes an AgentKit wrapper; the underlying loop implementation is reopened under ADR-002. Python embedding and human-facing UI are equally important. Acceptance selects the implementation path; it is not delivery or conformance evidence. The scoped contract comparison below records the reviewed snapshot; concurrent design revisions may address individual findings and must be checked before treating them as current gaps.
 
 | Choice factor | Python | TypeScript | Decision implication |
 |---|---|---|---|

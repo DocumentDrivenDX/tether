@@ -3,9 +3,9 @@ ddx:
   id: ADR-014
   type: adr
   activity: design
-  status: proposed
+  status: accepted
   owner: Erik LaBianca
-  updated: 2026-10-22
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -48,6 +48,8 @@ We will give every tool invocation a stable identity, commit an intent entry bef
 - **Guarantee boundary.** Session-wide refusal avoids guessing semantic equivalence of arbitrary calls. It does not deduplicate another session or fence a remote effect; global operation keys and target fencing remain application obligations.
 - **What `replay` guarantees.** `safe` is the tool author's assertion that rerunning with the same invocation id converges: the tool is read-only, or its downstream is idempotent by that key. `unsafe` means tether never reruns it automatically. Neither is a guarantee about the downstream system.
 - **Stated guarantees and non-guarantees.** Tether records each committed entry once. On a store that declares durable commits and fenced leases (ADR-005), it runs an unsafe tool at most once automatically and a safe tool at least once, and it says "outcome unknown" when it cannot tell. It does not provide exactly-once external effects; that needs support from the downstream system.
+
+**Shipped in 0.4.2**: `intent:` journal keys in `src/tether/engine/tools.py`, `src/tether/engine/settlement.py`, `src/tether/engine/commands.py` and `src/tether/engine/recovery.py`.
 
 ## Why We Chose This
 

@@ -3,9 +3,9 @@ ddx:
   id: ADR-005
   type: adr
   activity: design
-  status: proposed
+  status: accepted
   owner: Erik LaBianca
-  updated: 2026-10-21
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -44,6 +44,8 @@ We will store a session as an append-only log of typed entries, and commit each 
 - **The log is the source of truth.** Summaries and the change feed are projections of it. A store may rebuild a summary from the log; the conformance suite checks that the projection and the log agree.
 - **Persistence is never deferred, and a store declares what it guarantees.** An append returns only after the commit has the durability the store declares: `none` (lost with the process), `process` (survives a process kill), or `os` (survives an operating-system crash). A store also declares whether its leases are in-process or cross-process and whether its commit checks the lease token (fencing). The recovery guarantees of ADR-010 and ADR-014 hold only for a store that declares durable commits and fenced leases, and the documents state them by capability (CONTRACT-003 section 3).
 - **Visibility is a read-side policy, and it is deferred.** If a consumer needs a turn to appear only when it completes, the read side hides its entries behind a per-session watermark that advances at the turn's end, including an end that recovery appends. The engine and recovery always read everything, and nothing is held back from the store. Version 1 offers only live visibility. A store that holds a turn's entries in memory until the turn ends is not permitted, because it breaks durable commits, recovery, and the intent entry of ADR-014.
+
+**Shipped in 0.4.2**: The `TurnLog` port in `src/tether/types/execution.py` and the journal stores `src/tether/stores/jsonl/store.py` (`JsonlSessionStore`) and `src/tether/stores/postgres/store.py` (`PostgresSessionStore`).
 
 ## Why We Chose This
 

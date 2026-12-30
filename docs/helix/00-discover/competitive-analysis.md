@@ -19,7 +19,7 @@ ddx:
 
 The owner's pre-release direction now includes [CONTRACT-004](../02-design/contracts/CONTRACT-004-context-projection-and-compaction.md), model bounds/terminal outcomes, an unsafe-effect barrier/manual resolution, actual worker-lifetime limits, and atomic reconnect snapshots. [TP-001](../03-test/test-plan.md) defines qualification; no runtime evidence is claimed.
 
-The finalized implementation path is recorded in [ADR-003](../02-design/adr/ADR-003-tether-is-a-library-of-ports-and-providers-and-builds-its-own-loop.md): retain Python and the owned harness, keep the existing application server on Databricks Apps, and do not introduce AgentKit or a compatibility wrapper. The linked review includes the Python/TypeScript trade-offs and the versioned AgentKit contract comparison.
+The finalized implementation path is recorded in [ADR-003](../02-design/adr/ADR-003-tether-is-an-embedded-python-library-built-on-pydantic-ai-agent.md): retain Python and the owned harness, keep the existing application server on Databricks Apps, and do not introduce AgentKit or a compatibility wrapper. The linked review includes the Python/TypeScript trade-offs and the versioned AgentKit contract comparison.
 
 The [agent harness framework and design review](agent-harness-framework-review.md)
 compares LangGraph, OpenAI Agents SDK, Claude Agent SDK, Pydantic AI Harness,

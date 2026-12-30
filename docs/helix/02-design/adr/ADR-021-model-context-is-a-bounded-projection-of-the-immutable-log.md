@@ -3,9 +3,9 @@ ddx:
   id: ADR-021
   type: adr
   activity: design
-  status: proposed
+  status: accepted
   owner: Erik LaBianca
-  updated: 2026-10-23
+  updated: 2026-12-25
   authoring:
     home: repo
   links:
@@ -43,6 +43,8 @@ We will include explicit context projection and compaction contracts in the init
 - Prompt and tool ordering are deterministic. Cache economics can inform strategy configuration but never override current definitions, authorization, source compatibility or budget checks.
 
 **Provisional risk**: Token estimates can differ from provider accounting, and summaries are lossy. No server acceptance or semantic fidelity is assumed. Configured margins, explicit quality labels, source references and conformance/fidelity tests bound the claims; strategies and profiles remain replaceable.
+
+**Shipped in 0.4.2**: `FullContext` and `TailContext` in `src/tether/context/strategies.py`, and the opt-in `SummarizingContext` in `src/tether/context/summarizing.py`.
 
 ## Why We Chose This
 
